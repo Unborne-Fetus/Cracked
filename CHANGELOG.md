@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Viva Las Vegas: Jackpot Time
+- Fill the course with tightly packed obstacle rows and narrow shifting openings. A deterministic serpentine line keeps the route navigable without slow motion for expert players.
+- Space / controller A / touch activates five seconds of quarter-speed recording and forward movement with double lateral speed and acceleration. A ten-second recharge prevents constant slow motion; pause and checkpoint resets are supported.
+
 ## 2026-11-30 — Keep Yourself Alive: Lifeline Slalom
 - Replace sparse, sometimes centered safe zones with frequent mandatory left/right crossings. Every safe zone rejects riding in the middle; widths vary with musical energy.
 - Reserve at least 2.10 seconds between alternating targets, remove competing obstacle rows, and mark the unsafe side of each crossing in red. Direction and countdown appear in the HUD. Quarter-checkpoint recovery remains clear.
