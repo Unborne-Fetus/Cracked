@@ -18,7 +18,10 @@ const UPLOAD_ALIASES := {
 	"fame": "Fame",
 	"great_balls_of_fire": "Great_Balls_Of_Fire",
 	"keep_yourself_alive": "Keep_Yourself_Alive",
-	"rock_and_roll_all_nite": "Rock_And_Roll_All_Nite_2025_Remaster"
+	"rock_and_roll_all_nite": "Rock_And_Roll_All_Nite_2025_Remaster",
+	"dont_stop_me_now": "dontstopmenow",
+	"kickstart_my_heart": "kickstartmyheart",
+	"king_of_rock_and_roll": "kingofrockandroll"
 }
 const TUTORIAL_SPEED := 45.0
 const CHALLENGE_SPEED := 70.0
