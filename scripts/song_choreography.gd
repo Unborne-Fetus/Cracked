@@ -50,6 +50,7 @@ const MOTIFS := {
 }
 
 static func build(mode: int, duration: float, intro: float, cues: Array, route: Array, pre_roll: float = 0.0) -> Array[Dictionary]:
+	var profile := AudioProfile.profile_mode(mode,duration-pre_roll)
 	var anchors := PackedFloat64Array([0.0])
 	for cue: Dictionary in cues:
 		var t := float(cue.get("time",0.0))
@@ -62,7 +63,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 		var begin := anchors[phase]
 		var end := anchors[phase+1]
 		var span := end-begin
-		var activity := AudioProfile.intensity(mode,maxf(0.0,(begin+end)*0.5-pre_roll))
+		var activity := AudioProfile.intensity(profile,maxf(0.0,(begin+end)*0.5-pre_roll))
 		var count := maxi(1,ceili(span/lerpf(4.5,2.8,activity)))
 		var cue: Dictionary = {}
 		for item: Dictionary in cues:
@@ -80,7 +81,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				kind = str(phrase[posmod(sub+int(sub/3),phrase.size())])
 				if sub%4 == 3 and not route.is_empty():
 					kind = str(route[posmod(phase*7+sub*3,route.size())])
-			var energy := AudioProfile.intensity(mode,maxf(0.0,(start+finish)*0.5-pre_roll))
+			var energy := AudioProfile.intensity(profile,maxf(0.0,(start+finish)*0.5-pre_roll))
 			if chorus and not hook.is_empty():
 				var signature: Array = hook[0]
 				kind = str(signature[posmod(sub,signature.size())])
@@ -100,7 +101,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				kind = "WIDE BASIN" if mode == 6 else "LONG DESCENT"
 			if phase == anchors.size()-2 and sub == count-1:
 				kind = "LONG DESCENT"
-			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "chorus":chorus, "checkpoint":sub == 0 and chorus, "energy":energy, "pre_roll":pre_roll, "label":str(cue.get("label","Opening"))})
+			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "chorus":chorus, "checkpoint":sub == 0 and chorus, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})
 	return sections
 
 static func gate_time(mode: int, section: Dictionary, cues: Array) -> float:
@@ -115,8 +116,9 @@ static func rhythmic_time(mode: int, section: Dictionary, target: float, low: fl
 	var pre_roll := float(section.get("pre_roll",0.0))
 	var earliest := lerpf(start,finish,low)
 	var latest := lerpf(start,finish,high)
-	if AudioProfile.DATA.has(mode) and target >= pre_roll:
-		return AudioProfile.beat_in_window(mode,target-pre_roll,maxf(0.0,earliest-pre_roll),latest-pre_roll)+pre_roll
+	var profile := int(section.get("profile_mode",mode))
+	if AudioProfile.DATA.has(profile) and target >= pre_roll:
+		return AudioProfile.beat_in_window(profile,target-pre_roll,maxf(0.0,earliest-pre_roll),latest-pre_roll)+pre_roll
 	return clampf(target,earliest,latest)
 
 static func hook_lane(mode: int, section: Dictionary, row: int, offset: float) -> float:

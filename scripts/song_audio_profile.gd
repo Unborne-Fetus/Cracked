@@ -1,4 +1,5 @@
 extends RefCounted
+const SongLevel = preload("res://scripts/song_level.gd")
 ## Aggregate intensity from 4-second windows (spectral energy and onset density).
 ## Tempo and local 16-second phase estimates from the supplied masters.
 ## These are approximate rhythmic grids, not verified musical downbeats.
@@ -22,6 +23,16 @@ const DATA := {
 	22: [135.36,"022113775676676567546875567578667876665655722166656765300",[0.212,0.137,0.26,0.068,0.35,0.419,0.24,0.19,0.032,0.402,0.255,0.001,0.246,0.055,0.224]],
 	23: [145.92,"0444676777678776777776776897667764367777676877777776766766787677767540000",[0.205,0.045,0.264,0.381,0.045,0.038,0.016,0.004,0.109,0.107,0.238,0.121,0.07,0.093,0.179,0.101,0.371,0.22,0.4]]
 }
+
+# An alternate edit is not necessarily a time-stretched copy of the master.
+# Keep its route identity, but never claim the original measured beats fit it.
+static func profile_mode(mode: int, duration: float) -> int:
+	if not DATA.has(mode):
+		return -1
+	if duration <= 0.0:
+		return mode
+	var reference := float(SongLevel.metadata_for(mode-6).get("preview_seconds",duration))
+	return mode if absf(reference-duration) <= maxf(2.0,reference*0.01) else -1
 
 static func intensity(mode: int, audio_time: float) -> float:
 	if not DATA.has(mode):

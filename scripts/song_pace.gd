@@ -5,6 +5,7 @@ extends RefCounted
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 
 static func build(mode: int, duration: float, mean_speed: float, cues: Array, pre_roll: float = 0.0) -> Dictionary:
+	var profile := AudioProfile.profile_mode(mode,duration-pre_roll)
 	var times := PackedFloat64Array([0.0])
 	for cue: Dictionary in cues:
 		var t := float(cue.get("time",0.0))
@@ -13,7 +14,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 	if times.size() < 3:
 		times = PackedFloat64Array([0.0,duration*0.12,duration*0.29,duration*0.46,duration*0.63,duration*0.80,duration*0.94])
 	times.append(duration)
-	if AudioProfile.DATA.has(mode):
+	if AudioProfile.DATA.has(profile):
 		for t in range(4,int(duration),4):
 			var at := float(t)+pre_roll
 			if at < duration-0.1:
@@ -34,8 +35,8 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 		pattern.assign([0.68,1.18,0.84,1.34,0.78,1.28,1.06,0.72])
 	var speeds := PackedFloat64Array()
 	for i in range(times.size()):
-		if AudioProfile.DATA.has(mode):
-			var intensity := AudioProfile.intensity(mode,maxf(0.0,times[i]-pre_roll))
+		if AudioProfile.DATA.has(profile):
+			var intensity := AudioProfile.intensity(profile,maxf(0.0,times[i]-pre_roll))
 			speeds.append(lerpf(0.58,1.34,intensity))
 		else:
 			speeds.append(pattern[posmod(i,pattern.size())])

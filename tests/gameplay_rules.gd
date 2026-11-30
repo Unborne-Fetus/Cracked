@@ -1360,6 +1360,9 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		var cues: Array = Chart.resolve(id,str(entry["file"]),duration,pre_roll)
 		# Alternate edits retain all cue positions without piling up at the end.
 		var shortened := duration*0.60
+		if int(Steering.for_mode(id,shortened).get("profile_mode",-1)) != -1:
+			_fail("Alternate recording inherited an unverified measured beat grid.")
+			return false
 		var alternate: Array = Chart.resolve(id,"__regression_no_custom_chart__",shortened,pre_roll)
 		var reference: Array = Chart.resolve(id,"__regression_no_custom_chart__",duration,pre_roll)
 		if alternate.size()!=reference.size():

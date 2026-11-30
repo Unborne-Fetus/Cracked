@@ -34,15 +34,16 @@ var rain: MultiMeshInstance3D
 var current_status := ""
 var cue_bolt: Node3D
 
-static func for_mode(mode: int) -> Dictionary:
+static func for_mode(mode: int, duration: float = 0.0) -> Dictionary:
 	var result: Dictionary = PROFILES.get(mode, {}).duplicate()
 	if not result.is_empty():
 		result["mode"] = mode
+		result["profile_mode"] = AudioProfile.profile_mode(mode,duration)
 	return result
 
 static func musical_pulse(p: Dictionary, time: float, beats: float, fallback_seconds: float) -> float:
 	var audio_time := maxf(0.0,time-float(p.get("pre_roll",0.0)))
-	return sin(TAU*AudioProfile.beat_cycles(int(p.get("mode",-1)),audio_time,beats,fallback_seconds))
+	return sin(TAU*AudioProfile.beat_cycles(int(p.get("profile_mode",p.get("mode",-1))),audio_time,beats,fallback_seconds))
 
 static func steering_kind(p: Dictionary, time: float) -> String:
 	var kind := str(p.get("steering", ""))
