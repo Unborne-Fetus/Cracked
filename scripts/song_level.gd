@@ -54,11 +54,13 @@ func _load_clip(stem: String) -> AudioStream:
 		if local_clip != null:
 			return local_clip
 	for extension in ["mp3", "ogg", "wav"]:
-		var path := "res://audio/levels/" + stem + "." + extension
-		if ResourceLoader.exists(path):
-			var imported := load(path) as AudioStream
-			if imported != null:
-				return imported
+		var canonical := "res://audio/levels/" + stem + "." + extension
+		# Accept Windows uploads with hidden extensions accidentally appended twice.
+		for path: String in [canonical, canonical + "." + extension]:
+			if ResourceLoader.exists(path):
+				var imported := load(path) as AudioStream
+				if imported != null:
+					return imported
 	var ogg_path := "user://" + stem + ".ogg"
 	if FileAccess.file_exists(ogg_path):
 		return AudioStreamOggVorbis.load_from_file(ogg_path)
