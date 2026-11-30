@@ -43,12 +43,25 @@ static func _dancer(mirror: float) -> Array[PackedVector2Array]:
 		p[i] = Vector2(p[i].x * mirror, p[i].y + 42.0)
 	return [p]
 
-static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, space: bool) -> void:
+static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, theme: int) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lines: Array[PackedVector2Array] = []
 	var ink := Color(1.0, 0.16, 0.67)
-	if space:
+	if theme == 2:
+		ink = Color(1.0, 0.70, 0.22) if index % 2 == 0 else Color(0.75, 0.32, 1.0)
+		if index % 3 == 0:
+			lines.append(_ring(Vector2(0, 90), Vector2(23, 28)))
+			lines.append(PackedVector2Array([Vector2(-14, 69), Vector2(-14, 15), Vector2(14, 15), Vector2(14, 69)]))
+			for y in [80.0, 90.0, 100.0]:
+				lines.append(PackedVector2Array([Vector2(-18, y), Vector2(18, y)]))
+		elif index % 3 == 1:
+			lines.append(_star(Vector2(0, 78), 52))
+			lines.append(_star(Vector2(51, 25), 15))
+		else:
+			lines.append(PackedVector2Array([Vector2(-26, 112), Vector2(26, 112), Vector2(18, 87), Vector2(-18, 87), Vector2(-26, 112)]))
+			lines.append(PackedVector2Array([Vector2(-18, 87), Vector2(-55, 12), Vector2(55, 12), Vector2(18, 87)]))
+	elif theme == 0:
 		ink = Color(0.30, 0.82, 1.0) if index % 2 == 0 else Color(0.72, 0.40, 1.0)
 		if index % 3 == 0:
 			lines.append(_ring(Vector2(0, 58), Vector2(40,40)))
@@ -86,9 +99,9 @@ static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, s
 	sign.transform = Transform3D(Basis(right, Vector3.UP, -forward), pos)
 	parent.add_child(sign)
 
-static func decorate(parent: Node3D, points: Array[Transform3D], index: int, space: bool) -> void:
+static func decorate(parent: Node3D, points: Array[Transform3D], index: int, theme: int) -> void:
 	if points.size() < 2:
 		return
 	for side: float in [-1.0, 1.0]:
 		var i := int(float(points.size()-1) * (0.37 if side < 0.0 else 0.73))
-		_sign(parent, points[i], side, index + (1 if side > 0.0 else 0), space)
+		_sign(parent, points[i], side, index + (1 if side > 0.0 else 0), theme)
