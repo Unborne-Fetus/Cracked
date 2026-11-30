@@ -5,8 +5,8 @@ const TUTORIAL := 0
 const CHALLENGE := 1
 const FAME := 2
 const LEVELS := [
-	{"title": "Starman", "artist": "David Bowie", "file": "starman", "seed": 19720728, "preview_seconds": 250.0},
-	{"title": "She's a Lady", "artist": "Tom Jones", "file": "shes_a_lady", "seed": 7391971, "preview_seconds": 165.0},
+	{"title": "Starman", "artist": "David Bowie", "file": "starman", "seed": 19720728, "preview_seconds": 254.282},
+	{"title": "She's a Lady", "artist": "Tom Jones", "file": "shes_a_lady", "seed": 7391971, "preview_seconds": 174.150},
 	{"title": "Fame", "artist": "Irene Cara", "file": "fame", "seed": 19800516, "preview_seconds": 315.0}
 ]
 const TUTORIAL_SPEED := 45.0
