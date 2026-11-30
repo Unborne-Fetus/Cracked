@@ -1,5 +1,6 @@
 extends Node3D
 ## Deterministic song-only gameplay modifiers; physics progression stays on the audio clock.
+const SongChart = preload("res://scripts/song_cue_chart.gd")
 const PROFILES := {
 	6: {"name":"LOW GRAVITY", "hint":"Gentle lunar hops over crests; reduced traction.", "steering":"lunar"},
 	7: {"name":"DANCE FLOOR", "hint":"A gentle rhythmic side-to-side pull.", "steering":"sway"},
@@ -23,6 +24,8 @@ var rain: MultiMeshInstance3D
 var marker_mat: StandardMaterial3D
 var projectile_mat: StandardMaterial3D
 var current_status := ""
+var cue_bolt: MeshInstance3D
+var cue_bolt_mat: StandardMaterial3D
 
 static func for_mode(mode: int) -> Dictionary:
 	return PROFILES.get(mode, {})
@@ -98,6 +101,20 @@ func _ready() -> void:
 	mm.instance_count = 64
 	rain.multimesh = mm
 	add_child(rain)
+	cue_bolt = MeshInstance3D.new()
+	var bolt_mesh := ImmediateMesh.new()
+	bolt_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	var points := [Vector3(0,150,0),Vector3(-10,115,2),Vector3(6,83,-1),Vector3(-8,50,3),Vector3(4,24,-2),Vector3(0,0,0)]
+	for i in range(points.size()-1):
+		bolt_mesh.surface_add_vertex(points[i])
+		bolt_mesh.surface_add_vertex(points[i+1])
+		bolt_mesh.surface_add_vertex(points[i]+Vector3(1.0,0,0))
+		bolt_mesh.surface_add_vertex(points[i+1]+Vector3(1.0,0,0))
+	bolt_mesh.surface_end()
+	cue_bolt.mesh = bolt_mesh
+	cue_bolt_mat = _material(Color(0.55,0.82,1.0),false)
+	cue_bolt.material_override = cue_bolt_mat
+	add_child(cue_bolt)
 	reset({})
 
 func _material(ink: Color, transparent: bool) -> StandardMaterial3D:
@@ -115,6 +132,7 @@ func reset(p: Dictionary) -> void:
 		marker.hide()
 		projectile.hide()
 		rain.hide()
+		cue_bolt.hide()
 
 # Hazard events occupy reserved chunks with no navigation gates. The warning,
 # hit test and visuals use the same deterministic course coordinate.
@@ -123,6 +141,7 @@ func update(course: Node3D, old_s: float, new_s: float, old_lane: float, new_lan
 		return 0
 	current_status = status(profile,time)
 	_update_rain(course,new_s,time)
+	_update_cue_accent(course,new_s,time)
 	marker.hide()
 	projectile.hide()
 	var hits := 0
@@ -203,3 +222,18 @@ func _update_rain(course: Node3D, distance: float, time: float) -> void:
 		var y := fposmod(float(i)*13.71-time*34.0,75.0)
 		var pos := frame.origin + frame.basis.x*x + frame.basis.z*z + Vector3.UP*y
 		rain.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,pos))
+
+# Musical lightning is also visible during the introductory route or a roll,
+# where it deliberately carries no collision penalty. No full-screen strobe.
+func _update_cue_accent(course: Node3D, distance: float, time: float) -> void:
+	cue_bolt.hide()
+	var cues: Array = course.get("song_cues")
+	var accent := SongChart.accent_near(cues,time)
+	if str(accent.get("accent","")) != "lightning":
+		return
+	var offset := time-float(accent["time"])
+	var frame: Transform3D = course.call("sample",distance+80.0)
+	var side := -1.0 if int(float(accent["time"]))%2==0 else 1.0
+	cue_bolt.position = frame.origin + frame.basis.x*side*100.0
+	cue_bolt_mat.albedo_color = Color(0.55,0.82,1.0).lerp(Color(0.15,0.24,0.40),smoothstep(0.0,0.65,offset))
+	cue_bolt.show()
