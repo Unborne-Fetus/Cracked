@@ -97,3 +97,6 @@ All four uploaded MP3s decoded without reported errors. Stereo, 44.1 kHz; no art
 
 ## Play on the published browser version
 Pause → Modes / Levels → choose a song → LOAD SONG MP3 (LOCAL) → choose its authorized MP3 → START SELECTED RUN. The browser reads the file locally and stores it under the matching user-data stem; no upload or network transfer. The native build uses a file dialog. Max MP3 size 32 MB. Without a local recording, the silent preview remains available. Imported audio does not need embedded title metadata. Browser storage persistence depends on browser settings. The import and published build require runtime verification.
+
+## Scripted double-speed campaign
+Each course uses a continuous piecewise-linear velocity profile with integrated distance normalized to twice its prior average speed. Chart cues, section boundaries, hazards and colors all share the same time-to-distance mapping. Starman has a stronger slow/build/fast/slow pattern. Playback rate and duration are unchanged. An obstacle or scored modifier hit immediately ends any run; the opening menu is Level Select. Replay saves the pace mapping for new runs.
