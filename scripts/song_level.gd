@@ -48,9 +48,18 @@ var complete := false
 var running := false
 
 func _ready() -> void:
+	_replace_player()
+
+# A new playback instance cannot inherit a previous stream's playhead or
+# delayed finished signal, including when restarting the same song.
+func _replace_player() -> void:
+	if is_instance_valid(player):
+		player.stop()
+		remove_child(player)
+		player.queue_free()
 	player = AudioStreamPlayer.new()
 	add_child(player)
-	player.finished.connect(_on_finished)
+	player.finished.connect(_on_finished.bind(player))
 
 static func metadata_for(index: int) -> Dictionary:
 	if index >= 0 and index < LEVELS.size():
@@ -128,11 +137,15 @@ func prepare(index: int) -> void:
 	intro_title = str(metadata.get("intro_title", ""))
 
 func start(index: int, music_enabled: bool) -> void:
+	_start_at(index,music_enabled,0.0)
+
+func _start_at(index: int, music_enabled: bool, timeline: float) -> void:
 	stop()
 	if level_index != index:
 		prepare(index)
-	elapsed = 0.0
-	pre_elapsed = 0.0
+	_replace_player()
+	pre_elapsed = clampf(timeline,0.0,pre_roll)
+	elapsed = clampf(timeline-pre_roll,0.0,duration)
 	audio_started = false
 	complete = false
 	slide_practiced = false
@@ -149,7 +162,7 @@ func start(index: int, music_enabled: bool) -> void:
 		player.stream = clip
 		player.volume_db = -5.0 if music_enabled else -80.0
 		player.stream_paused = false
-	if pre_roll <= 0.0:
+	if pre_elapsed >= pre_roll:
 		_begin_audio()
 
 func _begin_audio() -> void:
@@ -157,7 +170,7 @@ func _begin_audio() -> void:
 		return
 	audio_started = true
 	if not preview:
-		player.play(0.0)
+		player.play(elapsed)
 
 func in_pre_roll() -> bool:
 	return not audio_started and pre_elapsed < pre_roll
@@ -189,15 +202,31 @@ func tick(delta: float, music_enabled: bool) -> void:
 	else:
 		player.volume_db = -5.0 if music_enabled else -80.0
 		if player.playing:
-			var position := player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
-			elapsed = clampf(maxf(elapsed, position), 0.0, duration)
+			elapsed = clampf(synchronized_position(elapsed,player.get_playback_position(),AudioServer.get_time_since_last_mix(),AudioServer.get_output_latency(),delta),0.0,duration)
+			complete = elapsed >= duration
 		elif not player.stream_paused:
 			# Keep the level usable on devices with blocked audio playback.
 			elapsed = minf(duration, elapsed + delta)
 			complete = elapsed >= duration
 
-func _on_finished() -> void:
-	if running and not preview and audio_started:
+# Reject discontinuous readings from a stale or suspended audio backend.
+# A normal mix correction can catch up gradually but never teleport the bike.
+static func synchronized_position(previous: float, playhead: float, mix_age: float, latency: float, delta: float) -> float:
+	var step := maxf(delta,0.0)
+	if not is_finite(playhead) or playhead < 0.0:
+		return previous+step
+	var mix := clampf(mix_age,0.0,0.10) if is_finite(mix_age) else 0.0
+	var delay := clampf(latency,0.0,0.50) if is_finite(latency) else 0.0
+	var observed := maxf(0.0,playhead+mix-delay)
+	if observed > previous+maxf(0.30,step*4.0) or observed < previous-0.75:
+		return previous+step
+	return clampf(observed,previous,previous+step*2.0)
+
+func _on_finished(source: AudioStreamPlayer) -> void:
+	if source != player or not running or preview or not audio_started:
+		return
+	# Never allow a delayed finish notification to skip the rest of a new run.
+	if elapsed >= duration-0.75:
 		elapsed = duration
 		complete = true
 
@@ -251,10 +280,4 @@ func tutorial_hint() -> String:
 
 # Resume the audio and timeline together at the saved musical boundary.
 func resume_at(timeline: float, music_enabled: bool) -> void:
-	start(level_index,music_enabled)
-	pre_elapsed = minf(pre_roll,timeline)
-	elapsed = clampf(timeline-pre_roll,0.0,duration)
-	if timeline >= pre_roll:
-		audio_started = true
-		if not preview:
-			player.play(elapsed)
+	_start_at(level_index,music_enabled,clampf(timeline,0.0,timeline_duration()))
