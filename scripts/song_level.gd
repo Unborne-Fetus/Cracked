@@ -53,8 +53,8 @@ func _load_clip(stem: String) -> AudioStream:
 		var local_clip := AudioStreamMP3.load_from_file(mp3_path)
 		if local_clip != null:
 			return local_clip
-	for extension in ["mp3", "ogg", "wav"]:
-		var canonical := "res://audio/levels/" + stem + "." + extension
+	for extension: String in ["mp3", "ogg", "wav"]:
+		var canonical: String = "res://audio/levels/" + stem + "." + extension
 		# Accept Windows uploads with hidden extensions accidentally appended twice.
 		for path: String in [canonical, canonical + "." + extension]:
 			if ResourceLoader.exists(path):
