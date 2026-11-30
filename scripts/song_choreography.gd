@@ -101,8 +101,55 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				kind = "WIDE BASIN" if mode == 6 else "LONG DESCENT"
 			if phase == anchors.size()-2 and sub == count-1:
 				kind = "LONG DESCENT"
-			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "chorus":chorus, "checkpoint":sub == 0 and chorus, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})
+			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "chorus":chorus, "checkpoint":false, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})
+	_place_checkpoints(sections,duration,pre_roll)
 	return sections
+
+# Checkpoints use recording progress, not world distance or estimated chorus cues.
+static func checkpoint_times(timeline_duration: float, pre_roll: float = 0.0) -> Array[float]:
+	var recording := maxf(0.0,timeline_duration-pre_roll)
+	var result: Array[float] = []
+	if recording > 0.0:
+		for fraction: float in [0.25,0.50,0.75]:
+			result.append(pre_roll+recording*fraction)
+	return result
+
+static func checkpoint_clearance(t: float, timeline_duration: float, pre_roll: float = 0.0) -> bool:
+	for at: float in checkpoint_times(timeline_duration,pre_roll):
+		if t >= at-0.0001 and t < at+1.25:
+			return true
+	return false
+
+static func _place_checkpoints(sections: Array[Dictionary], duration: float, pre_roll: float) -> void:
+	# Keep the musical phrase and chorus flags independent of checkpoint location.
+	# Reuse nearby section seams to avoid creating tiny, sharply curved chunks.
+	for at: float in checkpoint_times(duration,pre_roll):
+		var nearest := -1
+		var error := 0.65
+		for i in range(1,sections.size()):
+			var difference := absf(float(sections[i]["start"])-at)
+			if difference <= error and at > float(sections[i-1]["start"])+0.01 and at < float(sections[i]["end"])-0.01:
+				error = difference
+				nearest = i
+		if nearest >= 0:
+			sections[nearest-1]["end"] = at
+			sections[nearest]["start"] = at
+			sections[nearest]["checkpoint"] = true
+			continue
+		for i in range(sections.size()):
+			var section: Dictionary = sections[i]
+			if at <= float(section["start"]) or at >= float(section["end"]):
+				continue
+			var continuation := section.duplicate(true)
+			section["end"] = at
+			continuation["start"] = at
+			continuation["checkpoint"] = true
+			continuation["cue_accent"] = ""
+			# A checkpoint begins on a regular, readable road surface.
+			if str(continuation["kind"]) in ["360 BANK","180 BANK","LOOP ROUTE","GAP CROSSING","SPLIT ROUTE","STACKED ROUTES"]:
+				continuation["kind"] = "BANKED TURN"
+			sections.insert(i+1,continuation)
+			break
 
 static func gate_time(mode: int, section: Dictionary, cues: Array) -> float:
 	var start := float(section["start"])
