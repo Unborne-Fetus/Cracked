@@ -42,6 +42,9 @@ var fixed_daily_layout := false
 var song_layout := false
 var tutorial_layout := false
 var fame_layout := false
+var dark_stage := false
+var stage_materials: Dictionary = {}
+const StageShader = preload("res://shaders/fame_stage.gdshader")
 var extra_song: Dictionary = {}
 var song_modifier: Dictionary = {}
 var song_cues: Array = []
@@ -560,6 +563,8 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 			var lane: float = item["lane"]
 			frame.origin += frame.basis.y * _ramp_lift(index, kind, at, lane)
 			_spawn_obstacle(node, hazards, frame, start_s + at * step_length, lane, int(item["shape"]))
+	if dark_stage:
+		_stage_materials(node,true)
 	chunks[index] = {"node": node, "points": points, "kind": kind, "hazards": hazards, "layout": layout, "forecast": forecast, "endless_style": style.duplicate(true)}
 
 func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: float, strength: float, step_length: float) -> Array[Transform3D]:
@@ -2303,3 +2308,46 @@ func _decorate_song_phrase(node: Node3D, points: Array[Transform3D], section: Di
 	visual.mesh = mesh
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(visual)
+
+func set_dark_stage(enabled: bool) -> void:
+	if enabled == dark_stage:
+		return
+	dark_stage = enabled
+	for data: Dictionary in chunks.values():
+		_stage_materials(data["node"],enabled)
+	if not enabled:
+		stage_materials.clear()
+
+func _stage_materials(node: Node, enabled: bool) -> void:
+	if node is MeshInstance3D:
+		var visual := node as MeshInstance3D
+		if enabled and not visual.has_meta("stage_original"):
+			var original: Material = visual.material_override
+			var source: Material = original
+			if source == null and visual.mesh != null and visual.mesh.get_surface_count()>0:
+				source = visual.mesh.surface_get_material(0)
+			var tint := Color.WHITE
+			var vertex_tint := false
+			var grid := false
+			if source is StandardMaterial3D:
+				tint = source.albedo_color
+				vertex_tint = source.vertex_color_use_as_albedo
+			elif source is ShaderMaterial and source.shader == ObstacleGrid:
+				grid = true
+				tint = source.get_shader_parameter("grid_color")
+			var key := "%s:%s:%s" % [tint.to_html(),vertex_tint,grid]
+			if not stage_materials.has(key):
+				var mat := ShaderMaterial.new()
+				mat.shader = StageShader
+				mat.set_shader_parameter("base_color",tint)
+				mat.set_shader_parameter("vertex_tint",vertex_tint)
+				mat.set_shader_parameter("obstacle_grid",grid)
+				stage_materials[key] = mat
+			visual.set_meta("stage_original", {"material":original})
+			visual.material_override = stage_materials[key]
+		elif not enabled and visual.has_meta("stage_original"):
+			var stored: Dictionary = visual.get_meta("stage_original")
+			visual.material_override = stored["material"]
+			visual.remove_meta("stage_original")
+	for child in node.get_children():
+		_stage_materials(child,enabled)
