@@ -197,4 +197,36 @@ static func _extra_sign(lines: Array[PackedVector2Array], theme: int, index: int
 			for j in range(1,8):
 				var x := -55.0+float(j)*13.75
 				lines.append(PackedVector2Array([Vector2(x,12),Vector2(x,38)]))
+		14: # Disco records and equalizer bars
+			color = Color(0.94,0.36,1.0)
+			for radius in [55.0,42.0,29.0,8.0]:
+				lines.append(_ring(Vector2(0,75),Vector2(radius,radius)))
+			for j in range(5):
+				var x := float(j-2)*19.0
+				lines.append(PackedVector2Array([Vector2(x,5),Vector2(x,10.0+float(posmod(j+index,4))*5.0)]))
+		15: # Vegas marquee and starbursts
+			color = Color(1.0,0.76,0.22)
+			lines.append(PackedVector2Array([Vector2(-64,65),Vector2(-28,103),Vector2(28,103),Vector2(64,65),Vector2(28,27),Vector2(-28,27),Vector2(-64,65)]))
+			lines.append(_star(Vector2(0,65),26))
+			lines.append(_star(Vector2(39,130),17))
+		16: # Lifeline and recovery rings
+			color = Color(0.22,1.0,0.58)
+			lines.append(_ring(Vector2(0,73),Vector2(55,55)))
+			lines.append(_ring(Vector2(0,73),Vector2(42,42)))
+			lines.append(PackedVector2Array([Vector2(-37,73),Vector2(-19,73),Vector2(-7,99),Vector2(9,48),Vector2(22,73),Vector2(37,73)]))
+		17: # Speaker stacks and equalizer
+			color = Color(0.76,0.32,1.0)
+			lines.append(PackedVector2Array([Vector2(-40,12),Vector2(40,12),Vector2(40,130),Vector2(-40,130),Vector2(-40,12)]))
+			lines.append(_ring(Vector2(0,47),Vector2(26,26)))
+			lines.append(_ring(Vector2(0,101),Vector2(18,18)))
+			for j in range(3):
+				var y := 32.0+float(j)*25.0
+				lines.append(PackedVector2Array([Vector2(48,y),Vector2(73,y+8),Vector2(48,y+16)]))
+		18: # Abstract warning signals and opposing chevrons
+			color = Color(1.0,0.35,0.15) if index%2==0 else Color(1.0,0.72,0.22)
+			lines.append(PackedVector2Array([Vector2(-56,25),Vector2(0,130),Vector2(56,25),Vector2(-56,25)]))
+			lines.append(PackedVector2Array([Vector2(0,95),Vector2(0,57)]))
+			lines.append(_ring(Vector2(0,42),Vector2(3,3)))
+			lines.append(PackedVector2Array([Vector2(-72,110),Vector2(-91,92),Vector2(-72,74)]))
+			lines.append(PackedVector2Array([Vector2(72,110),Vector2(91,92),Vector2(72,74)]))
 	return color
