@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     permissions:
       contents: read
       pages: read
@@ -105,6 +105,17 @@ jobs:
             exit 1
           fi
           grep -F 'PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm' /tmp/godot-gameplay.log
+      - name: Verify checkpoint restoration across all 19 campaign levels
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 390s godot --headless --path . --script res://tests/campaign_checkpoints.gd 2>&1 | tee /tmp/godot-checkpoints.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|CHECKPOINT REGRESSION:|ERROR: Track generation|ERROR: Failed to load|Invalid call' /tmp/godot-checkpoints.log; then
+            echo "::error::Campaign checkpoint restoration failed"
+            exit 1
+          fi
+          test "$(grep -c '^CHECKPOINT PASS mode=' /tmp/godot-checkpoints.log)" -eq 19
+          grep -F 'CHECKPOINT PASS: all 19 campaign routes' /tmp/godot-checkpoints.log
       - name: Export HTML5 with a unique release path
         env:
           RELEASE_SHA: ${{ github.sha }}
