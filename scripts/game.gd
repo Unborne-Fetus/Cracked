@@ -91,6 +91,11 @@ var view_camera: Camera3D
 var first_person := false
 var run_finished := false
 var run_time := 0.0
+var chorus_checkpoint := 0.0
+var checkpoint_gates := 0
+var checkpoint_notice_until := 0.0
+var checkpoint_attempts := 0
+var checkpoint_stats: Dictionary = {}
 var best_distance := 0.0
 var run_seed := 0
 var paused := false
@@ -210,6 +215,11 @@ func _next_song_level() -> void:
 		_restart()
 
 func _restart() -> void:
+	chorus_checkpoint = 0.0
+	checkpoint_gates = 0
+	checkpoint_attempts = 0
+	checkpoint_notice_until = 0.0
+	checkpoint_stats.clear()
 	choosing_initial_level = false
 	resume_button.disabled = false
 	song_level.stop()
@@ -339,6 +349,8 @@ func _physics_process(delta: float) -> void:
 		runner.hide()
 		_lose("OBSTACLE HIT")
 		return
+	if _is_song_mode():
+		_update_chorus_checkpoint()
 	if _is_song_mode() and song_level.complete:
 		_lose("LEVEL COMPLETE" if not song_level.preview else "PREVIEW COMPLETE")
 		return
@@ -677,6 +689,11 @@ func _update_hud() -> void:
 			if mode != TUTORIAL_MODE and run_time < 8.0:
 				tutorial_label.show()
 				tutorial_label.text = str(course.song_modifier.get("name","")) + " • " + str(course.song_modifier.get("hint",""))
+		if chorus_checkpoint > 0.0:
+			record_label.text += "  •  CHECKPOINT %02d:%02d" % [int(chorus_checkpoint/60.0),int(fmod(chorus_checkpoint,60.0))]
+		if active and run_time < checkpoint_notice_until:
+			tutorial_label.show()
+			tutorial_label.text = "CHORUS CHECKPOINT SAVED" if checkpoint_attempts == 0 else "CHORUS CHECKPOINT • RETRY %d" % checkpoint_attempts
 		if song_level.preview:
 			record_label.text += "  •  SILENT PREVIEW"
 	if replay_active or not run_finished:
@@ -706,6 +723,7 @@ func _lose(reason: String) -> void:
 		record.save("user://endless_records.cfg")
 	message_label.text = reason + "  //  " + _distance_display(meters)
 	message_label.visible = true
+	restart_button.text = "RETRY CHORUS" if _is_song_mode() and chorus_checkpoint > 0.0 and not reason in ["LEVEL COMPLETE","PREVIEW COMPLETE"] else "RUN AGAIN"
 	restart_button.visible = true
 	next_level_button.visible = _is_song_mode() and mode in CAMPAIGN_MODES and mode != FINAL_MODE and reason in ["LEVEL COMPLETE","PREVIEW COMPLETE"]
 
@@ -880,7 +898,7 @@ func _pad_button(button: int) -> bool:
 		_next_song_level()
 		return true
 	if _bound_pad("restart", button, JOY_BUTTON_X) or (run_finished and button == JOY_BUTTON_A):
-		_restart()
+		_retry_run()
 		return true
 	return false
 
@@ -989,7 +1007,10 @@ func _input(event: InputEvent) -> void:
 		_toggle_camera()
 	elif _bound_key("restart", key.keycode, KEY_R):
 		get_viewport().set_input_as_handled()
-		_restart()
+		if key.shift_pressed:
+			_restart()
+		else:
+			_retry_run()
 
 func _label(value: String, font_size: int, color: Color) -> Label:
 	var l := Label.new()
@@ -1102,7 +1123,7 @@ func _create_hud() -> void:
 	restart_button.offset_top = 8
 	restart_button.offset_bottom = 65
 	restart_button.visible = false
-	restart_button.pressed.connect(_restart)
+	restart_button.pressed.connect(_retry_run)
 	watch_replay_button = Button.new()
 	watch_replay_button.text = "WATCH REPLAY"
 	watch_replay_button.focus_mode = Control.FOCUS_NONE
@@ -1943,3 +1964,60 @@ func _next_endless_song() -> void:
 	modifiers.reset({})
 	effects.set_song_mode(false)
 	effects.activate_audio()
+
+func _update_chorus_checkpoint() -> void:
+	for cue: Dictionary in course.song_cues:
+		var at := float(cue["time"])
+		if at > run_time:
+			break
+		if not bool(cue.get("checkpoint",false)) or at <= chorus_checkpoint+0.01:
+			continue
+		chorus_checkpoint = at
+		checkpoint_gates = runner.clean_gates
+		checkpoint_stats = {"top_speed":extras.top_speed,"airtime":extras.airtime,"slide_time":extras.slide_time,"momentum_lost":extras.momentum_lost}
+		checkpoint_notice_until = run_time+2.5
+
+func _retry_run() -> void:
+	if not _is_song_mode() or not run_finished or next_level_button.visible or song_level.complete or chorus_checkpoint <= 0.0:
+		_restart()
+		return
+	var at: float = chorus_checkpoint
+	var distance: float = course.song_distance_at(at)
+	if not course.restore_song_window(distance):
+		_restart()
+		return
+	checkpoint_attempts += 1
+	run_finished = false
+	replay_active = false
+	replay_playing = false
+	replay_panel.hide()
+	stats_label.hide()
+	message_label.hide()
+	restart_button.hide()
+	watch_replay_button.hide()
+	next_level_button.hide()
+	run_time = at
+	runner.reset_run(course,distance)
+	runner.show()
+	runner.clean_gates = checkpoint_gates
+	runner.speed = course.song_velocity_at(at)
+	runner.set_first_person(first_person)
+	runner.apply_cosmetic(extras.cosmetic)
+	extras.top_speed = float(checkpoint_stats.get("top_speed",runner.speed))
+	extras.airtime = float(checkpoint_stats.get("airtime",0.0))
+	extras.slide_time = float(checkpoint_stats.get("slide_time",0.0))
+	extras.momentum_lost = float(checkpoint_stats.get("momentum_lost",0.0))
+	modifiers.reset(course.song_modifier)
+	effects.reset_run()
+	effects.set_song_mode(true)
+	_set_paused(false)
+	song_level.resume_at(at,extras.soundtrack)
+	replay.rewind_recording(at)
+	replay.record(at,0.0,runner,course,storm,true)
+	camera_rotation_ready = false
+	camera_arm_ready = false
+	loop_camera_ready = false
+	camera_offset = Vector3.ZERO
+	checkpoint_notice_until = at+2.5
+	_update_camera(1.0)
+	_update_hud()
