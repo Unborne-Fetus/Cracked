@@ -1218,6 +1218,10 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 	song_import_button.custom_minimum_size.y = 36
 	song_import_button.pressed.connect(_choose_song_mp3)
 	_add_extra(song_import_button)
+	var credits_button := _menu_button("MUSIC CREDITS")
+	credits_button.custom_minimum_size.y = 36
+	credits_button.pressed.connect(_show_music_credits)
+	_add_extra(credits_button)
 	profile_replay_button = _menu_button("WATCH LAST REPLAY (NEW RUN ON EXIT)")
 	profile_replay_button.custom_minimum_size.y = 36
 	profile_replay_button.pressed.connect(_start_replay)
@@ -1799,3 +1803,17 @@ func _finish_song_import(status: String) -> void:
 	song_import_mode = -1
 	song_import_status = status
 	_refresh_profile()
+
+func _show_music_credits() -> void:
+	var lines := PackedStringArray(["VECTOR VELOCITY — MUSIC CREDITS", "Noncommercial game. All music rights belong to their respective holders.", ""])
+	for id in CAMPAIGN_MODES:
+		var entry: Dictionary = SongLevelScript.metadata_for(id-TUTORIAL_MODE)
+		lines.append("%s — %s" % [entry["title"],entry["artist"]])
+	var dialog := AcceptDialog.new()
+	dialog.title = "Music Credits"
+	dialog.dialog_text = "\n".join(lines)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(620,560))
