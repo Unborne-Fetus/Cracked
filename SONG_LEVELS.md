@@ -42,3 +42,23 @@ Current progression:
 - Final level: King of Rock and Roll — Little Richard.
 
 No additional recording is included by this roadmap update. Exact track versions, audio files, timing and map authoring remain to be supplied or completed. Other soundtrack candidates remain unapproved for inclusion unless the user confirms permission.
+
+## Approved campaign roster
+
+The order below is provisional except the tutorial, second level, and Little Richard finale. Fame remains a separate permission-pending preview. No audio is bundled.
+
+| Level | Song | Artist | Fixed speed (m/s) | Track sections | Theme | Audio filename |
+|---|---|---|---:|---:|---|---|
+| 1 | Starman | David Bowie | 45 | 24 | Cosmic | starman.mp3 |
+| 2 | She’s a Lady | Tom Jones | 70 | 25 | Neon dancers | shes_a_lady.mp3 |
+| 3 | Magic Party | Eddie Johns | 72 | 23 | Magic show / floating neon cards and wands | magic_party.mp3 |
+| 4 | More Spell on You | Eddie Johns | 74 | 24 | Mystical groove / luminous eyes and spirals | more_spell_on_you.mp3 |
+| 5 | Burning Love | Elvis Presley | 76 | 21 | Flaming hearts and red-orange neon | burning_love.mp3 |
+| 6 | It's Raining Men | The Weather Girls | 77 | 30 | Neon rain, clouds and umbrellas | its_raining_men.mp3 |
+| 7 | Move On Up | Curtis Mayfield | 80 | 36 | Sunrise, upward arrows and brass-inspired motifs | move_on_up.mp3 |
+| 8 | Rock and Roll All Nite | KISS | 85 | 23 | Concert guitars and neon stage towers | rock_and_roll_all_nite.mp3 |
+| 9 | Don't Stop Me Now | Queen | 90 | 23 | Rocket ships, comets and racing stars | dont_stop_me_now.mp3 |
+| 10 | Thunderstruck | AC/DC | 95 | 29 | Electric lightning bolts and high-voltage pylons | thunderstruck.mp3 |
+| 11 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
+
+Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the approved campaign; the permission-pending Fame preview does not interrupt that sequence. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
