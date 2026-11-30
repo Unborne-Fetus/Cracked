@@ -1,9 +1,10 @@
 extends RefCounted
 ## Piecewise-linear scripted velocity. Integrate once, then invert the same
 ## curve for distance-based geometry, gates, hazards and musical colors.
-## Mean velocity is exactly the requested double-speed target.
+## Mean velocity is exactly the requested travel-speed target.
+const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 
-static func build(mode: int, duration: float, mean_speed: float, cues: Array) -> Dictionary:
+static func build(mode: int, duration: float, mean_speed: float, cues: Array, pre_roll: float = 0.0) -> Dictionary:
 	var times := PackedFloat64Array([0.0])
 	for cue: Dictionary in cues:
 		var t := float(cue.get("time",0.0))
@@ -12,12 +13,31 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array) ->
 	if times.size() < 3:
 		times = PackedFloat64Array([0.0,duration*0.12,duration*0.29,duration*0.46,duration*0.63,duration*0.80,duration*0.94])
 	times.append(duration)
+	if AudioProfile.DATA.has(mode):
+		for t in range(4,int(duration),4):
+			var at := float(t)+pre_roll
+			if at < duration-0.1:
+				var nearest := false
+				for existing: float in times:
+					if absf(existing-at)<0.15:
+						nearest = true
+						break
+				if not nearest:
+					times.append(at)
+		var ordered: Array[float] = []
+		ordered.assign(times)
+		ordered.sort()
+		times = PackedFloat64Array(ordered)
 	var pattern: Array[float] = [0.86,1.14,0.92,1.23,0.88,1.15,1.04,0.78]
 	if mode == 6:
 		pattern.assign([0.68,1.18,0.84,1.34,0.78,1.28,1.06,0.72])
 	var speeds := PackedFloat64Array()
 	for i in range(times.size()):
-		speeds.append(pattern[posmod(i,pattern.size())])
+		if AudioProfile.DATA.has(mode):
+			var intensity := AudioProfile.intensity(mode,maxf(0.0,times[i]-pre_roll))
+			speeds.append(lerpf(0.58,1.34,intensity))
+		else:
+			speeds.append(pattern[posmod(i,pattern.size())])
 	var area := 0.0
 	for i in range(times.size()-1):
 		area += (times[i+1]-times[i])*(speeds[i]+speeds[i+1])*0.5
