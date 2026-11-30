@@ -3,6 +3,31 @@ extends RefCounted
 ## Eighteen cue charts contain measured audio transition candidates.
 ## Tempo estimates guide the gate placement, not a verified beat grid.
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
+# Track fingerprints: each song owns its steering rhythm, obstacle vocabulary,
+# low-energy breathing shapes and high-energy set-piece shapes. All lane values
+# are normalized to the authored safe offset; these are design signatures, not
+# claims that estimated beat grids are certified musical downbeats.
+const SIGNATURES := {
+	6: {"lanes":[0.0,-0.72,0.0,0.72,0.28,-0.28],"challenges":["orbit","pillars","slalom","gate","orbit","weave"],"shapes":[3,10,12,8],"calm":["WIDE BASIN","LONG DESCENT","HILLS"],"surge":["CREST RUN","WAVE RUN","GRAND TURN"]},
+	7: {"lanes":[-0.88,-0.42,0.42,0.88,0.42,-0.42],"challenges":["weave","gate","slalom","offset","weave","pillars"],"shapes":[8,11,13,1],"calm":["WIDE BASIN","WAVE RUN","S CURVE"],"surge":["WIDE SLALOM","DOUBLE BEND","BANKED TURN"]},
+	8: {"lanes":[0.0,-0.95,-0.35,0.35,0.95,0.35,-0.35],"challenges":["spotlight","gate","pillars","orbit","weave","slalom"],"shapes":[6,11,4,13],"calm":["WIDE BASIN","LONG DESCENT","GRAND TURN"],"surge":["BANKED BOWL","CREST RUN","GRAND TURN"]},
+	9: {"lanes":[0.0,-1.0,1.0,0.0,1.0,-1.0,0.5,-0.5],"challenges":["gate","offset","pillars","gate","weave","slalom"],"shapes":[11,12,3,13],"calm":["WIDE BASIN","S CURVE","TURN"],"surge":["CHICANE","DOUBLE BEND","BANKED TURN"]},
+	10: {"lanes":[-1.0,0.0,1.0,0.5,-0.5,0.0,-1.0,1.0],"challenges":["offset","weave","gate","pillars","slalom","gate"],"shapes":[12,10,13,3],"calm":["WIDE BASIN","CAMBER WAVE","BANKED BOWL"],"surge":["GRAND TURN","WAVE RUN","CHICANE"]},
+	11: {"lanes":[0.0,0.82,0.0,-0.82,0.45,-0.45],"challenges":["pillars","heat","slalom","gate","pillars","weave"],"shapes":[4,2,3,10],"calm":["LONG DESCENT","WIDE BASIN","WAVE RUN"],"surge":["CREST RUN","BANKED DESCENT","GRAND TURN"]},
+	12: {"lanes":[-0.75,-0.25,0.25,0.75,0.25,-0.25,0.0],"challenges":["weave","pillars","gate","slalom","offset","gate"],"shapes":[13,4,6,7],"calm":["WIDE BASIN","WAVE RUN","CAMBER WAVE"],"surge":["WIDE SLALOM","DOUBLE BEND","BANKED BOWL"]},
+	13: {"lanes":[0.0,0.45,0.9,0.45,0.0,-0.45,-0.9,-0.45],"challenges":["orbit","slalom","gate","weave","pillars","offset"],"shapes":[7,9,13,6],"calm":["WIDE BASIN","HILLS","LONG DESCENT"],"surge":["CREST RUN","GRAND TURN","BANKED TURN"]},
+	14: {"lanes":[-0.9,-0.3,0.3,0.9,0.3,-0.3],"challenges":["pillars","gate","offset","weave","gate","slalom"],"shapes":[11,13,8,10],"calm":["WIDE BASIN","LONG DESCENT","WAVE RUN"],"surge":["GRAND TURN","WIDE SLALOM","CHICANE"]},
+	15: {"lanes":[0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,-0.5,0.5],"challenges":["slalom","offset","gate","orbit","weave","gate"],"shapes":[3,10,9,6],"calm":["LONG DESCENT","WIDE BASIN","CREST RUN"],"surge":["GRAND TURN","DESCENDING SWEEP","DOUBLE BEND"]},
+	16: {"lanes":[-0.8,0.8,-0.2,0.2,-1.0,1.0,0.0],"challenges":["offset","pillars","gate","slalom","weave","pillars"],"shapes":[10,11,12,13],"calm":["WIDE BASIN","S CURVE","BANKED BOWL"],"surge":["CHICANE","DOUBLE BEND","WIDE SLALOM"]},
+	17: {"lanes":[0.0,-0.65,0.65,-1.0,1.0,0.0,0.65,-0.65],"challenges":["gate","orbit","weave","pillars","spotlight","offset"],"shapes":[7,13,6,4],"calm":["WIDE BASIN","LONG DESCENT","BANKED BOWL"],"surge":["GRAND TURN","CREST RUN","CHICANE"]},
+	18: {"lanes":[-1.0,0.0,1.0,0.75,-0.75,0.25,-0.25,0.0],"challenges":["slalom","gate","offset","pillars","orbit","weave"],"shapes":[10,11,9,12],"calm":["LONG DESCENT","WIDE BASIN","BANKED TURN"],"surge":["WIDE SLALOM","GRAND TURN","DOUBLE BEND"]},
+	19: {"lanes":[0.0,-0.8,0.8,0.0,1.0,-1.0,0.5,-0.5],"challenges":["heat","orbit","pillars","slalom","gate","offset"],"shapes":[2,4,3,7],"calm":["WIDE BASIN","TURN","WAVE RUN"],"surge":["CREST RUN","BANKED DESCENT","CHICANE"]},
+	20: {"lanes":[-1.0,0.0,1.0,-0.5,0.5,0.0,-1.0,1.0],"challenges":["weave","slalom","gate","offset","pillars","gate"],"shapes":[5,8,6,9],"calm":["WIDE BASIN","CAMBER WAVE","TURN"],"surge":["WIDE SLALOM","CAMBER WAVE","DOUBLE BEND"]},
+	21: {"lanes":[-1.0,0.0,1.0,0.0,-1.0,0.0,1.0,0.5,-0.5],"challenges":["gate","slalom","gate","offset","weave","pillars"],"shapes":[11,2,9,7],"calm":["LONG DESCENT","WIDE BASIN","TURN"],"surge":["GRAND TURN","BANKED TURN","DOUBLE BEND"]},
+	22: {"lanes":[0.0,0.7,0.0,-0.7,0.35,-0.35],"challenges":["spotlight","orbit","spotlight","gate","weave","orbit"],"shapes":[9,6,3,4],"calm":["WIDE BASIN","BANKED TURN","LONG DESCENT"],"surge":["WAVE RUN","CREST RUN","BANKED BOWL"]},
+	23: {"lanes":[-0.9,-0.3,0.3,0.9,0.0,-0.6,0.6],"challenges":["pillars","gate","offset","weave","gate","slalom"],"shapes":[11,13,7,10],"calm":["WIDE BASIN","LONG DESCENT","CHICANE"],"surge":["CHICANE","WIDE SLALOM","DOUBLE BEND"]},
+	24: {"lanes":[-0.85,-0.85,0.85,0.85,0.0,-0.45,0.45],"challenges":["offset","gate","weave","gate","slalom","pillars"],"shapes":[11,13,2,6],"calm":["WIDE BASIN","LONG DESCENT","S CURVE"],"surge":["CHICANE","DOUBLE BEND","BANKED DESCENT"]}
+}
 # Each hook has its own recognizable road, navigation phrase and silhouette.
 # These recur with the hook but the intervening verses and solos use distinct motifs.
 const HOOKS := {
@@ -100,10 +125,13 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				var signature: Array = hook[0]
 				kind = str(signature[posmod(sub,signature.size())])
 			elif energy < 0.22 and sub%2 == 0:
-				kind = "LONG DESCENT" if mode != 6 else "WIDE BASIN"
+				var signature: Dictionary = SIGNATURES.get(mode,{})
+				var calm: Array = signature.get("calm",["LONG DESCENT","WIDE BASIN"])
+				kind = str(calm[posmod(phase+sub,calm.size())])
 			elif energy > 0.80 and sub%3 == 2:
-				var surge: Array[String] = ["CREST RUN","GRAND TURN","DESCENDING SWEEP","DOUBLE BEND"]
-				kind = surge[posmod(mode+phase+sub,surge.size())]
+				var signature: Dictionary = SIGNATURES.get(mode,{})
+				var surge: Array = signature.get("surge",["CREST RUN","GRAND TURN","DOUBLE BEND"])
+				kind = str(surge[posmod(phase+sub,surge.size())])
 			if sub > 0 and kind == "360 BANK":
 				kind = "BANKED BOWL"
 			if sub > 0 and not sections.is_empty() and kind == str(sections[-1]["kind"]):
@@ -225,45 +253,24 @@ static func hook_lane(mode: int, section: Dictionary, row: int, offset: float) -
 	var lanes: Array = hook[2]
 	return float(lanes[posmod(int(section["sub"])+row,lanes.size())])*offset
 
+static func profile(mode: int) -> Dictionary:
+	return SIGNATURES.get(mode,{}).duplicate(true)
+
 static func lane_for(mode: int, phase: int, sub: int, index: int, offset: float) -> float:
-	var pattern: Array[float] = [-1.0,0.0,1.0,0.0]
-	match mode:
-		6: pattern.assign([0.0,-0.85,0.0,0.85])
-		7: pattern.assign([-0.9,-0.35,0.35,0.9,0.35,-0.35])
-		9: pattern.assign([0.0,-1.0,1.0,0.0,1.0,-1.0])
-		10: pattern.assign([-1.0,0.0,1.0,0.0,1.0,0.0,-1.0,0.0])
-		20: pattern.assign([-1.0,0.0,1.0])
-		21: pattern.assign([-1.0,0.0,1.0,0.0])
-		24: pattern.assign([-1.0,-1.0,1.0,1.0,0.0])
-	var slot := sub+phase*2 if mode in [6,7,9,10,24] else index
-	return pattern[posmod(slot,pattern.size())]*offset
+	var signature: Dictionary = SIGNATURES.get(mode,{})
+	var pattern: Array = signature.get("lanes",[-1.0,0.0,1.0,0.0])
+	var slot := sub+phase*2
+	return float(pattern[posmod(slot,pattern.size())])*offset
 
 static func challenge(mode: int, phase: int, sub: int, chorus: bool) -> String:
 	if chorus and HOOKS.has(mode):
 		var signature: Array = HOOKS[mode][1]
 		return str(signature[posmod(sub,signature.size())])
-	var patterns: Array[String] = ["slalom","gate","offset","pillars","gate","weave"]
-	match mode:
-		6: patterns.assign(["orbit","pillars","slalom","gate","orbit","weave"])
-		7: patterns.assign(["weave","gate","slalom","offset","weave","pillars"])
-		9: patterns.assign(["gate","offset","pillars","gate","weave","slalom"])
-		10: patterns.assign(["offset","weave","gate","pillars","slalom","gate"])
-		11,19: patterns.assign(["pillars","offset","slalom","gate","pillars","weave"])
-		12,16: patterns.assign(["weave","pillars","gate","slalom","offset","gate"])
-		13,22: patterns.assign(["orbit","slalom","gate","weave","pillars","offset"])
-		14,23: patterns.assign(["pillars","gate","offset","weave","gate","slalom"])
-		15,18: patterns.assign(["slalom","offset","gate","orbit","weave","gate"])
-		20,21: patterns.assign(["weave","slalom","gate","offset","pillars","gate"])
-		24: patterns.assign(["offset","gate","weave","gate","slalom","pillars"])
-	return patterns[posmod(sub+phase*2+(2 if chorus else 0),patterns.size())]
+	var track: Dictionary = SIGNATURES.get(mode,{})
+	var patterns: Array = track.get("challenges",["slalom","gate","offset","pillars","gate","weave"])
+	return str(patterns[posmod(sub+phase*2+(2 if chorus else 0),patterns.size())])
 
 static func obstacle_shape(mode: int, index: int) -> int:
-	var pool: Array[int] = [10,11,12,13,3,8,9]
-	match mode:
-		6: pool.assign([3,10,12,8])
-		7: pool.assign([8,11,13,1])
-		9: pool.assign([11,12,3,13])
-		10: pool.assign([12,10,13,3])
-		11,19: pool.assign([10,3,9,12])
-		14,23: pool.assign([11,13,8,10])
-	return pool[posmod(index,pool.size())]
+	var track: Dictionary = SIGNATURES.get(mode,{})
+	var pool: Array = track.get("shapes",[10,11,12,13,3,8,9])
+	return int(pool[posmod(index,pool.size())])

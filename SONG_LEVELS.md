@@ -161,3 +161,9 @@ Confirmed decoder drift beyond three seconds now triggers a throttled audio-only
 Real Chromium tab switching showed the native focus notification alone was insufficient. Web builds now subscribe to document visibility changes and window blur, with a latched event consumed before the physics clock advances. Returning to the tab never resumes automatically. The callback is removed when the scene exits.
 
 For the single-threaded Web export, retain Godot's default Sample playback mode. If the decoder playhead remains unchanged for more than 250 ms while playback is active, the course timeline advances by its bounded frame delta until fresh advancing samples return. This avoids freezing the course on a stale sample without forcing Stream playback, which can increase latency or cause crackling in single-threaded Web exports.
+
+## Song-specific route identity
+
+Every campaign song now has its own normalized steering cadence, obstacle-shape vocabulary, challenge sequence, low-energy road shapes, high-energy set pieces, hook geometry, and phrase motifs. The route generator uses each recording's available intensity profile and cue chart to decide when those authored signatures appear. This makes the underlying road and obstacle language different for all nineteen songs, rather than relying on palette changes alone.
+
+The intensity envelopes and transition timestamps remain analysis-derived estimates. A unique route signature is a verified design property; it is not a claim that every obstacle has been listening-certified against a downbeat. The missing *Can't Stop the Music* master continues to use its authored preview route until an authorized recording and measured cue chart are supplied.

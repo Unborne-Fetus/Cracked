@@ -116,6 +116,16 @@ jobs:
           fi
           test "$(grep -cE '^(AUDIO|PREVIEW) CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -eq 19
           test "$(grep -c '^AUDIO CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -ge 18
+      - name: Verify all 19 songs have distinct route fingerprints
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --script res://tests/song_identity.gd 2>&1 | tee /tmp/godot-song-identity.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|SONG IDENTITY REGRESSION:|ERROR: Failed to load|Invalid call' /tmp/godot-song-identity.log; then
+            echo "::error::Song-specific map identity verification failed"
+            exit 1
+          fi
+          grep -F 'SONG IDENTITY PASS: 19 unique authored track signatures' /tmp/godot-song-identity.log
       - name: Verify checkpoint restoration across all 19 campaign levels
         timeout-minutes: 7
         run: |
