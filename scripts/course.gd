@@ -40,6 +40,9 @@ var rejected_layouts := 0
 var fixed_daily_layout := false
 var song_layout := false
 var tutorial_layout := false
+var song_speed := 0.0
+var song_duration := 0.0
+const SongScenery = preload("res://scripts/song_scenery.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
 const SONG_COURSE: Array[String] = ["LONG DESCENT", "BANKED TURN", "WIDE SLALOM", "SLIPSTREAM", "DOUBLE BEND", "BANKED DESCENT", "GRAND TURN", "WAVE RUN", "RECOVERY RUN", "S CURVE", "DESCENDING SWEEP", "SLIPSTREAM", "BANKED BOWL", "CHICANE", "LONG DESCENT", "WIDE SLALOM", "DOUBLE BEND", "GRAND TURN", "SLIPSTREAM", "BANKED DESCENT", "WAVE RUN", "CREST RUN", "DESCENDING SWEEP", "WIDE BASIN", "LONG DESCENT"]
@@ -365,13 +368,19 @@ func _orientation(kind: String, u: float, start_yaw: float, target_yaw: float, b
 
 func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 	if song_layout:
-		planned_speed = (65.0 + minf(float(index) * 3.0, 65.0)) if tutorial_layout else (100.0 + minf(float(index) * 5.0, 100.0))
+		planned_speed = song_speed
 	elif fixed_daily_layout:
 		planned_speed = 65.0 + minf(float(index) * 2.0, 130.0)
 	var kind := _kind(index)
 	var start_s := chunk_starts[index]
 	var length := bank_length(kind, planned_speed)
-	if not showcase_layout:
+	if song_layout:
+		# Divide the actual recording into the authored sections. Each chunk occupies a fixed time window.
+		var count := TUTORIAL_COURSE.size() if tutorial_layout else SONG_COURSE.size()
+		length = (song_speed * song_duration + 8.0) / float(count)
+		if index >= count:
+			length = maxf(CHUNK_LENGTH, song_speed * 6.0)
+	elif not showcase_layout:
 		# Independent, seeded longitudinal variation. Stretch technical
 		# sections, rather than squeezing banks below the safe base length.
 		length *= rng.randf_range(1.0,1.45)
@@ -486,6 +495,8 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	add_child(node)
 	var hazards: Array[Dictionary] = []
 	_build_mesh(node, points, start_s, kind, index, step_length)
+	if song_layout:
+		SongScenery.decorate(node, points, index, tutorial_layout)
 	for item in layout:
 		var at: float = item["at"]
 		var i := mini(int(floor(at)), STEPS - 1)
@@ -559,22 +570,20 @@ func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], 
 func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_length: float, planned_speed: float) -> Array[Dictionary]:
 	if song_layout:
 		var authored: Array[Dictionary] = []
-		if tutorial_layout:
-			# Open runway, then forgiving side obstacles with a wide central lane.
-			if index >= 6 and index < TUTORIAL_COURSE.size() and kind in ["WIDE BASIN", "TURN", "HILLS"]:
-				for row in range(2):
-					var at := 60.0 + float(row) * 74.0
-					var lane := 35.0 if (index + row) % 2 == 0 else -35.0
-					if absf(_ramp_lift(index, kind, at, lane)) < 0.05:
-						authored.append({"at": at, "lane": lane, "shape": (index + row) % 10})
+		var count := TUTORIAL_COURSE.size() if tutorial_layout else SONG_COURSE.size()
+		if index >= count or index >= count - 1 or index < (3 if tutorial_layout else 1):
 			return authored
-		if index == 0 or index >= SONG_COURSE.size() or kind in ["RECOVERY RUN", "SLIPSTREAM", "LONG DESCENT"]:
+		# Gate walls span the ordinary 120 m track. Do not put them in
+		# expanded basins, where the outer lane could bypass the wall.
+		if kind == "WIDE BASIN":
 			return authored
-		for row in range(3):
-			var at := 42.0 + float(row) * 52.0
-			var lane := 31.0 if (index + row) % 2 == 0 else -31.0
-			if absf(_ramp_lift(index, kind, at, lane)) < 0.05:
-				authored.append({"at": at, "lane": lane, "shape": (index + row) % 10})
+		var rows := 1 if tutorial_layout else 2
+		for row in range(rows):
+			var at := 96.0 if tutorial_layout else (52.0 + float(row) * 88.0)
+			var side := -1.0 if (index + row) % 2 == 0 else 1.0
+			var opening := side * (19.0 if tutorial_layout else 30.0)
+			var gap := 42.0 if tutorial_layout else 27.0
+			authored.append({"at": at, "lane": opening, "gap": gap, "gate": true})
 		return authored
 	if not showcase_layout:
 		return _plan_live_obstacles(index, kind, points, step_length, planned_speed)
