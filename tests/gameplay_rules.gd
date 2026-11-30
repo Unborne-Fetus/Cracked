@@ -1369,6 +1369,8 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		if absf(end-timeline)>0.001 or checkpoints<1 or kinds.size()<3:
 			_fail("Song %d lacks sufficient varied route or checkpoint coverage." % id)
 			return false
+		if not _audit_song_layout(id,entry,timeline,intro,cues,plan,sections,mean):
+			return false
 		if AudioProfile.DATA.has(id):
 			if not bool(soundtrack.call("has_recording",id-6)):
 				_fail("Uploaded recording missing from Godot import: "+str(entry["file"]))
@@ -1414,6 +1416,69 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		_fail("Chorus retry failed to restore forward streamed track.")
 		return false
 	print("PASS: 19 song routes, uploaded recordings, synchronized pace and chorus retry")
+	return true
+
+# Exercise actual placement for every section without allocating hundreds of meshes.
+func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: float, cues: Array, plan: Dictionary, sections: Array, mean: float) -> bool:
+	const Course = preload("res://scripts/course.gd")
+	const Modifiers = preload("res://scripts/song_modifiers.gd")
+	var planner: Node3D = Course.new()
+	planner.set("song_layout",true)
+	planner.set("tutorial_layout",id==6)
+	planner.set("fame_layout",id==8)
+	planner.set("song_mode_id",id)
+	planner.set("song_duration",timeline)
+	planner.set("song_intro_duration",intro)
+	planner.set("song_speed",mean)
+	planner.set("song_pace",plan)
+	planner.set("song_cues",cues)
+	planner.set("extra_song",entry if id>8 else {})
+	planner.set("song_modifier",Modifiers.for_mode(id))
+	var typed_sections: Array[Dictionary] = []
+	typed_sections.assign(sections)
+	planner.set("song_sections",typed_sections)
+	var starts: Array[float] = [0.0]
+	for section: Dictionary in sections:
+		starts.append(float(planner.call("song_distance_at",float(section["end"]))))
+	planner.set("chunk_starts",starts)
+	var points: Array[Transform3D] = []
+	var rows := 0
+	var events := 0
+	var problem := ""
+	for index in range(sections.size()):
+		var section: Dictionary = sections[index]
+		var length := starts[index+1]-starts[index]
+		var step := length/192.0
+		var kind := str(section["kind"])
+		var layout: Array = planner.call("_plan_obstacles",index,kind,points,step,mean)
+		var event: Dictionary = planner.call("song_hazard_event",index,length)
+		if not event.is_empty():
+			events += 1
+			var event_time: float = planner.call("song_time_at",float(event["s"]))
+			if not layout.is_empty() or event_time < intro-0.001 or event_time < float(section["start"])-0.001 or event_time > float(section["end"])+0.001 or bool(section.get("checkpoint",false)):
+				problem = "hazard overlaps a gate, intro, checkpoint or section boundary"
+				break
+		for item: Dictionary in layout:
+			rows += 1
+			var fraction := float(item["at"])/192.0
+			var actual_time: float = planner.call("song_time_at",starts[index]+float(item["at"])*step)
+			if fraction<=0.0 or fraction>=1.0 or actual_time < maxf(intro,5.0 if id==6 else 2.5)-0.001 or actual_time > float(section["end"])-0.29:
+				problem = "obstacle lies outside its intended musical window"
+				break
+			if bool(section.get("checkpoint",false)) and actual_time<float(section["start"])+1.249:
+				problem = "obstacle precedes checkpoint reaction window"
+				break
+			var half_width: float = planner.call("width_for_kind",kind,fraction)
+			if absf(float(item["lane"])) > half_width:
+				problem = "obstacle or gate center lies off the road"
+				break
+		if not problem.is_empty():
+			break
+	planner.free()
+	if not problem.is_empty() or rows<1:
+		_fail("Song %d actual layout: %s" % [id,problem if not problem.is_empty() else "no obstacles"])
+		return false
+	print("PASS: mode %d actual planner: %d obstacle pieces, %d hazards" % [id,rows,events])
 	return true
 
 func _fail(reason: String) -> void:

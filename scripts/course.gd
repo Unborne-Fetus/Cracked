@@ -649,7 +649,9 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 				if bool(section.get("checkpoint",false)) and at_time-begin < 1.25:
 					continue
 				previous_time = at_time
-				var at := clampf((song_distance_at(at_time)-chunk_starts[index])/step_length,10.0,float(STEPS)-10.0)
+				var at := (song_distance_at(at_time)-chunk_starts[index])/step_length
+				if at < 10.0 or at > float(STEPS)-10.0:
+					continue
 				var phrase_center := SongChoreography.hook_lane(song_mode_id,section,row,30.0) if chorus else center
 				var opening := clampf(phrase_center+float(row-int(rows/2))*5.0,-27.0,27.0)
 				var gate_row := kind != "WIDE BASIN" and ((pattern in ["gate","spotlight"] and row == int(rows/2)) or (chorus and pattern == "offset" and row == rows-1))
@@ -2149,8 +2151,16 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 			return {}
 		length = chunk_starts[index+1]-chunk_starts[index]
 	var at := chunk_starts[index]+length*0.58
-	if index < song_sections.size() and bool(song_sections[index].get("checkpoint",false)):
-		return {}
+	if index < song_sections.size():
+		var section: Dictionary = song_sections[index]
+		if bool(section.get("checkpoint",false)):
+			return {}
+		var begin := float(section["start"])
+		var end := float(section["end"])
+		# Regular hazards follow the same estimated musical grid as gates.
+		# Explicit cue events below retain their exact authored time.
+		var hazard_time := SongChoreography.rhythmic_time(song_mode_id,section,lerpf(begin,end,0.58),0.42,0.74)
+		at = song_distance_at(hazard_time)
 	# Music-chart hazards take priority over the generic modifier pattern.
 	for cue: Dictionary in song_cues:
 		var cue_s := song_distance_at(float(cue["time"]))
