@@ -14,7 +14,7 @@ const FINAL_MODE := 17
 const KICKSTART_MODE := 18
 const FIRE_MODE := 19
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
-var modifiers: Node3D
+var modifiers: SongModifiers
 const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 11, 12, 13, 8, 19, 14, 15, 16, 18, 17]
 var tutorial_label: Label
 var next_level_button: Button
@@ -1497,9 +1497,9 @@ func _start_replay() -> void:
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
 	course.fame_layout = archived_mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(archived_mode - TUTORIAL_MODE) if archived_mode > FAME_MODE else {}
-	course.song_modifier = SongModifiers.for_mode(archived_mode)
+	course.song_modifier = replay.archived.get("song_modifier", {})
 	course.song_speed = SongLevelScript.speed_for(archived_mode-TUTORIAL_MODE) if course.song_layout else 0.0
-	course.song_intro_duration = float(course.extra_song.get("pre_roll",0.0))+float(course.extra_song.get("song_intro",0.0))
+	course.song_intro_duration = float(replay.archived.get("song_intro_duration",0.0))
 	modifiers.reset(course.song_modifier)
 	mountain_mesh.visible = not course.song_layout
 	course.begin_replay_layout(replay.archived["recipes"])
@@ -1595,7 +1595,7 @@ func _seek_replay(value: float, snap_camera: bool = true) -> void:
 	runner.avatar.position = Vector3.ZERO
 	if str(course.song_modifier.get("steering","")) == "lunar":
 		runner.avatar.position.y = float(state.get("height",0.0))
-	if course.song_layout:
+	if course.song_layout and not course.song_modifier.is_empty():
 		modifiers.update(course,runner.distance,runner.distance,runner.lane,runner.lane,replay_time,course.song_speed,false)
 	runner.avatar.scale.y = 0.55 if runner.is_sliding else 1.0
 	storm.front_s = float(state["storm_s"])
