@@ -212,7 +212,8 @@ func _restart() -> void:
 		run_seed = SongLevelScript.seed_for(mode - TUTORIAL_MODE)
 		song_level.prepare(mode - TUTORIAL_MODE)
 	course.song_speed = SongLevelScript.speed_for(mode - TUTORIAL_MODE) if _is_song_mode() else 0.0
-	course.song_duration = song_level.duration if _is_song_mode() else 0.0
+	course.song_duration = song_level.timeline_duration() if _is_song_mode() else 0.0
+	course.song_intro_duration = song_level.pre_roll + song_level.intro_seconds if _is_song_mode() else 0.0
 	course.song_layout = _is_song_mode()
 	course.tutorial_layout = mode == TUTORIAL_MODE
 	course.fame_layout = mode == FAME_MODE
@@ -251,7 +252,7 @@ func _physics_process(delta: float) -> void:
 	run_time += delta
 	if _is_song_mode():
 		song_level.tick(delta, extras.soundtrack)
-		run_time = song_level.elapsed
+		run_time = song_level.timeline_elapsed()
 	course.set_pursuit_context(runner.distance, runner.lane, runner.speed, storm.gap_to(runner.distance), storm.speed, storm.elapsed)
 	var previous_hits: int = runner.hits
 	var was_grounded: bool = runner.is_grounded()
@@ -559,9 +560,16 @@ func _update_hud() -> void:
 	if tutorial_label.visible:
 		tutorial_label.text = song_level.tutorial_hint()
 	if _is_song_mode() and not replay_active:
+		if active and (song_level.in_pre_roll() or song_level.in_song_intro()):
+			tutorial_label.show()
+			tutorial_label.text = "%s • MUSIC STARTS IN %d" % [song_level.intro_title, ceili(song_level.pre_roll - song_level.pre_elapsed)] if song_level.in_pre_roll() else "%s • OPENING ROUTE" % song_level.intro_title
 		clock_label.text = "SONG  %02d:%05.2f / %02d:%02d" % [int(song_level.elapsed / 60.0), fmod(song_level.elapsed, 60.0), int(song_level.duration / 60.0), int(fmod(song_level.duration, 60.0))]
 		distance_label.text = "FIXED SPEED  %d %s" % [_speed_display(runner.speed), _speed_units()]
 		record_label.text = "GATES %d  |  HITS %d  |  %d%%" % [runner.clean_gates, runner.hits, int(song_level.progress() * 100.0)]
+		if song_level.in_pre_roll() and active:
+			clock_label.text = "GET READY  %d" % ceili(song_level.pre_roll - song_level.pre_elapsed)
+		elif song_level.in_song_intro() and active:
+			record_label.text = "INTRO  •  OPEN COURSE  |  %d%%" % int(song_level.progress() * 100.0)
 		if song_level.preview:
 			record_label.text += "  •  SILENT PREVIEW"
 	if replay_active or not run_finished:
