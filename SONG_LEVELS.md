@@ -2,7 +2,7 @@
 
 Open Escape → Modes / Levels → Start Selected Run. Endless and the other existing modes are unchanged.
 
-1. **Starman — David Bowie:** guided tutorial. Wide terrain, gentle bends, no storm, initial obstacle-free runway, later sparse obstacles and slipstreams. Time-based HUD prompts cover automatic forward movement, sliding, steering, momentum, obstacle avoidance and slipstreams. Slide and steer practice receive feedback. Completion offers Next Level.
+1. **Starman — David Bowie:** guided tutorial. Wide terrain, gentle bends, no storm, initial obstacle-free runway, later sparse obstacles and slipstreams. Time-based HUD prompts cover automatic forward movement, steering, navigation gates, fixed speed, and the difference between song mode and Endless. Slide and steer practice receive feedback. Completion offers Next Level.
 2. **She's a Lady — Tom Jones:** first full challenge, with larger sweeps, denser authored obstacles, gold/magenta/teal stage colors and no storm.
 
 Both have deterministic layouts and separate mode records. No jumping or diving controls are taught because the current game is ground-only. No new speed cap.
@@ -11,7 +11,7 @@ Both have deterministic layouts and separate mode records. No jumping or diving 
 
 Supply your authorized recording in `audio/levels/starman.mp3` and `audio/levels/shes_a_lady.mp3` (also accepts imported .ogg or .wav). Desktop user data also supports the matching .mp3 or .ogg filenames. No recordings are included. Silent previews run for 250 and 165 seconds respectively; those are provisional durations, not measured masters.
 
-Music is non-looping and controls the level clock. Pause freezes playback, retry starts at zero, and the endless soundtrack is muted. Replay retains geometry, not the recording. Tutorial prompts use provisional percentages; map progression is distance-based, so varying speed means geometry and prompts are not guaranteed to align. Tune both against the actual recording and playtest.
+Music is non-looping and controls the level clock. Pause freezes playback, retry starts at zero, and the endless soundtrack is muted. Replay retains geometry, not the recording. Tutorial prompts use provisional percentages; map progression now follows the audio clock, but exact musical cue timestamps still need measurement. Tune both against the actual recording and playtest.
 
 ## Regression checklist
 
@@ -20,3 +20,9 @@ Music is non-looping and controls the level clock. Pause freezes playback, retry
 - Verify pause/resume, retry, mute, loss, song end, and no overlapping audio.
 - Verify imported MP3 and OGG playback in desktop and web builds.
 - Verify fixed routes across different player inputs and adjust tutorial geometry and cue timing using the actual masters.
+
+## Fixed-speed navigation revision
+- Starman uses 45 m/s, She's a Lady uses 70 m/s. Audio time sets course distance, including when steering. No momentum acceleration, obstacle slowdown, or storm in either song level; Endless and its variants keep their mechanics.
+- Song durations scale the authored course length. Alternating navigation gates award clean passes; collisions count against a clean run without rewinding. Tutorial gates are wider, with a clear introduction. Both levels can be finished with mistakes.
+- Mountains are hidden; original procedural neon stars/planets or vintage dancer/disco-ball signs stream with the track. Replay uses the archived mode for scenery.
+- Speeds and gate widths are initial tuning decisions. Actual beat timestamps, visual inspection, collision playability, audio and replay testing are outstanding.
