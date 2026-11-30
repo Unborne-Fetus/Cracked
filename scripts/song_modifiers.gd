@@ -7,7 +7,7 @@ const HazardVisual = preload("res://scripts/song_hazard_visual.gd")
 const STEER_SPEED := 54.0
 const STEER_RESPONSE := 300.0
 const PROFILES := {
-	6: {"name":"LOW GRAVITY", "hint":"Gentle lunar hops over crests; reduced traction.", "steering":"lunar"},
+	6: {"name":"LOW GRAVITY", "hint":"Ballistic low-gravity jumps vary with speed and crest shape; reduced traction.", "steering":"lunar"},
 	7: {"name":"DANCE FLOOR", "hint":"A gentle rhythmic side-to-side pull.", "steering":"sway"},
 	8: {"name":"RISING LIGHT", "hint":"Start on a dim but readable stage. The entire road brightens as the song progresses."},
 	9: {"name":"MAGIC TRICK", "hint":"Gate openings follow a center-left-right pattern.", "steering":"magic"},
