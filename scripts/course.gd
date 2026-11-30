@@ -50,6 +50,7 @@ func _song_section_count() -> int:
 const FAME_COURSE: Array[String] = ["WIDE BASIN", "BANKED TURN", "DOUBLE BEND", "WIDE SLALOM", "BANKED DESCENT", "GRAND TURN", "CHICANE", "WAVE RUN", "DESCENDING SWEEP", "WIDE BASIN", "BANKED BOWL", "DOUBLE BEND", "HILLS", "S CURVE", "GRAND TURN", "WIDE SLALOM", "BANKED DESCENT", "CHICANE", "WAVE RUN", "WIDE BASIN", "DESCENDING SWEEP", "BANKED BOWL", "DOUBLE BEND", "CREST RUN", "S CURVE", "GRAND TURN", "WIDE SLALOM", "CHICANE", "BANKED DESCENT", "WAVE RUN", "DESCENDING SWEEP", "DOUBLE BEND", "BANKED BOWL", "GRAND TURN", "WIDE BASIN", "LONG DESCENT"]
 var song_speed := 0.0
 var song_duration := 0.0
+var song_intro_duration := 0.0
 const SongScenery = preload("res://scripts/song_scenery.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -170,6 +171,9 @@ func _showcase_kind(index: int) -> String:
 func _kind(index: int) -> String:
 	if song_layout:
 		if not extra_song.is_empty():
+			var intro_route: Array = extra_song.get("intro_route", [])
+			if not intro_route.is_empty() and chunk_starts[index] < 8.0 + song_speed * song_intro_duration:
+				return str(intro_route[mini(index, intro_route.size() - 1)])
 			return str(extra_song["route"][index]) if index < _song_section_count() else "WIDE BASIN"
 		if tutorial_layout:
 			return TUTORIAL_COURSE[index] if index < TUTORIAL_COURSE.size() else "WIDE BASIN"
@@ -592,6 +596,9 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 		var rows := 1 if tutorial_layout else 2
 		for row in range(rows):
 			var at := 96.0 if tutorial_layout else (52.0 + float(row) * 88.0)
+			# Do not place scored gates until the cinematic/song opening has ended.
+			if song_intro_duration > 0.0 and chunk_starts[index] + at * step_length < 8.0 + song_speed * song_intro_duration:
+				continue
 			var side := -1.0 if (index + row) % 2 == 0 else 1.0
 			var opening := side * float(extra_song.get("offset", 19.0 if tutorial_layout else 30.0))
 			var gap := float(extra_song.get("gap", 42.0 if tutorial_layout else (23.0 if fame_layout else 27.0)))
