@@ -1283,7 +1283,7 @@ func _step_lunar_flight(delta: float, old_frame: Transform3D, next_frame: Transf
 	air_time += delta
 	var route_velocity := (next_frame.origin-old_frame.origin)/delta
 	route_velocity.y = 0.0
-	var correction := next_frame.origin-position
+	var correction := next_frame.origin-(position+route_velocity*delta)
 	correction.y = 0.0
 	correction = correction.limit_length(18.0)
 	var desired := route_velocity+correction*LUNAR_GUIDANCE
