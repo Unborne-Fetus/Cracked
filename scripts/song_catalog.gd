@@ -1,5 +1,5 @@
 extends RefCounted
-## Stable song indices 3–12 (mode IDs 9–18). Preview times and geometry are provisional.
+## Stable song indices 3–13 (mode IDs 9–19). Preview times and geometry are provisional.
 const EXTRA_LEVELS := [
   {
     "title": "Magic Party",
@@ -488,6 +488,42 @@ const EXTRA_LEVELS := [
       "WIDE BASIN",
       "DOUBLE BEND",
       "GRAND TURN",
+      "LONG DESCENT"
+    ]
+  },
+  {
+    "title": "Great Balls of Fire",
+    "artist": "Jerry Lee Lewis",
+    "file": "great_balls_of_fire",
+    "seed": 61011,
+    "preview_seconds": 115,
+    "speed": 82,
+    "gap": 26,
+    "offset": 29,
+    "theme": 13,
+    "hues": [
+      0.01,
+      0.06,
+      0.12,
+      0.98
+    ],
+    "motif": "Falling meteor-like fireballs, glowing impact zones and fiery piano signs",
+    "route": [
+      "WIDE BASIN",
+      "BANKED TURN",
+      "DOUBLE BEND",
+      "LONG DESCENT",
+      "WAVE RUN",
+      "CHICANE",
+      "WIDE SLALOM",
+      "BANKED DESCENT",
+      "WIDE BASIN",
+      "GRAND TURN",
+      "DOUBLE BEND",
+      "DESCENDING SWEEP",
+      "S CURVE",
+      "WAVE RUN",
+      "BANKED BOWL",
       "LONG DESCENT"
     ]
   }
