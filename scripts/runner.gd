@@ -1286,12 +1286,12 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 		lateral_speed = 0.0
 	var old_height := height
 	if lunar:
-		# Modest automatic low-gravity hops over crests; the rider remains
+		# Higher automatic low-gravity jumps over crests; the rider remains
 		# on the course coordinate and forward speed never changes.
 		var next_frame: Transform3D = course.call("surface_frame",next_s,next_lane,1)
 		var crest := -frame.basis.z.y > 0.02 and -next_frame.basis.z.y <= 0.02
 		if crest and height <= 0.01 and vertical_speed <= 0.0:
-			vertical_speed = 3.8
+			vertical_speed = 8.5
 		if height > 0.0 or vertical_speed > 0.0:
 			vertical_speed -= 5.5*delta
 			height = maxf(0.0,height+vertical_speed*delta)
