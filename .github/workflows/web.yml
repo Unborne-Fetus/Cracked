@@ -105,6 +105,17 @@ jobs:
             exit 1
           fi
           grep -F 'PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm' /tmp/godot-gameplay.log
+      - name: Verify recorded soundtrack playback and seeking
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 100s godot --headless --path . --script res://tests/recording_clock.gd 2>&1 | tee /tmp/godot-recording-clock.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|AUDIO CLOCK REGRESSION:|ERROR: Failed to load|Invalid call' /tmp/godot-recording-clock.log; then
+            echo "::error::Soundtrack playback timing failed"
+            exit 1
+          fi
+          test "$(grep -cE '^(AUDIO|PREVIEW) CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -eq 19
+          test "$(grep -c '^AUDIO CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -ge 18
       - name: Verify checkpoint restoration across all 19 campaign levels
         timeout-minutes: 7
         run: |

@@ -1,0 +1,75 @@
+extends SceneTree
+const SongLevel = preload("res://scripts/song_level.gd")
+
+func _initialize() -> void:
+	call_deferred("_audit")
+
+func fail(message: String) -> void:
+	printerr("AUDIO CLOCK REGRESSION: "+message)
+	quit(1)
+
+func _audit() -> void:
+	var song: Node = SongLevel.new()
+	root.add_child(song)
+	await process_frame
+	var recorded := 0
+	for index in range(19):
+		song.call("prepare",index)
+		var clip: AudioStream = song.get("prepared_clip")
+		var duration := float(song.get("duration"))
+		if clip == null:
+			song.call("start",index,false)
+			song.call("tick",1.0,false)
+			if not bool(song.get("preview")) or absf(float(song.call("timeline_elapsed"))-1.0)>0.01:
+				fail("missing track preview clock: %d" % (index+6))
+				return
+			print("PREVIEW CLOCK PASS mode=%d (recording unavailable)" % (index+6))
+			song.call("stop")
+			continue
+		# Explicitly exercise the real AudioStreamPlayer branch with the
+		# headless Dummy audio backend. This checks timing, not audibility.
+		song.set("preview",false)
+		song.call("start",index,false)
+		var player: AudioStreamPlayer = song.get("player")
+		await create_timer(0.35).timeout
+		song.call("tick",0.35,false)
+		var first := float(song.get("elapsed"))
+		if not player.playing or first <= 0.02 or first >= 2.0:
+			fail("mode %d start playback position %.3f" % [index+6,first])
+			return
+		song.call("set_paused",true)
+		var before := player.get_playback_position()
+		await create_timer(0.25).timeout
+		if not player.stream_paused or absf(player.get_playback_position()-before)>0.12:
+			fail("mode %d pause did not freeze playback" % (index+6))
+			return
+		song.call("set_paused",false)
+		await create_timer(0.25).timeout
+		song.call("tick",0.25,false)
+		if float(song.get("elapsed")) <= first:
+			fail("mode %d did not advance after resume" % (index+6))
+			return
+		var seek := duration*0.51
+		song.call("resume_at",seek,false)
+		if absf(float(song.call("timeline_elapsed"))-seek)>0.01:
+			fail("mode %d seek did not restore timeline" % (index+6))
+			return
+		await create_timer(0.35).timeout
+		song.call("tick",0.35,false)
+		if absf(player.get_playback_position()-seek)>1.5 or float(song.get("elapsed"))<seek:
+			fail("mode %d decoder seek mismatch %.3f vs %.3f" % [index+6,player.get_playback_position(),seek])
+			return
+		song.call("resume_at",maxf(0.0,duration-0.20),false)
+		await create_timer(0.75).timeout
+		song.call("tick",0.75,false)
+		if not bool(song.get("complete")) or absf(float(song.get("elapsed"))-duration)>0.02:
+			fail("mode %d completion not triggered" % (index+6))
+			return
+		song.call("stop")
+		recorded += 1
+		print("AUDIO CLOCK PASS mode=%d duration=%.3f start/pause/resume/seek/finish" % [index+6,duration])
+	print("AUDIO CLOCK PASS: %d available recordings" % recorded)
+	song.queue_free()
+	await process_frame
+	quit(0)
+
