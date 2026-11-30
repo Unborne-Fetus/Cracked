@@ -141,3 +141,7 @@ A continuous beat-clock fit used alternating detected audio transients for train
 ### Fine-grained musical pacing
 
 Thirteen recordings use validated two-second energy envelopes for scripted speed; the five others retain four-second profiles. The finer profiles reduced held-out intensity error by an average of 29.30% across the accepted recordings. Speed-curve knots follow actual envelope sample centers and retain exact mean speed and finish time. Terrain density still uses the broader arrangement envelope.
+
+### Arrangement boundary refinement
+
+All 18 available recordings were audited for changes in spectral texture and harmony at two- and four-second timescales. Six existing cue timestamps in five songs moved by 0.7–2 seconds only where both feature families supported a stronger nearby transition. Geometry, labels, colors, hazard accents and exact quarter checkpoints remain unchanged in definition. These are stronger transition candidates, not manually certified chorus boundaries.
