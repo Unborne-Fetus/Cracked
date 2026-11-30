@@ -103,3 +103,6 @@ Each course uses a continuous piecewise-linear velocity profile with integrated 
 
 ## High-intensity arrangement pass
 Average travel speed is now 4× the original (2× the previous double-speed version). Road phrase boundaries follow cue timestamps, with ~4-second subsections and more frequent navigation patterns. Starman, She's a Lady, Magic Party and More Spell on You use distinct phrase motifs and estimated tempo grids referenced to the measured transition candidates. Other songs use their individual authored route sequences and provisional cue charts. No claim of exact beat transcription. New replay recipes retain section timing. Any obstacle failure triggers a short neon vehicle-shatter effect.
+
+## Chorus checkpoint and density pass
+The built-in cue charts flag candidate chorus/hook entries for all 19 songs; exact boundaries require listening verification. Custom cue JSON may specify `"checkpoint": true` at confirmed choruses. Retry after a crash seeks the recording and restores the exact road window at the last reached checkpoint, retaining prior gates. Shift+R or selecting the level anew starts at zero. Endless remains one-life. Song phrases now contain multiple obstacle rows, alternating formations, larger themed objects, roadside lighting and denser chorus passages.
