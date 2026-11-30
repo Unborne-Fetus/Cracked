@@ -47,15 +47,18 @@ static func seed_for(index: int) -> int:
 	return int(metadata_for(index)["seed"])
 
 func _load_clip(stem: String) -> AudioStream:
+	# A recording selected locally takes precedence over packaged resources.
+	var mp3_path := "user://"+stem+".mp3"
+	if FileAccess.file_exists(mp3_path):
+		var local_clip := AudioStreamMP3.load_from_file(mp3_path)
+		if local_clip != null:
+			return local_clip
 	for extension in ["mp3", "ogg", "wav"]:
 		var path := "res://audio/levels/" + stem + "." + extension
 		if ResourceLoader.exists(path):
 			var imported := load(path) as AudioStream
 			if imported != null:
 				return imported
-	var mp3_path := "user://" + stem + ".mp3"
-	if FileAccess.file_exists(mp3_path):
-		return AudioStreamMP3.load_from_file(mp3_path)
 	var ogg_path := "user://" + stem + ".ogg"
 	if FileAccess.file_exists(ogg_path):
 		return AudioStreamOggVorbis.load_from_file(ogg_path)
