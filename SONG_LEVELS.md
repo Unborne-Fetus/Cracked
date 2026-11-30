@@ -159,3 +159,5 @@ Custom cue charts are validated atomically: finite in-range unique timestamps, f
 Confirmed decoder drift beyond three seconds now triggers a throttled audio-only seek to the gameplay clock rather than remaining permanently out of sync. Tests inject real decoder discontinuities of five seconds in both directions and check bounded gameplay progression.
 
 Real Chromium tab switching showed the native focus notification alone was insufficient. Web builds now subscribe to document visibility changes and window blur, with a latched event consumed before the physics clock advances. Returning to the tab never resumes automatically. The callback is removed when the scene exits.
+
+For the single-threaded Web export, retain Godot's default Sample playback mode. If the decoder playhead remains unchanged for more than 250 ms while playback is active, the course timeline advances by its bounded frame delta until fresh advancing samples return. This avoids freezing the course on a stale sample without forcing Stream playback, which can increase latency or cause crackling in single-threaded Web exports.

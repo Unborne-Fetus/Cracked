@@ -44,7 +44,18 @@ func _audit() -> void:
 	if absf(stalled-1.0)>0.0001:
 		fail("stale reading changed the simulated clock")
 		return
-	print("CLOCK DRIFT PASS: bounded recovery in both directions, no stale-position jump")
+	# A stationary playhead close to the expected time must not freeze gameplay.
+	# Exercise both the song start and a mid-song position.
+	for origin: float in [0.0, 30.0]:
+		song.call("_reset_clock_observation")
+		var position := origin
+		for frame in range(180):
+			var confirmed := bool(song.call("observe_audio_clock", origin, dt))
+			position = float(song.call("_position_from_observation", position, origin, 0.01, 0.05, dt, confirmed))
+		if position < origin + 2.70 or position > origin + 3.001:
+			fail("stationary playhead pinned or skipped timeline: %.3f" % position)
+			return
+	print("CLOCK DRIFT PASS: bounded recovery in both directions, no stale-position jump or freeze")
 	var recorded := 0
 	for index in range(19):
 		song.call("prepare",index)

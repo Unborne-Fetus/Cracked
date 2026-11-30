@@ -267,7 +267,7 @@ func tick(delta: float, music_enabled: bool) -> void:
 					_reset_clock_observation()
 					_clock_reseek_cooldown = 2.0
 					return
-			elapsed = clampf(synchronized_position(elapsed,reading,mix_age,latency,delta,confirmed),0.0,duration)
+			elapsed = clampf(_position_from_observation(elapsed,reading,mix_age,latency,delta,confirmed),0.0,duration)
 			complete = elapsed >= duration
 		elif not player.stream_paused:
 			_reset_clock_observation()
@@ -302,6 +302,13 @@ func observe_audio_clock(reading: float, delta: float) -> bool:
 	_clock_last_reading = reading
 	_clock_reading_age = 0.0
 	return _clock_consistent_seconds >= 0.12
+
+# A decoder can keep reporting the same sample while Web Audio is active.
+# After a short grace period, keep the course clock monotonic until samples advance.
+func _position_from_observation(previous: float, playhead: float, mix_age: float, latency: float, delta: float, confirmed: bool) -> float:
+	if _clock_reading_age > 0.25:
+		return previous + maxf(delta, 0.0)
+	return synchronized_position(previous, playhead, mix_age, latency, delta, confirmed)
 
 # Reject discontinuous readings from a stale or suspended audio backend.
 # Confirmed moderate drift can converge without teleporting the bike. A
