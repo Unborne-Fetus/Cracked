@@ -1422,6 +1422,20 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 				_fail("Musical cue lost its exact terrain seam: %d at %.3f" % [id,cue_time])
 				return false
 		if AudioProfile.DATA.has(id):
+			var interval := AudioProfile.pace_interval(id)
+			var pace_times: PackedFloat64Array = plan["times"]
+			for sample in range(ceili(duration/interval)):
+				var center := pre_roll+(float(sample)+0.5)*interval
+				if center >= timeline-0.1:
+					continue
+				var found := false
+				for knot: float in pace_times:
+					if absf(knot-center)<0.151:
+						found = true
+						break
+				if not found:
+					_fail("Pace curve skipped a measured intensity center: %d" % id)
+					return false
 			var prior_cycle := AudioProfile.beat_cycles(id,0.0,1.0,1.0)
 			for step in range(1,ceili(duration*4.0)):
 				var cycle := AudioProfile.beat_cycles(id,float(step)*0.25,1.0,1.0)

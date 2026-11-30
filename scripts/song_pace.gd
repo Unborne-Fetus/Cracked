@@ -15,8 +15,10 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 		times = PackedFloat64Array([0.0,duration*0.12,duration*0.29,duration*0.46,duration*0.63,duration*0.80,duration*0.94])
 	times.append(duration)
 	if AudioProfile.DATA.has(profile):
-		for t in range(4,int(duration),4):
-			var at := float(t)+pre_roll
+		var interval := AudioProfile.pace_interval(profile)
+		var sample_count := ceili((duration-pre_roll)/interval)
+		for sample in range(sample_count):
+			var at := (float(sample)+0.5)*interval+pre_roll
 			if at < duration-0.1:
 				var nearest := false
 				for existing: float in times:
@@ -36,7 +38,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 	var speeds := PackedFloat64Array()
 	for i in range(times.size()):
 		if AudioProfile.DATA.has(profile):
-			var intensity := AudioProfile.intensity(profile,maxf(0.0,times[i]-pre_roll))
+			var intensity := AudioProfile.pace_intensity(profile,maxf(0.0,times[i]-pre_roll))
 			speeds.append(lerpf(0.58,1.34,intensity))
 		else:
 			speeds.append(pattern[posmod(i,pattern.size())])

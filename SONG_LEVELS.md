@@ -137,3 +137,7 @@ All campaign levels have exactly three save points at 25%, 50%, and 75% of the a
 ### Recording-specific phase calibration
 
 A continuous beat-clock fit used alternating detected audio transients for training and held-out beats for validation. Sixteen of eighteen available recordings met the minimum 5% held-out transient-score improvement and exceeded the half-beat control. The accepted residual offsets are interpolated independently of the original unwrapped beat phase. The original profiles for It's Raining Men and War are retained; their improvements were below the acceptance threshold. These are audio-onset metrics, not verified chorus labels or subjective gameplay scores.
+
+### Fine-grained musical pacing
+
+Thirteen recordings use validated two-second energy envelopes for scripted speed; the five others retain four-second profiles. The finer profiles reduced held-out intensity error by an average of 29.30% across the accepted recordings. Speed-curve knots follow actual envelope sample centers and retain exact mean speed and finish time. Terrain density still uses the broader arrangement envelope.
