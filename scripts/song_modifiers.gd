@@ -23,7 +23,7 @@ const PROFILES := {
 	19: {"name":"FIREBALL SHOWER", "hint":"Dodge the marked falling fireballs.", "hazard":"meteor"},
 	20: {"name":"DISCO RHYTHM", "hint":"Three-step gate pattern: left, center, right.", "steering":"disco"},
 	21: {"name":"MARQUEE SLALOM", "hint":"Alternate between the outside lanes; center gates provide recovery.", "steering":"marquee"},
-	22: {"name":"LIFELINE", "hint":"Follow green safe-zone markers; they count as navigation targets.", "hazard":"spotlight"},
+	22: {"name":"LIFELINE SLALOM", "hint":"Cross every green safe zone. The safe lane alternates left and right; staying in the middle will crash.", "hazard":"spotlight"},
 	23: {"name":"BASS PUSH", "hint":"A predictable side-to-side bass pulse pushes you across the road.", "steering":"bass"},
 	24: {"name":"CALL AND RESPONSE", "hint":"Read the announced lane pattern; sharp changes follow musical cues.", "steering":"call_response"}
 }
@@ -207,7 +207,11 @@ func _draw_event(course: Node3D, event: Dictionary, distance: float, speed: floa
 		return
 	hazard_visual.draw_event(course,event,left,time)
 	if kind == "spotlight":
-		current_status = "FOLLOW THE GREEN SPOTLIGHT"
+		if bool(event.get("lifeline",false)):
+			var direction := "LEFT" if float(event["lane"])<0.0 else "RIGHT"
+			current_status = "SAFE ZONE %s • %.1fs" % [direction,maxf(0.0,left)]
+		else:
+			current_status = "FOLLOW THE GREEN SPOTLIGHT"
 	elif kind == "heat":
 		current_status = "HEATED PATCH AHEAD"
 	else:
