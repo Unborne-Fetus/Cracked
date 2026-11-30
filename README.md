@@ -10,6 +10,10 @@ An endless 3D neon momentum runner built with Godot 4.7.2 for WebGL 2.
 
 Pause → Modes / Levels, select a song, then **LOAD SONG MP3 (LOCAL)** to choose your authorized recording. Start Selected Run to play. Locally selected files are stored in game data; recordings present in `audio/levels/` are automatically bundled by the Godot export and play without manual import. The game is intended to remain noncommercial. See [Music credits](MUSIC_CREDITS.md) or Music Credits in Run & Profile. The first four charts have measured duration and transition candidates; the rest are silent previews until supplied. See [SONG_LEVELS.md](SONG_LEVELS.md).
 
+## Endless soundtrack shuffle
+
+Endless automatically shuffles all available song recordings without immediate repeats. Its existing momentum physics and pursuing storm remain active. Each song changes steering or hazard effects, sky palette, and the geometry/decoration of newly streamed road. Existing road never moves when the song changes. Daily and campaign rules are unchanged. If no recording is available, the original racing soundtrack is retained. Replay geometry stores each generated chunk's theme; replay audio is not synchronized to the original shuffle.
+
 ## Controls
 
 | Input | Action |
