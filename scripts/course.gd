@@ -433,7 +433,9 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 		if kind in ["SPLIT ROUTE", "STACKED ROUTES", "LOOP ROUTE"]:
 			length = maxf(length,maxf(560.0,planned_speed*6.0))
 	var step_length := length / float(STEPS)
-	var strength := 1.0 if showcase_layout and index < 6 else rng.randf_range(0.72, 1.22)
+	# The authored showcase is a deterministic regression fixture. Its
+	# climb bypass is calibrated to unit strength; random scaling is live-only.
+	var strength := 1.0 if showcase_layout else rng.randf_range(0.72, 1.22)
 	if song_layout and tutorial_layout:
 		strength *= 0.7
 	var start_yaw := yaw
