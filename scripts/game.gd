@@ -16,6 +16,8 @@ const FIRE_MODE := 19
 const LAST_SONG_MODE := 24
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
+const SongPace = preload("res://scripts/song_pace.gd")
+var choosing_initial_level := false
 var modifiers: SongModifiers
 const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 20, 21, 11, 12, 13, 8, 19, 22, 14, 23, 15, 16, 18, 24, 17]
 var tutorial_label: Label
@@ -184,7 +186,18 @@ func _ready() -> void:
 	var record := ConfigFile.new()
 	if record.load("user://endless_records.cfg") == OK:
 		best_distance = float(record.get_value("records", "best_distance", 0.0))
-	_restart()
+	if DisplayServer.get_name() == "headless":
+		_restart()
+	else:
+		# No audio or run starts before the player makes a selection.
+		choosing_initial_level = true
+		mode = TUTORIAL_MODE
+		runner.reset_run(course)
+		effects.set_song_mode(true)
+		resume_button.disabled = true
+		_set_paused(true)
+		_show_extras()
+		_update_camera(1.0)
 
 func _is_song_mode() -> bool:
 	return mode >= TUTORIAL_MODE and mode <= LAST_SONG_MODE
@@ -196,6 +209,8 @@ func _next_song_level() -> void:
 		_restart()
 
 func _restart() -> void:
+	choosing_initial_level = false
+	resume_button.disabled = false
 	song_level.stop()
 	endless_song_mode = -1
 	endless_song_bag.clear()
@@ -232,7 +247,7 @@ func _restart() -> void:
 	if _is_song_mode():
 		run_seed = SongLevelScript.seed_for(mode - TUTORIAL_MODE)
 		song_level.prepare(mode - TUTORIAL_MODE)
-	course.song_speed = SongLevelScript.speed_for(mode - TUTORIAL_MODE) if _is_song_mode() else 0.0
+	course.song_speed = 2.0 * SongLevelScript.speed_for(mode - TUTORIAL_MODE) if _is_song_mode() else 0.0
 	course.song_duration = song_level.timeline_duration() if _is_song_mode() else 0.0
 	course.song_intro_duration = song_level.pre_roll + song_level.intro_seconds if _is_song_mode() else 0.0
 	course.song_layout = _is_song_mode()
@@ -240,6 +255,7 @@ func _restart() -> void:
 	course.fame_layout = mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(mode - TUTORIAL_MODE) if mode > FAME_MODE else {}
 	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - TUTORIAL_MODE)["file"]), song_level.duration, song_level.pre_roll) if _is_song_mode() else []
+	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues) if _is_song_mode() else {}
 	course.song_modifier = SongModifiers.for_mode(mode)
 	modifiers.reset(course.song_modifier)
 	if mode == 0 and DisplayServer.get_name() != "headless":
@@ -252,7 +268,7 @@ func _restart() -> void:
 	course.reset_course(run_seed)
 	runner.reset_run(course)
 	if _is_song_mode():
-		runner.speed = course.song_speed
+		runner.speed = course.song_velocity_at(0.0)
 	mountain_mesh.visible = not _is_song_mode()
 	mountain_pose_ready = false
 	runner.jumps_disabled = true
@@ -295,8 +311,9 @@ func _physics_process(delta: float) -> void:
 		var old_s: float = runner.distance
 		var old_lane: float = runner.lane
 		var active_modifier: Dictionary = course.song_modifier if not song_level.in_pre_roll() and not song_level.in_song_intro() else {}
-		runner.tick_song(delta, course, 8.0 + course.song_speed * run_time, course.song_speed, active_modifier, run_time)
-		var hazard_hits: int = modifiers.update(course,old_s,runner.distance,old_lane,runner.lane,run_time,course.song_speed)
+		var velocity: float = course.song_velocity_at(run_time)
+		runner.tick_song(delta, course, course.song_distance_at(run_time), velocity, active_modifier, run_time)
+		var hazard_hits: int = modifiers.update(course,old_s,runner.distance,old_lane,runner.lane,run_time,velocity)
 		if hazard_hits > 0:
 			runner.hits += hazard_hits
 			runner.hit_timer = 0.35
@@ -309,12 +326,14 @@ func _physics_process(delta: float) -> void:
 			var hazard_hits: int = modifiers.update(course,old_s,runner.distance,old_lane,runner.lane,float(song_level.elapsed),runner.speed)
 			if hazard_hits > 0:
 				runner.hits += hazard_hits
-				runner.speed = maxf(RunnerScript.MIN_SPEED,runner.speed*0.70)
 				runner.hit_timer = 0.35
 	if mode == TUTORIAL_MODE:
 		song_level.track_practice(delta, runner.is_sliding, runner.lateral_speed)
 	extras.track(delta, runner, previous_speed)
 	effects.update_run(runner.speed, runner.hits > previous_hits, not was_grounded and runner.is_grounded())
+	if runner.hits > previous_hits:
+		_lose("OBSTACLE HIT")
+		return
 	if _is_song_mode() and song_level.complete:
 		_lose("LEVEL COMPLETE" if not song_level.preview else "PREVIEW COMPLETE")
 		return
@@ -626,7 +645,7 @@ func _update_hud() -> void:
 			tutorial_label.show()
 			tutorial_label.text = "%s • MUSIC STARTS IN %d" % [song_level.intro_title, ceili(song_level.pre_roll - song_level.pre_elapsed)] if song_level.in_pre_roll() else "%s • OPENING ROUTE" % song_level.intro_title
 		clock_label.text = "SONG  %02d:%05.2f / %02d:%02d" % [int(song_level.elapsed / 60.0), fmod(song_level.elapsed, 60.0), int(song_level.duration / 60.0), int(fmod(song_level.duration, 60.0))]
-		distance_label.text = "FIXED SPEED  %d %s" % [_speed_display(runner.speed), _speed_units()]
+		distance_label.text = "SPEED  %d %s" % [_speed_display(runner.speed), _speed_units()]
 		record_label.text = "GATES %d  |  HITS %d  |  %d%%" % [runner.clean_gates, runner.hits, int(song_level.progress() * 100.0)]
 		if song_level.in_pre_roll() and active:
 			clock_label.text = "GET READY  %d" % ceili(song_level.pre_roll - song_level.pre_elapsed)
@@ -670,7 +689,7 @@ func _lose(reason: String) -> void:
 	message_label.text = reason + "  //  " + _distance_display(meters)
 	message_label.visible = true
 	restart_button.visible = true
-	next_level_button.visible = _is_song_mode() and mode in CAMPAIGN_MODES and mode != FINAL_MODE and song_level.complete
+	next_level_button.visible = _is_song_mode() and mode in CAMPAIGN_MODES and mode != FINAL_MODE and reason in ["LEVEL COMPLETE","PREVIEW COMPLETE"]
 
 func _orbit_input(amount: Vector2) -> void:
 	orbit_yaw = wrapf(orbit_yaw - amount.x, -PI, PI)
@@ -1117,6 +1136,8 @@ func _set_units(index: int, persist: bool = true) -> void:
 		message_label.text = reason + "  //  " + _distance_display(maxf(0.0, runner.distance - 8.0))
 
 func _set_paused(value: bool) -> void:
+	if choosing_initial_level and not value:
+		return
 	paused = value
 	if value:
 		orbit_drag = false
@@ -1235,9 +1256,9 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 	extras_page = VBoxContainer.new()
 	extras_page.add_theme_constant_override("separation", 5)
 	pages.add_child(extras_page)
-	extras_page.add_child(_label("RUN & PROFILE", 24, Color(0.1, 0.9, 1.0)))
+	extras_page.add_child(_label("LEVEL SELECT", 24, Color(0.1, 0.9, 1.0)))
 	mode_picker = OptionButton.new()
-	for id in [0, 1, 2, 3, 4, 5] + CAMPAIGN_MODES:
+	for id in CAMPAIGN_MODES + [0, 1, 2, 3, 4, 5]:
 		mode_picker.add_item(MODES[id], id)
 	mode_picker.set_item_disabled(mode_picker.get_item_index(2), true)
 	mode_picker.item_selected.connect(func(_i: int) -> void: _refresh_profile())
@@ -1410,9 +1431,9 @@ func _refresh_profile() -> void:
 	if mode_picker.get_selected_id() == 0:
 		profile_label.text += "\nENDLESS SHUFFLE • Available recordings rotate with matching modifiers and scenery."
 	if mode_picker.get_selected_id() == TUTORIAL_MODE:
-		profile_label.text = "STARMAN • DAVID BOWIE\nLearn steering and gates at a fixed pace. No storm."
+		profile_label.text = "STARMAN • DAVID BOWIE\nLearn steering and gates at a scripted pace. No storm."
 	elif mode_picker.get_selected_id() == CHALLENGE_MODE:
-		profile_label.text = "SHE’S A LADY • TOM JONES\nFixed faster pace. Navigate alternating gates and obstacles."
+		profile_label.text = "SHE’S A LADY • TOM JONES\nScripted accelerations and slowdowns. Navigate alternating gates and obstacles."
 	elif mode_picker.get_selected_id() == FAME_MODE:
 		profile_label.text = "FAME • IRENE CARA\nLong endurance route, tighter gates, stage lights."
 	elif mode_picker.get_selected_id() > FAME_MODE:
@@ -1539,6 +1560,8 @@ func _create_replay_panel() -> void:
 func _start_replay() -> void:
 	if not replay.available():
 		return
+	choosing_initial_level = false
+	resume_button.disabled = false
 	song_level.stop()
 	_set_paused(false)
 	replay_active = true
@@ -1567,7 +1590,9 @@ func _start_replay() -> void:
 	course.extra_song = SongLevelScript.metadata_for(archived_mode - TUTORIAL_MODE) if archived_mode > FAME_MODE else {}
 	course.song_cues = replay.archived.get("song_cues", [])
 	course.song_modifier = replay.archived.get("song_modifier", {})
-	course.song_speed = SongLevelScript.speed_for(archived_mode-TUTORIAL_MODE) if course.song_layout else 0.0
+	course.song_speed = float(replay.archived.get("song_speed",SongLevelScript.speed_for(archived_mode-TUTORIAL_MODE) if course.song_layout else 0.0))
+	course.song_duration = float(replay.archived.get("song_duration",0.0))
+	course.song_pace = replay.archived.get("song_pace",{})
 	course.song_intro_duration = float(replay.archived.get("song_intro_duration",0.0))
 	modifiers.reset(course.song_modifier)
 	mountain_mesh.visible = not course.song_layout
