@@ -652,7 +652,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 				at_time = SongChoreography.rhythmic_time(song_mode_id,section,at_time,maxf(0.16,fraction-0.09),minf(0.84,fraction+0.09))
 				if at_time < maxf(song_intro_duration,5.0 if tutorial_layout else 2.5) or end-at_time < 0.30 or at_time-previous_time < 0.62:
 					continue
-				if bool(section.get("checkpoint",false)) and at_time-begin < 1.25:
+				if SongChoreography.checkpoint_clearance(at_time,song_duration,float(section.get("pre_roll",0.0))):
 					continue
 				previous_time = at_time
 				var at := (song_distance_at(at_time)-chunk_starts[index])/step_length
@@ -2165,6 +2165,8 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 			return {}
 		var begin := float(section["start"])
 		var end := float(section["end"])
+		if SongChoreography.checkpoint_clearance(begin,song_duration,float(section.get("pre_roll",0.0))):
+			return {}
 		# Regular hazards follow the same estimated musical grid as gates.
 		# Explicit cue events below retain their exact authored time.
 		var hazard_time := SongChoreography.rhythmic_time(song_mode_id,section,lerpf(begin,end,0.58),0.42,0.74)
@@ -2298,7 +2300,7 @@ func _decorate_song_phrase(node: Node3D, points: Array[Transform3D], section: Di
 			mesh.surface_add_vertex(base+frame.basis.y*tall)
 			mesh.surface_add_vertex(base+frame.basis.y*tall+frame.basis.x*side*6.0)
 	if bool(section.get("checkpoint",false)):
-		var frame := points[mini(4,points.size()-1)]
+		var frame := points[0]
 		for side: float in [-1.0,1.0]:
 			var base := frame.origin+frame.basis.x*side*66.0
 			mesh.surface_add_vertex(base)
