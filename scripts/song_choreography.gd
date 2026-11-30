@@ -121,17 +121,16 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				if sub%4 == 3 and not route.is_empty():
 					kind = str(route[posmod(phase*7+sub*3,route.size())])
 			var energy := AudioProfile.intensity(profile,maxf(0.0,(start+finish)*0.5-pre_roll))
+			var track_signature: Dictionary = SIGNATURES.get(mode,{})
 			if chorus and not hook.is_empty():
-				var signature: Array = hook[0]
-				kind = str(signature[posmod(sub,signature.size())])
+				var hook_geometry: Array = hook[0]
+				kind = str(hook_geometry[posmod(sub,hook_geometry.size())])
 			elif energy < 0.22 and sub%2 == 0:
-				var signature: Dictionary = SIGNATURES.get(mode,{})
-				var calm: Array = signature.get("calm",["LONG DESCENT","WIDE BASIN"])
-				kind = str(calm[posmod(phase+sub,calm.size())])
+				var calm_shapes: Array = track_signature.get("calm",["LONG DESCENT","WIDE BASIN"])
+				kind = str(calm_shapes[posmod(phase+sub,calm_shapes.size())])
 			elif energy > 0.80 and sub%3 == 2:
-				var signature: Dictionary = SIGNATURES.get(mode,{})
-				var surge: Array = signature.get("surge",["CREST RUN","GRAND TURN","DOUBLE BEND"])
-				kind = str(surge[posmod(phase+sub,surge.size())])
+				var surge_shapes: Array = track_signature.get("surge",["CREST RUN","GRAND TURN","DOUBLE BEND"])
+				kind = str(surge_shapes[posmod(phase+sub,surge_shapes.size())])
 			if sub > 0 and kind == "360 BANK":
 				kind = "BANKED BOWL"
 			if sub > 0 and not sections.is_empty() and kind == str(sections[-1]["kind"]):
