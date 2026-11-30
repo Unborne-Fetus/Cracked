@@ -121,3 +121,6 @@ The nine supplied MP3s decode successfully. Measured durations replace preview a
 | 21 | 144.864 | 143.9 | 28.7, 60.37, 108.39 |
 | 22 | 227.631 | 134.3 | 25.12, 88.47, 194.72 |
 | 23 | 288.648 | 145.5 | 28.7, 76.72, 180.42, 262.15 |
+
+## Recording-driven route pass
+All 13 supplied masters were decoded again. Four-second relative intensity values combine spectral energy and onset density; local 16-second beat phase and tempo estimates guide obstacle rows. Speed curves use that measured intensity, normalized to the same mean speed and duration. All 19 levels have distinct recurring hook geometry, lane and obstacle motifs; the six unavailable recordings retain provisional choreography. The cue charts remain approximate, not a manually verified chorus transcription. No audio files are copied or modified in this pass.
