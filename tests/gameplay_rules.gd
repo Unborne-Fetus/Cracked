@@ -1304,6 +1304,8 @@ func _run_tests() -> void:
 		return
 	if not _test_lunar_flight(game,course,runner):
 		return
+	if not _test_vegas_power(game,course,runner):
+		return
 	if not _test_fame_blackout(game,course):
 		return
 	print("PASS: actual loop triangle sweeps, motorcycle, flight and chase distance")
@@ -1589,6 +1591,8 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 	var center_hits := 0
 	var previous_lifeline := -1.0
 	var previous_lane := 0.0
+	var vegas_previous_time := -1.0
+	var vegas_previous_lane := 0.0
 	var max_lifeline_gap := 0.0
 	var problem := ""
 	for index in range(sections.size()):
@@ -1636,6 +1640,17 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 			if bool(section.get("checkpoint",false)) and actual_time<float(section["start"])+1.249:
 				problem = "obstacle precedes checkpoint reaction window"
 				break
+			if id==21:
+				var gap := float(item.get("gap",0.0))
+				var opening := float(item["lane"])
+				if not bool(item.get("vegas",false)) or gap<9.49 or gap>14.01:
+					problem = "Vegas row lacks a narrow navigable opening"
+					break
+				if vegas_previous_time>=0.0 and absf(opening-vegas_previous_lane)>54.0*(actual_time-vegas_previous_time-0.16)+gap*0.25:
+					problem = "Vegas consecutive openings are not reachable"
+					break
+				vegas_previous_time=actual_time
+				vegas_previous_lane=opening
 			var half_width: float = planner.call("width_for_kind",kind,fraction)
 			if absf(float(item["lane"])) > half_width:
 				problem = "obstacle or gate center lies off the road"
@@ -1647,6 +1662,8 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 		if events<ceili(timeline/6.0) or center_hits!=events or max_lifeline_gap>13.0:
 			problem = "lifeline slalom has too few mandatory crossings or excessive recovery gaps"
 		print("LIFELINE AUDIT: %d mandatory off-center crossings, maximum interval %.2f seconds" % [events,max_lifeline_gap])
+	if id==21 and rows<floori(timeline*0.85):
+		problem = "Vegas obstacle density too low"
 	planner.free()
 	if not problem.is_empty() or (rows<1 and id!=22):
 		_fail("Song %d actual layout: %s" % [id,problem if not problem.is_empty() else "no obstacles"])
@@ -1794,6 +1811,50 @@ func _test_lunar_flight(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	game.set("mode",9)
 	game.call("_restart")
 	print("PASS: variable lunar launch, world-space ballistic flight and attached trail")
+	return true
+
+func _test_vegas_power(game: Node3D, course: Node3D, runner: Node3D) -> bool:
+	game.set("mode",21)
+	game.call("_restart")
+	var soundtrack: Node = game.get("song_level")
+	game.call("_activate_vegas_power")
+	if absf(float(game.get("vegas_slow_left"))-5.0)>0.000001 or absf(float(soundtrack.get("playback_rate"))-0.25)>0.000001:
+		_fail("Vegas power did not start.")
+		return false
+	var song_time := 0.0
+	for step in range(300):
+		var rate: float = game.call("_tick_vegas_power",1.0/60.0)
+		song_time+=rate/60.0
+		soundtrack.call("set_playback_rate",rate)
+		soundtrack.call("tick",1.0/60.0,false)
+	if absf(song_time-1.25)>0.0001 or absf(float(soundtrack.call("timeline_elapsed"))-1.25)>0.0001 or float(game.get("vegas_slow_left"))>0.001:
+		_fail("Vegas five-second duration or quarter-speed clock failed.")
+		return false
+	game.call("_activate_vegas_power")
+	if float(game.get("vegas_slow_left"))>0.001 or float(game.get("vegas_recharge_left"))<9.99:
+		_fail("Vegas power can be spammed during recharge.")
+		return false
+	game.call("_tick_vegas_power",10.0)
+	game.call("_activate_vegas_power")
+	if float(game.get("vegas_slow_left"))<4.99:
+		_fail("Vegas power did not recharge.")
+		return false
+	runner.set("touch_axis",1.0)
+	var at: float = runner.get("distance")
+	runner.call("tick_song",0.08,course,at,80.0,{},0.0,1.0)
+	var baseline: float = absf(float(runner.get("lateral_speed")))
+	runner.set("lateral_speed",0.0)
+	runner.call("tick_song",0.08,course,at,80.0,{},0.0,2.0)
+	if baseline<1.0 or absf(absf(float(runner.get("lateral_speed")))-baseline*2.0)>0.001:
+		_fail("Vegas steering boost did not double response.")
+		return false
+	game.call("_restart")
+	if float(game.get("vegas_slow_left"))!=0.0 or float(soundtrack.get("playback_rate"))!=1.0:
+		_fail("Vegas slow motion leaked across restart.")
+		return false
+	game.set("mode",9)
+	game.call("_restart")
+	print("PASS: Vegas quarter-speed song, five-second power, doubled steering, recharge and reset")
 	return true
 
 func _fail(reason: String) -> void:
