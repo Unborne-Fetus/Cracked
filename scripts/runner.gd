@@ -229,7 +229,7 @@ func _update_rider_animation(delta: float) -> void:
 				rider_clearance = maxf(rider_clearance,0.08-clearance)
 		rider_clearance = clampf(rider_clearance,0.0,1.0)
 
-func reset_run(course: Node3D) -> void:
+func reset_run(course: Node3D, start_distance: float = 8.0) -> void:
 	rider_course = course
 	cycle_fall=0.0
 	cycle_antigrav=0.0
@@ -265,7 +265,7 @@ func reset_run(course: Node3D) -> void:
 	steering_heading = 0.0
 	rider_model.rotation = Vector3.ZERO
 	rider_model.position = Vector3.ZERO
-	distance = 8.0
+	distance = start_distance
 	speed = START_SPEED
 	lane = 0.0
 	lateral_speed = 0.0
