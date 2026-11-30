@@ -609,8 +609,18 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 				continue
 			var side := -1.0 if (index + row) % 2 == 0 else 1.0
 			var opening := side * float(extra_song.get("offset", 19.0 if tutorial_layout else 30.0))
-			if str(song_modifier.get("steering","")) == "magic":
+			var pattern := str(song_modifier.get("steering",""))
+			if pattern == "magic":
 				opening = float([0.0, -27.0, 27.0, 0.0][posmod(index * 2 + row,4)])
+			elif pattern == "disco":
+				opening = float([-26.0,0.0,26.0][posmod(index*2+row,3)])
+			elif pattern == "marquee":
+				opening = float([-35.0,0.0,35.0,0.0][posmod(index*2+row,4)])
+			elif pattern == "call_response":
+				var gate_time := maxf(0.0,(chunk_starts[index]+at*step_length-8.0)/maxf(song_speed,1.0))
+				var phase := SongChart.phase_at(song_cues,gate_time)
+				var phase_index := song_cues.find(phase)
+				opening = float([-30.0,30.0,0.0][posmod(phase_index+row,3)])
 			var gap := float(extra_song.get("gap", 42.0 if tutorial_layout else (23.0 if fame_layout else 27.0)))
 			authored.append({"at": at, "lane": opening, "gap": gap, "gate": true})
 		return authored
