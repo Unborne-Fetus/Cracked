@@ -16,6 +16,7 @@ const RECOVERY_ACCEL := 18.0
 const RECOVERY_HALF_WIDTH := 6.0
 const SPECIAL_TRACKS: Array[String] = ["SPLIT ROUTE", "GAP CROSSING", "CORKSCREW TUNNEL", "HALFPIPE", "STACKED ROUTES", "SLIPSTREAM", "LOOP ROUTE"]
 const RunnerRules = preload("res://scripts/runner.gd")
+const SongHazardBounds = preload("res://scripts/song_hazard_bounds.gd")
 const ObstacleGrid = preload("res://shaders/obstacle_grid.gdshader")
 const StormRules = preload("res://scripts/storm.gd")
 
@@ -2169,7 +2170,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 			# A roll is itself the challenge; the cue still has a visual accent.
 			if _song_centerpiece(index) == "360 BANK":
 				return {}
-			return {"s":cue_s,"lane":float([-27.0,0.0,27.0][posmod(index,3)]),"radius":13.0,"kind":accent}
+			return _song_timed_hazard(index,length,cue_s,float([-27.0,0.0,27.0][posmod(index,3)]),13.0,accent)
 	if kind.is_empty() or _song_centerpiece(index) == "360 BANK":
 		return {}
 	var period := 2 if kind == "meteor" or kind == "medley" else 3
@@ -2179,7 +2180,19 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		kind = ["meteor","wave","lightning","spotlight","heat","comet"][posmod(int(index/2.0),6)]
 	var center := float([-27.0, 0.0, 27.0][posmod(index*7,3)])
 	var radius := 17.0 if kind == "spotlight" else (13.0 if kind == "meteor" else 15.0)
-	return {"s":at,"lane":center,"radius":radius,"kind":kind}
+	return _song_timed_hazard(index,length,at,center,radius,kind)
+
+# Align the first possible collision, not the middle of a large footprint,
+# to the musical event. Keep the footprint inside its reserved road chunk.
+func _song_timed_hazard(index: int, length: float, entry: float, lane: float, radius: float, kind: String) -> Dictionary:
+	var extent := SongHazardBounds.half_length(kind)+SongHazardBounds.RIDER_RADIUS
+	var center := entry if kind == "spotlight" else entry+extent
+	var start := chunk_starts[index]
+	if entry < song_distance_at(song_intro_duration)-0.001 or center+extent > start+length+0.001:
+		return {}
+	if center-extent < start-0.001:
+		return {}
+	return {"s":center,"lane":lane,"radius":radius,"kind":kind,"cue_s":entry}
 
 # Select a bespoke course shape for the section containing a musical cue.
 # The cue's exact clock position also drives color and accents independently.

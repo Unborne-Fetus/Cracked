@@ -171,7 +171,7 @@ func _draw_event(course: Node3D, event: Dictionary, distance: float, speed: floa
 	var kind := str(event["kind"])
 	# Land the projectile as the leading edge becomes dangerous, not after
 	# a high-speed player has already entered the marked impact zone.
-	var entry := at if kind == "spotlight" else at-HazardBounds.half_length(kind)
+	var entry := float(event.get("cue_s",at if kind == "spotlight" else at-HazardBounds.half_length(kind)-HazardBounds.RIDER_RADIUS))
 	var left := (entry-distance)/maxf(speed,1.0)
 	if bool(course.get("song_layout")):
 		left = float(course.call("song_time_at",entry))-float(course.call("song_time_at",distance))

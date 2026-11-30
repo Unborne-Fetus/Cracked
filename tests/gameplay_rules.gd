@@ -1435,6 +1435,7 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: float, cues: Array, plan: Dictionary, sections: Array, mean: float) -> bool:
 	const Course = preload("res://scripts/course.gd")
 	const Modifiers = preload("res://scripts/song_modifiers.gd")
+	const Bounds = preload("res://scripts/song_hazard_bounds.gd")
 	var planner: Node3D = Course.new()
 	planner.set("song_layout",true)
 	planner.set("tutorial_layout",id==6)
@@ -1467,7 +1468,13 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 		var event: Dictionary = planner.call("song_hazard_event",index,length)
 		if not event.is_empty():
 			events += 1
-			var event_time: float = planner.call("song_time_at",float(event["s"]))
+			var event_time: float = planner.call("song_time_at",float(event["cue_s"]))
+			var event_center := float(event["s"])
+			var extent := Bounds.half_length(str(event["kind"]))+Bounds.RIDER_RADIUS
+			var entry := event_center if str(event["kind"])=="spotlight" else event_center-extent
+			if absf(entry-float(event["cue_s"]))>0.001 or event_center-extent<starts[index]-0.001 or event_center+extent>starts[index+1]+0.001:
+				problem = "hazard footprint is not aligned with its cue or reserved road"
+				break
 			if not layout.is_empty() or event_time < intro-0.001 or event_time < float(section["start"])-0.001 or event_time > float(section["end"])+0.001 or bool(section.get("checkpoint",false)):
 				problem = "hazard overlaps a gate, intro, checkpoint or section boundary"
 				break
