@@ -10,6 +10,8 @@ const SongLevelScript = preload("res://scripts/song_level.gd")
 const TUTORIAL_MODE := 6
 const CHALLENGE_MODE := 7
 const FAME_MODE := 8
+const FINAL_MODE := 17
+const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 var tutorial_label: Label
 var next_level_button: Button
 var song_level
@@ -36,7 +38,7 @@ var replay_speed_button: Button
 var watch_replay_button: Button
 var profile_replay_button: Button
 var cosmetic_picker: OptionButton
-const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady", "Later level: Fame — Preview"]
+const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady", "Later level: Fame — Preview", "Level 03: Magic Party", "Level 04: More Spell on You", "Level 05: Burning Love", "Level 06: It's Raining Men", "Level 07: Move On Up", "Level 08: Rock and Roll All Nite", "Level 09: Don't Stop Me Now", "Level 10: Thunderstruck", "Level 11: King of Rock and Roll — Finale"]
 var extras
 var effects
 var mode := 0
@@ -168,11 +170,13 @@ func _ready() -> void:
 	_restart()
 
 func _is_song_mode() -> bool:
-	return mode == TUTORIAL_MODE or mode == CHALLENGE_MODE or mode == FAME_MODE
+	return mode >= TUTORIAL_MODE and mode <= FINAL_MODE
 
 func _next_song_level() -> void:
-	mode = CHALLENGE_MODE
-	_restart()
+	var index := CAMPAIGN_MODES.find(mode)
+	if index >= 0 and index + 1 < CAMPAIGN_MODES.size():
+		mode = CAMPAIGN_MODES[index + 1]
+		_restart()
 
 func _restart() -> void:
 	song_level.stop()
@@ -211,6 +215,7 @@ func _restart() -> void:
 	course.song_layout = _is_song_mode()
 	course.tutorial_layout = mode == TUTORIAL_MODE
 	course.fame_layout = mode == FAME_MODE
+	course.extra_song = SongLevelScript.metadata_for(mode - TUTORIAL_MODE) if mode > FAME_MODE else {}
 	course.fixed_daily_layout = mode == 1
 	course.reset_course(run_seed)
 	runner.reset_run(course)
@@ -586,7 +591,7 @@ func _lose(reason: String) -> void:
 	message_label.text = reason + "  //  " + _distance_display(meters)
 	message_label.visible = true
 	restart_button.visible = true
-	next_level_button.visible = mode == TUTORIAL_MODE and song_level.complete
+	next_level_button.visible = _is_song_mode() and mode in CAMPAIGN_MODES and mode != FINAL_MODE and song_level.complete
 
 func _orbit_input(amount: Vector2) -> void:
 	orbit_yaw = wrapf(orbit_yaw - amount.x, -PI, PI)
@@ -1153,14 +1158,14 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 	pages.add_child(extras_page)
 	extras_page.add_child(_label("RUN & PROFILE", 24, Color(0.1, 0.9, 1.0)))
 	mode_picker = OptionButton.new()
-	for name_value in MODES:
-		mode_picker.add_item(name_value)
-	mode_picker.set_item_disabled(2,true)
+	for id in [0, 1, 2, 3, 4, 5] + CAMPAIGN_MODES + [FAME_MODE]:
+		mode_picker.add_item(MODES[id], id)
+	mode_picker.set_item_disabled(mode_picker.get_item_index(2), true)
 	mode_picker.item_selected.connect(func(_i: int) -> void: _refresh_profile())
 	_add_extra(mode_picker)
 	var start := _menu_button("START SELECTED RUN")
 	start.custom_minimum_size.y = 36
-	start.pressed.connect(func() -> void: mode = mode_picker.selected; _restart())
+	start.pressed.connect(func() -> void: mode = mode_picker.get_selected_id(); _restart())
 	_add_extra(start)
 	profile_replay_button = _menu_button("WATCH LAST REPLAY (NEW RUN ON EXIT)")
 	profile_replay_button.custom_minimum_size.y = 36
@@ -1293,7 +1298,7 @@ func _show_extras() -> void:
 	pause_page.visible = false
 	options_page.visible = false
 	extras_page.visible = true
-	mode_picker.select(mode)
+	mode_picker.select(mode_picker.get_item_index(mode))
 	controls_page.hide()
 	profile_replay_button.disabled = not replay.available()
 	pad_menu_index = 0
@@ -1315,12 +1320,15 @@ func _refresh_profile() -> void:
 	var key_text := str(extras.keys.get(action, []))
 	var pad_text := str(extras.pads.get(action, []))
 	profile_label.text = "Unlocked %d / 8  |  Daily best %s\n%s" % [extras.achievements.size(), _distance_display(extras.best_for(1, Time.get_date_string_from_system(true))), board_status]
-	if mode_picker.selected == TUTORIAL_MODE:
+	if mode_picker.get_selected_id() == TUTORIAL_MODE:
 		profile_label.text = "STARMAN • DAVID BOWIE\nLearn steering and gates at a fixed pace. No storm."
-	elif mode_picker.selected == CHALLENGE_MODE:
+	elif mode_picker.get_selected_id() == CHALLENGE_MODE:
 		profile_label.text = "SHE’S A LADY • TOM JONES\nFixed faster pace. Navigate alternating gates and obstacles."
-	elif mode_picker.selected == FAME_MODE:
+	elif mode_picker.get_selected_id() == FAME_MODE:
 		profile_label.text = "FAME • IRENE CARA\nLater-level preview. Longer route, tighter gates, stage lights."
+	elif mode_picker.get_selected_id() > FAME_MODE:
+		var entry: Dictionary = SongLevelScript.metadata_for(mode_picker.get_selected_id() - TUTORIAL_MODE)
+		profile_label.text = "%s • %s\n%s" % [entry["title"], entry["artist"], entry["motif"]]
 	if is_instance_valid(binding_label):
 		binding_label.text = ("Press a new " + binding_kind + " input for " + binding_action if not binding_action.is_empty() else "%s: key %s  /  pad %s" % [action, key_text if key_text != "[]" else "default", pad_text if pad_text != "[]" else "default"])
 
@@ -1454,9 +1462,10 @@ func _start_replay() -> void:
 	runner.set_first_person(false)
 	runner.apply_cosmetic(int(replay.archived.get("cosmetic", 0)))
 	var archived_mode := int(replay.archived.get("mode", 0))
-	course.song_layout = archived_mode == TUTORIAL_MODE or archived_mode == CHALLENGE_MODE or archived_mode == FAME_MODE
+	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= FINAL_MODE
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
 	course.fame_layout = archived_mode == FAME_MODE
+	course.extra_song = SongLevelScript.metadata_for(archived_mode - TUTORIAL_MODE) if archived_mode > FAME_MODE else {}
 	mountain_mesh.visible = not course.song_layout
 	course.begin_replay_layout(replay.archived["recipes"])
 	stats_label.visible = false
