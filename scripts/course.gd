@@ -49,9 +49,14 @@ var endless_song_events: Array[Dictionary] = []
 var mesh_endless_style: Dictionary = {}
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const SongPace = preload("res://scripts/song_pace.gd")
+const SongChoreography = preload("res://scripts/song_choreography.gd")
+var song_sections: Array[Dictionary] = []
+var song_mode_id := -1
 var song_pace: Dictionary = {}
 
 func _song_section_count() -> int:
+	if not song_sections.is_empty():
+		return song_sections.size()
 	if not extra_song.is_empty():
 		return extra_song["route"].size()
 	return TUTORIAL_COURSE.size() if tutorial_layout else (FAME_COURSE.size() if fame_layout else SONG_COURSE.size())
@@ -178,6 +183,8 @@ func _showcase_kind(index: int) -> String:
 
 func _kind(index: int) -> String:
 	if song_layout:
+		if not song_sections.is_empty():
+			return str(song_sections[index]["kind"]) if index < song_sections.size() else "LONG DESCENT"
 		var centerpiece := _song_centerpiece(index)
 		if not centerpiece.is_empty():
 			return centerpiece
@@ -413,7 +420,7 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 	if song_layout:
 		# Divide the actual recording into the authored sections. Each chunk occupies a fixed time window.
 		var count := _song_section_count()
-		length = song_distance_at(song_duration * float(index+1)/float(count)) - start_s
+		length = song_distance_at(_song_section_end(index)) - start_s
 		if index >= count:
 			length = maxf(CHUNK_LENGTH, song_speed * 6.0)
 	elif not showcase_layout:
@@ -611,7 +618,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 	if song_layout:
 		var authored: Array[Dictionary] = []
 		var count := _song_section_count()
-		if index >= count or index >= count - 1 or index < (3 if tutorial_layout else 1):
+		if index >= count-1 or index < 1:
 			return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
@@ -619,28 +626,21 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 		# expanded basins, where the outer lane could bypass the wall.
 		if kind == "WIDE BASIN" or is_extreme_bank(kind):
 			return authored
-		var rows := 1 if tutorial_layout else 2
-		for row in range(rows):
-			var at := 96.0 if tutorial_layout else (52.0 + float(row) * 88.0)
-			# Do not place scored gates until the cinematic/song opening has ended.
-			if song_intro_duration > 0.0 and chunk_starts[index] + at * step_length < song_distance_at(song_intro_duration):
-				continue
-			var side := -1.0 if (index + row) % 2 == 0 else 1.0
-			var opening := side * float(extra_song.get("offset", 19.0 if tutorial_layout else 30.0))
-			var pattern := str(song_modifier.get("steering",""))
-			if pattern == "magic":
-				opening = float([0.0, -27.0, 27.0, 0.0][posmod(index * 2 + row,4)])
-			elif pattern == "disco":
-				opening = float([-26.0,0.0,26.0][posmod(index*2+row,3)])
-			elif pattern == "marquee":
-				opening = float([-35.0,0.0,35.0,0.0][posmod(index*2+row,4)])
-			elif pattern == "call_response":
-				var gate_time := song_time_at(chunk_starts[index]+at*step_length)
-				var phase := SongChart.phase_at(song_cues,gate_time)
-				var phase_index := song_cues.find(phase)
-				opening = float([-30.0,30.0,0.0][posmod(phase_index+row,3)])
-			var gap := float(extra_song.get("gap", 42.0 if tutorial_layout else (23.0 if fame_layout else 27.0)))
-			authored.append({"at": at, "lane": opening, "gap": gap, "gate": true})
+		if not song_sections.is_empty():
+			var section: Dictionary = song_sections[index]
+			var gate_time := SongChoreography.gate_time(song_mode_id,section,song_cues)
+			if gate_time < maxf(song_intro_duration,7.0 if tutorial_layout else 3.0):
+				return authored
+			if float(section["end"])-float(section["start"]) < 2.4:
+				return authored
+			var at := (song_distance_at(gate_time)-chunk_starts[index])/step_length
+			var offset := float(extra_song.get("offset",22.0 if tutorial_layout else 30.0))
+			var opening := SongChoreography.lane_for(song_mode_id,int(section["phase"]),int(section["sub"]),index,offset)
+			var gap := maxf(34.0,float(extra_song.get("gap",44.0 if tutorial_layout else 34.0)))
+			authored.append({"at":clampf(at,12.0,float(STEPS)-12.0),"lane":opening,"gap":gap,"gate":true})
+		else:
+			# Legacy fallback for older replay/debug fixtures.
+			authored.append({"at":96.0,"lane":0.0,"gap":42.0,"gate":true})
 		return authored
 	if not showcase_layout:
 		if not endless_style.is_empty() and index >= 2 and not is_extreme_bank(kind) and not kind in SPECIAL_TRACKS and kind != "WIDE BASIN":
@@ -1453,7 +1453,7 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 			for v: Vector3 in [bb, bd, ba, ba, bd, bc]:
 				faces.append(v)
 			# Both running-surface grid and collider use the same tessellation.
-			if i % 4 == 0:
+			if i % (2 if song_layout else 4) == 0:
 				_line(grid, grid_top[vertex], grid_top[vertex + 1], cross_line, cross_line)
 				_line(grid, grid_bottom[vertex], grid_bottom[vertex + 1], under_cross_line, under_cross_line)
 		for j in range(CROSS_STEPS + 1):
@@ -2103,7 +2103,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 	for cue: Dictionary in song_cues:
 		var cue_s := song_distance_at(float(cue["time"]))
 		var accent := str(cue.get("accent",""))
-		if not accent.is_empty() and cue_s >= chunk_starts[index] and cue_s < chunk_starts[index]+length and cue_s >= song_distance_at(song_intro_duration):
+		if not accent.is_empty() and cue_s >= chunk_starts[index]-0.0001 and cue_s < chunk_starts[index]+length-0.0001 and cue_s >= song_distance_at(song_intro_duration):
 			# A roll is itself the challenge; the cue still has a visual accent.
 			if _song_centerpiece(index) == "360 BANK":
 				return {}
@@ -2111,7 +2111,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 	if kind.is_empty() or _song_centerpiece(index) == "360 BANK":
 		return {}
 	var period := 2 if kind == "meteor" or kind == "medley" else 3
-	if index % period != 1 or at < 8.0 + song_speed*song_intro_duration:
+	if index % period != 1 or at < song_distance_at(song_intro_duration):
 		return {}
 	if kind == "medley":
 		kind = ["meteor","wave","lightning","spotlight","heat","comet"][posmod(int(index/2.0),6)]
@@ -2122,10 +2122,12 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 # Select a bespoke course shape for the section containing a musical cue.
 # The cue's exact clock position also drives color and accents independently.
 func _song_centerpiece(index: int) -> String:
+	if not song_sections.is_empty() and index >= 0 and index < song_sections.size():
+		return str(song_sections[index]["kind"])
 	if index < 0 or index >= _song_section_count() or index >= chunk_starts.size() or song_cues.is_empty():
 		return ""
 	var start_s := chunk_starts[index]
-	var length := song_distance_at(song_duration*float(index+1)/float(_song_section_count()))-start_s
+	var length := song_distance_at(_song_section_end(index))-start_s
 	if index+1 < chunk_starts.size():
 		length = chunk_starts[index+1]-start_s
 	for cue: Dictionary in song_cues:
@@ -2156,3 +2158,18 @@ func song_velocity_at(t: float) -> float:
 
 func song_time_at(distance: float) -> float:
 	return SongPace.time_at(song_pace,maxf(0.0,distance-8.0)) if not song_pace.is_empty() else maxf(0.0,(distance-8.0)/maxf(song_speed,1.0))
+
+func configure_song_sections(mode_id: int) -> void:
+	song_mode_id = mode_id
+	song_sections.clear()
+	if not song_layout:
+		return
+	var route: Array = extra_song.get("route",[])
+	if route.is_empty():
+		route = TUTORIAL_COURSE if tutorial_layout else (FAME_COURSE if fame_layout else SONG_COURSE)
+	song_sections = SongChoreography.build(mode_id,song_duration,song_intro_duration,song_cues,route)
+
+func _song_section_end(index: int) -> float:
+	if not song_sections.is_empty() and index >= 0 and index < song_sections.size():
+		return float(song_sections[index]["end"])
+	return song_duration*float(index+1)/float(maxi(1,_song_section_count()))
