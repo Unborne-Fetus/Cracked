@@ -1,5 +1,18 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Responsive steering and campaign overhaul
+- Increase normal campaign lateral steering from 34 to 54 m/s and response from 145 to 300 m/s²; preserve the lunar, rain, mirrored, pulse and bass modifiers while improving their responsiveness.
+- Improve Endless carving response, high-speed lateral movement and sliding control; reduce controller deadzone from 18% to 12%.
+- Show What's New on Level Select and in Options, with access to the full published history.
+- Add a song campaign with 19 individually authored route identities; available recordings drive timing, intensity-based speed changes and estimated rhythmic obstacle placement.
+- Start on Level Select. Double campaign speed twice while extending routes to retain recording duration. End runs on collision with a neon shatter effect.
+- Add chorus checkpoint retries, restoring music position and deterministic streamed track; Shift+R restarts the level. Exact hook timings remain candidates.
+- Shuffle available soundtrack recordings in Endless, changing modifiers and scenery without resetting momentum.
+- Expand celestial and trackside scenery; increase Starman lunar jump height.
+- Upgrade comets, meteors, lightning, soundwaves, rain and safe-zone effects; use swept hazard footprints aligned with road markings.
+- Accept original upload filenames and double extensions. Add regression coverage for song routes, checkpoints and hazard collisions.
+
+
 ## Grounded lightcycle
 - Removed jump, double-jump, dive and glider deployment from gameplay and controls.
 - Permanent track adhesion through hills, banks and loops; edge bounds and grounded obstacle impacts.
