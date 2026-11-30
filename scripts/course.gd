@@ -1543,6 +1543,12 @@ func stream(distance: float, planned_speed: float = 22.0) -> void:
 	while next_index <= current + AHEAD:
 		if not _append_stream_chunk(planned_speed):
 			return
+	# A checkpoint may rewind past already-generated chunks. Restore their
+	# saved recipes as they come back into view, rather than regenerate them.
+	if song_layout:
+		for index in range(maxi(0,current-BEHIND),mini(next_index,current+AHEAD+1)):
+			if not chunks.has(index) and index < replay_recipes.size():
+				_restore_song_recipe(index)
 	for key in chunks.keys():
 		if int(key) < current - BEHIND:
 			var node: Node3D = chunks[key]["node"]
@@ -2228,14 +2234,17 @@ func restore_song_window(distance: float) -> bool:
 		node.queue_free()
 	chunks.clear()
 	for index in range(maxi(0,current-BEHIND),mini(mini(next_index,replay_recipes.size()),current+AHEAD+1)):
-		var recipe: Dictionary = replay_recipes[index]
-		var points: Array[Transform3D] = []
-		points.assign(recipe["points"])
-		var layout: Array[Dictionary] = []
-		layout.assign(recipe["layout"])
-		var absolute_origin: Vector3 = recipe["origin"]
-		_instantiate_chunk(index,str(recipe["kind"]),points,float(recipe["start"]),float(recipe["length"])/float(STEPS),absolute_origin-origin_shift,layout,{},recipe.get("endless_style",{}))
+		_restore_song_recipe(index)
 	return chunks.has(current)
+
+func _restore_song_recipe(index: int) -> void:
+	var recipe: Dictionary = replay_recipes[index]
+	var points: Array[Transform3D] = []
+	points.assign(recipe["points"])
+	var layout: Array[Dictionary] = []
+	layout.assign(recipe["layout"])
+	var absolute_origin: Vector3 = recipe["origin"]
+	_instantiate_chunk(index,str(recipe["kind"]),points,float(recipe["start"]),float(recipe["length"])/float(STEPS),absolute_origin-origin_shift,layout,{},recipe.get("endless_style",{}))
 
 func _decorate_song_phrase(node: Node3D, points: Array[Transform3D], section: Dictionary, kind: String, start_s: float) -> void:
 	var mesh := ImmediateMesh.new()
