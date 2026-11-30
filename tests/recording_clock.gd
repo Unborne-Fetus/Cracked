@@ -119,6 +119,32 @@ func _audit() -> void:
 				return
 			song.call("set_playback_rate",1.0)
 			print("VEGAS AUDIO PASS: quarter-speed playback and bounded song clock")
+		if index == 0:
+			# Inject genuine decoder discontinuities in both directions.
+			# The gameplay clock must remain monotone and bounded as the
+			# soundtrack seeks back to the current road position.
+			for offset: float in [5.0,-5.0]:
+				song.call("resume_at",float(song.get("pre_roll"))+30.0,false)
+				player = song.get("player")
+				await create_timer(0.25).timeout
+				player.seek(30.0+offset)
+				var last_tick := Time.get_ticks_usec()
+				for frame in range(90):
+					await create_timer(1.0/60.0).timeout
+					var now := Time.get_ticks_usec()
+					var step := float(now-last_tick)/1000000.0
+					last_tick=now
+					var prior := float(song.get("elapsed"))
+					song.call("tick",step,false)
+					var after := float(song.get("elapsed"))
+					if after<prior-0.000001 or after>prior+step*2.0+0.000001:
+						fail("large drift recovery skipped or reversed gameplay")
+						return
+				var residual := player.get_playback_position()-float(song.get("elapsed"))
+				if absf(residual)>0.35:
+					fail("persistent large decoder offset %.2f remained %.3f" % [offset,residual])
+					return
+			print("LARGE CLOCK DRIFT PASS: real decoder recovered both directions without gameplay jumps")
 		for quarter: float in [0.25,0.50,0.75]:
 			var seek := float(song.get("pre_roll"))+duration*quarter
 			song.call("resume_at",seek,false)

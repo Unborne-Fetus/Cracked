@@ -155,3 +155,5 @@ Vegas's dense serpentine obstacle rows follow the measured two-beat phase instea
 Campaign and soundtrack-enabled endless runs pause on application focus loss to avoid tab-switch audio/physics drift. Returning focus requires explicit resume. Headless regression simulates the notification; browser-specific focus behavior remains a manual verification item.
 
 Custom cue charts are validated atomically: finite in-range unique timestamps, finite numeric hues, recognized string geometry/accent names, string labels and boolean checkpoint flags. Invalid charts fall back to the next available valid chart or the bundled arrangement.
+
+Confirmed decoder drift beyond three seconds now triggers a throttled audio-only seek to the gameplay clock rather than remaining permanently out of sync. Tests inject real decoder discontinuities of five seconds in both directions and check bounded gameplay progression.

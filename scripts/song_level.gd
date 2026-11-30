@@ -71,6 +71,7 @@ var playback_rate := 1.0
 var _clock_last_reading := -1.0
 var _clock_reading_age := 0.0
 var _clock_consistent_seconds := 0.0
+var _clock_reseek_cooldown := 0.0
 
 func _ready() -> void:
 	_replace_player()
@@ -233,6 +234,7 @@ func set_playback_rate(rate: float) -> void:
 func tick(delta: float, music_enabled: bool) -> void:
 	if not running or complete:
 		return
+	_clock_reseek_cooldown = maxf(0.0,_clock_reseek_cooldown-maxf(0.0,delta))
 	delta *= playback_rate
 	if not audio_started:
 		var remaining := maxf(0.0, pre_roll - pre_elapsed)
@@ -253,7 +255,19 @@ func tick(delta: float, music_enabled: bool) -> void:
 		if player.playing:
 			var reading := player.get_playback_position()
 			var confirmed := observe_audio_clock(reading,delta)
-			elapsed = clampf(synchronized_position(elapsed,reading,AudioServer.get_time_since_last_mix()*playback_rate,AudioServer.get_output_latency()*playback_rate,delta,confirmed),0.0,duration)
+			var mix_age := AudioServer.get_time_since_last_mix()*playback_rate
+			var latency := AudioServer.get_output_latency()*playback_rate
+			# A persistent large offset cannot be repaired by the bounded
+			# clock integrator. Re-seek the music, never teleport the rider.
+			# Reject stale/frozen samples and throttle unsupported backends.
+			if confirmed and _clock_reseek_cooldown <= 0.0 and reading <= duration+0.1:
+				var observed := maxf(0.0,reading+clampf(mix_age,0.0,0.10)-clampf(latency,0.0,0.50))
+				if absf(observed-elapsed)>3.0:
+					player.seek(clampf(elapsed,0.0,duration))
+					_reset_clock_observation()
+					_clock_reseek_cooldown = 2.0
+					return
+			elapsed = clampf(synchronized_position(elapsed,reading,mix_age,latency,delta,confirmed),0.0,duration)
 			complete = elapsed >= duration
 		elif not player.stream_paused:
 			_reset_clock_observation()
@@ -326,6 +340,7 @@ func set_paused(value: bool) -> void:
 
 func stop() -> void:
 	_reset_clock_observation()
+	_clock_reseek_cooldown = 0.0
 	running = false
 	if is_instance_valid(player):
 		player.stop()
