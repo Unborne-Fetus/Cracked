@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Independent lunar flight
+- Replace Starman's road-relative avatar hop with a world-space ballistic rider trajectory, independent airborne attitude and variable launch strength based on speed and crest geometry.
+- Preserve musical progress with horizontal flight guidance and land on road contact. Camera, replay pose and speed trail follow the actual airborne rider rather than the road.
+
 ## 2026-11-30 — Fixed progress checkpoints
 - Replace estimated chorus checkpoint locations with exactly 25%, 50%, and 75% of the actual recording in every campaign level. Keep musical chorus motifs and cue charts independent of save points.
 - Move checkpoint arches to the precise road boundary, preserve a clear retry approach, and show the saved checkpoint percentage. Retries seek to that exact point; fresh runs still begin at zero.
