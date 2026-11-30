@@ -1298,6 +1298,81 @@ func _run_tests() -> void:
 	if (-sweep_start.z).angle_to(-sweep_basis.z)<1.8 or float(course.call("bank_length","GRAND TURN",180.0))<900.0:
 		_fail("Grand turns are not sufficiently wide.")
 		return
+	# Verify every campaign arrangement independently of rendering and input.
+	var SongLevel = preload("res://scripts/song_level.gd")
+	var Chart = preload("res://scripts/song_cue_chart.gd")
+	var Pace = preload("res://scripts/song_pace.gd")
+	var Choreography = preload("res://scripts/song_choreography.gd")
+	var AudioProfile = preload("res://scripts/song_audio_profile.gd")
+	var soundtrack: Node = game.get("song_level")
+	for id in range(6,25):
+		var entry: Dictionary = SongLevel.metadata_for(id-6)
+		var duration := float(entry["preview_seconds"])
+		var pre_roll := float(entry.get("pre_roll",0.0))
+		var timeline := duration+pre_roll
+		var intro := pre_roll+float(entry.get("song_intro",0.0))
+		var cues: Array = Chart.resolve(id,str(entry["file"]),duration,pre_roll)
+		var mean: float = SongLevel.speed_for(id-6)*4.0
+		var plan: Dictionary = Pace.build(id,timeline,mean,cues,pre_roll)
+		var sections: Array = Choreography.build(id,timeline,intro,cues,entry.get("route",["LONG DESCENT","BANKED TURN","WAVE RUN"]),pre_roll)
+		if absf(Pace.distance_at(plan,timeline)-mean*timeline)>0.01 or sections.is_empty():
+			_fail("Song %d changed its completion duration." % id)
+			return
+		var end := 0.0
+		var checkpoints := 0
+		var kinds: Dictionary = {}
+		for section: Dictionary in sections:
+			var begin := float(section["start"])
+			var finish := float(section["end"])
+			if absf(begin-end)>0.001 or finish<=begin:
+				_fail("Song %d has a route gap." % id)
+				return
+			end = finish
+			kinds[str(section["kind"])] = true
+			if bool(section.get("checkpoint",false)):
+				checkpoints += 1
+			var sample_time := (begin+finish)*0.5
+			if absf(Pace.time_at(plan,Pace.distance_at(plan,sample_time))-sample_time)>0.001 or Pace.speed_at(plan,sample_time)<=0.0:
+				_fail("Song %d audio/track inverse failed." % id)
+				return
+		if absf(end-timeline)>0.001 or checkpoints<1 or kinds.size()<3:
+			_fail("Song %d lacks sufficient varied route or checkpoint coverage." % id)
+			return
+		if AudioProfile.DATA.has(id) and not bool(soundtrack.call("has_recording",id-6)):
+			_fail("Uploaded recording missing from Godot import: "+str(entry["file"]))
+			return
+	# Exercise the actual retry path and stream forward into retained recipes.
+	course.set("showcase_layout",false)
+	game.set("mode",9)
+	game.call("_restart")
+	var checkpoint_time := -1.0
+	for cue: Dictionary in course.get("song_cues"):
+		if bool(cue.get("checkpoint",false)):
+			checkpoint_time = float(cue["time"])
+			break
+	if checkpoint_time < 0.0:
+		_fail("Magic Party lacks a checkpoint.")
+		return
+	var checkpoint_distance: float = course.call("song_distance_at",checkpoint_time)
+	course.call("stream",checkpoint_distance,288.0)
+	runner.set("distance",checkpoint_distance)
+	runner.set("clean_gates",3)
+	runner.call("sync_pose",course)
+	game.set("run_time",checkpoint_time+0.01)
+	game.call("_update_chorus_checkpoint")
+	var later_distance: float = course.call("song_distance_at",checkpoint_time+24.0)
+	course.call("stream",later_distance,288.0)
+	game.set("run_finished",true)
+	game.call("_retry_run")
+	if bool(game.get("run_finished")) or absf(float(game.get("run_time"))-checkpoint_time)>0.01 or absf(float(soundtrack.call("timeline_elapsed"))-checkpoint_time)>0.01 or absf(float(runner.get("distance"))-checkpoint_distance)>0.01 or int(runner.get("clean_gates"))!=3:
+		_fail("Chorus retry failed to restore audio, road and progress together.")
+		return
+	var forward_distance: float = course.call("song_distance_at",checkpoint_time+15.0)
+	course.call("stream",forward_distance,288.0)
+	if not bool(course.call("has_distance",forward_distance)):
+		_fail("Chorus retry failed to restore forward streamed track.")
+		return
+	print("PASS: 19 song routes, uploaded recordings, synchronized pace and chorus retry")
 	print("PASS: actual loop triangle sweeps, motorcycle, flight and chase distance")
 	print("PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm")
 	print("PASS: wide tessellated banks, continuous distance colors, ten obstacle shapes, seamless streaming")
