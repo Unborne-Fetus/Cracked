@@ -106,3 +106,18 @@ Average travel speed is now 4× the original (2× the previous double-speed vers
 
 ## Chorus checkpoint and density pass
 The built-in cue charts flag candidate chorus/hook entries for all 19 songs; exact boundaries require listening verification. Custom cue JSON may specify `"checkpoint": true` at confirmed choruses. Retry after a crash seeks the recording and restores the exact road window at the last reached checkpoint, retaining prior gates. Shift+R or selecting the level anew starts at zero. Endless remains one-life. Song phrases now contain multiple obstacle rows, alternating formations, larger themed objects, roadside lighting and denser chorus passages.
+
+## Nine additional recording analysis
+The nine supplied MP3s decode successfully. Measured durations replace preview assumptions; tempo is estimated by onset autocorrelation, and structural candidates by spectral change and repeated chroma phrases. The following checkpoint flags are provisional recurring hook candidates, not verified chorus starts. Weather transients are percussion candidates, not confirmed thunderclaps. No recording files were added by this chart update.
+
+| Mode | Duration (s) | Estimated BPM | Checkpoint candidates (s) |
+|---|---:|---:|---|
+| 8 | 316.082 | 130.3 | 64.97, 146.19, 243.25 |
+| 11 | 202.71 | 148.4 | 50.16, 88.98, 141.08 |
+| 12 | 325.464 | 136.9 | 72.63, 137, 211.07 |
+| 13 | 165.799 | 139.7 | 40.45, 108.9 |
+| 14 | 167.837 | 145.8 | 43, 106.35, 136.49 |
+| 19 | 153.36 | 173.9 | 31.76, 81.32 |
+| 21 | 144.864 | 143.9 | 28.7, 60.37, 108.39 |
+| 22 | 227.631 | 134.3 | 25.12, 88.47, 194.72 |
+| 23 | 288.648 | 145.5 | 28.7, 76.72, 180.42, 262.15 |
