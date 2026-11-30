@@ -1591,9 +1591,8 @@ func _test_fame_blackout(game: Node3D, course: Node3D) -> bool:
 		return false
 	game.set("mode",8)
 	game.call("_restart")
-	var beam: MeshInstance3D = game.get("fame_beam")
 	var sky: ShaderMaterial = game.get("reactive_sky")
-	if not bool(course.get("dark_stage")) or not beam.visible or float(sky.get_shader_parameter("blackout"))<0.99:
+	if not bool(course.get("dark_stage")) or absf(float(game.get("fame_brightness"))-0.16)>0.001 or float(sky.get_shader_parameter("blackout"))<0.95:
 		_fail("Fame blackout did not activate.")
 		return false
 	var chunks: Dictionary = course.get("chunks")
@@ -1609,6 +1608,25 @@ func _test_fame_blackout(game: Node3D, course: Node3D) -> bool:
 	if not is_instance_valid(tested_mesh) or not tested_mesh.material_override is ShaderMaterial:
 		_fail("Dark stage failed to replace track materials.")
 		return false
+	# Sample the actual lighting state across the timeline, including rewind.
+	var duration: float = course.get("song_duration")
+	var last := 0.0
+	for i in range(11):
+		game.set("run_time",duration*float(i)/10.0)
+		game.call("_update_fame_lighting")
+		var exposure: float = game.get("fame_brightness")
+		if exposure <= last or exposure < 0.159 or exposure > 1.001:
+			_fail("Fame brightness is not increasing monotonically.")
+			return false
+		last = exposure
+	if absf(last-1.0)>0.001 or float(sky.get_shader_parameter("blackout"))>0.001:
+		_fail("Fame did not reach full brightness.")
+		return false
+	game.set("run_time",duration*0.25)
+	game.call("_update_fame_lighting")
+	if absf(float(game.get("fame_brightness"))-float(game.call("fame_exposure",0.25)))>0.001:
+		_fail("Fame brightness did not rewind with the song.")
+		return false
 	var original: Dictionary = tested_mesh.get_meta("stage_original")
 	course.call("set_dark_stage",false)
 	if tested_mesh.has_meta("stage_original") or tested_mesh.material_override != original["material"]:
@@ -1616,10 +1634,10 @@ func _test_fame_blackout(game: Node3D, course: Node3D) -> bool:
 		return false
 	game.set("mode",9)
 	game.call("_restart")
-	if bool(course.get("dark_stage")) or beam.visible or float(sky.get_shader_parameter("blackout"))>0.01:
+	if bool(course.get("dark_stage")) or absf(float(game.get("fame_brightness"))-1.0)>0.001 or float(sky.get_shader_parameter("blackout"))>0.01:
 		_fail("Fame lighting leaked into another song.")
 		return false
-	print("PASS: Fame blackout, spotlight mesh and lighting restoration")
+	print("PASS: Fame rising light, checkpoint rewind and lighting restoration")
 	return true
 
 func _fail(reason: String) -> void:
