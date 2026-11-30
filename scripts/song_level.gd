@@ -6,7 +6,10 @@ const LEVELS := [
 	{"title": "Starman", "artist": "David Bowie", "file": "starman", "seed": 19720728, "preview_seconds": 250.0},
 	{"title": "She's a Lady", "artist": "Tom Jones", "file": "shes_a_lady", "seed": 7391971, "preview_seconds": 165.0}
 ]
+const TUTORIAL_SPEED := 45.0
+const CHALLENGE_SPEED := 70.0
 var level_index := TUTORIAL
+var prepared_clip: AudioStream
 var slide_practiced := false
 var steer_practiced := false
 var slide_seconds := 0.0
@@ -44,23 +47,31 @@ func _load_clip(stem: String) -> AudioStream:
 		return AudioStreamOggVorbis.load_from_file(ogg_path)
 	return null
 
+static func speed_for(index: int) -> float:
+	return TUTORIAL_SPEED if index == TUTORIAL else CHALLENGE_SPEED
+
+func prepare(index: int) -> void:
+	level_index = clampi(index, 0, LEVELS.size() - 1)
+	var metadata: Dictionary = LEVELS[level_index]
+	var fallback := float(metadata["preview_seconds"])
+	prepared_clip = _load_clip(str(metadata["file"]))
+	preview = prepared_clip == null or DisplayServer.get_name() == "headless"
+	duration = fallback if preview else prepared_clip.get_length()
+	if duration <= 0.0:
+		preview = true
+		duration = fallback
+
 func start(index: int, music_enabled: bool) -> void:
 	stop()
-	level_index = clampi(index, 0, LEVELS.size() - 1)
+	if level_index != index:
+		prepare(index)
 	elapsed = 0.0
 	complete = false
 	slide_practiced = false
 	steer_practiced = false
 	slide_seconds = 0.0
 	steer_seconds = 0.0
-	var metadata: Dictionary = LEVELS[level_index]
-	var fallback := float(metadata["preview_seconds"])
-	var clip := _load_clip(str(metadata["file"]))
-	preview = clip == null or DisplayServer.get_name() == "headless"
-	duration = fallback if preview else clip.get_length()
-	if duration <= 0.0:
-		preview = true
-		duration = fallback
+	var clip := prepared_clip
 	running = true
 	if not preview:
 		if clip is AudioStreamOggVorbis or clip is AudioStreamMP3:
@@ -128,15 +139,15 @@ func tutorial_hint() -> String:
 	if p < 0.09:
 		return "WELCOME TO VECTOR VELOCITY • You move forward automatically."
 	if p < 0.24:
-		return ("SLIDING ✓ • Keep your speed through the descent." if slide_practiced else "SLIDE • Hold Shift, B / trigger on controller, or SLIDE on touch.")
+		return ("STEERING ✓ • Release to straighten." if steer_practiced else "STEER • A / D, arrows, left stick, or touch arrows.")
 	if p < 0.40:
-		return ("STEERING ✓ • Ease off near the edge." if steer_practiced else "STEER • A / D, arrows, left stick, or touch arrows.")
+		return "GATES • Aim for the glowing opening, not the wall."
 	if p < 0.55:
-		return "MOMENTUM • Slide downhill; uphill sections trade speed for height."
+		return "FIXED SPEED • Turns and slopes never change your forward pace."
 	if p < 0.70:
-		return "OBSTACLES • Steer around them. Hits slow you down."
+		return "NAVIGATION • Move early to reach the next opening. Avoid obstacles."
 	if p < 0.83:
-		return "SLIPSTREAM • Follow glowing lanes to gain speed."
+		return ("SLIDE ✓ • In Endless, sliding builds momentum." if slide_practiced else "SLIDE • Hold Shift, B / trigger, or SLIDE. In Endless this builds speed.")
 	if p < 0.94:
-		return "PUT IT TOGETHER • Steer smoothly and carry momentum."
+		return "PUT IT TOGETHER • Look ahead and steer smoothly through the gates."
 	return "FINAL STRETCH • Ride until the song ends."
