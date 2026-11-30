@@ -44,6 +44,9 @@ var fame_layout := false
 var extra_song: Dictionary = {}
 var song_modifier: Dictionary = {}
 var song_cues: Array = []
+var endless_style: Dictionary = {}
+var endless_song_events: Array[Dictionary] = []
+var mesh_endless_style: Dictionary = {}
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 
 func _song_section_count() -> int:
@@ -233,6 +236,15 @@ func _kind(index: int) -> String:
 		if index >= 3 and sections_since_loop >= LOOP_MIN_SPACING and last_kind != "LOOP ROUTE" and rng.randf() < 0.65:
 			return "LOOP ROUTE"
 		return "STACKED ROUTES" if rng.randf()<0.18 else "SPLIT ROUTE"
+	# Bias ordinary stretches toward the current song without interrupting
+	# recovery, loops, or committed multi-chunk wall/ceiling sequences.
+	if not endless_style.is_empty() and not showcase_layout and rng.randf() < 0.72:
+		var choices: Array[String] = []
+		for route_kind: String in endless_style.get("route",[]):
+			if route_kind != last_kind and not recent_kinds.has(route_kind) and not is_extreme_bank(route_kind) and not route_kind in SPECIAL_TRACKS:
+				choices.append(route_kind)
+		if not choices.is_empty():
+			return choices[rng.randi_range(0,choices.size()-1)]
 	if terrain_bag.is_empty():
 		terrain_bag.assign(["HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "S CURVE", "NARROW BRIDGE", "ROLLING RIDGES", "CAMBER WAVE", "STEEP CLIMB", "DROP AND RECOVERY", "BANKED DESCENT", "WIDE BASIN", "CHICANE", "180 BANK", "360 BANK", "WALL ENTRY", "CEILING ENTRY", "SPLIT ROUTE", "CORKSCREW TUNNEL", "HALFPIPE", "STACKED ROUTES", "SLIPSTREAM"])
 		terrain_bag.append_array(SWEEP_TRACKS)
@@ -505,19 +517,23 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 		demanding_sections = maxi(0, demanding_sections - 1)
 	var absolute_origin := tail + origin_shift
 	if replay_recipes.size() < REPLAY_CHUNK_LIMIT:
-		replay_recipes.append({"index": index, "start": start_s, "length": length, "kind": kind, "origin": absolute_origin, "points": points, "layout": layout.duplicate(true)})
-	_instantiate_chunk(index, kind, points, start_s, step_length, tail, layout, forecast)
+		replay_recipes.append({"index": index, "start": start_s, "length": length, "kind": kind, "origin": absolute_origin, "points": points, "layout": layout.duplicate(true), "endless_style": endless_style.duplicate(true)})
+	_instantiate_chunk(index, kind, points, start_s, step_length, tail, layout, forecast, endless_style)
 	tail += points[-1].origin
 	yaw = target_yaw
 
-func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], start_s: float, step_length: float, local_origin: Vector3, layout: Array[Dictionary], forecast: Dictionary = {}) -> void:
+func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], start_s: float, step_length: float, local_origin: Vector3, layout: Array[Dictionary], forecast: Dictionary = {}, style: Dictionary = {}) -> void:
 	var node := Node3D.new()
 	node.name = "Track_%d" % index
 	node.position = local_origin
 	add_child(node)
 	var hazards: Array[Dictionary] = []
+	mesh_endless_style = style
 	_build_mesh(node, points, start_s, kind, index, step_length)
-	if song_layout:
+	mesh_endless_style = {}
+	if not style.is_empty():
+		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
+	elif song_layout:
 		SongScenery.decorate(node, points, index, int(extra_song.get("theme", 0 if tutorial_layout else (2 if fame_layout else 1))))
 	for item in layout:
 		var at: float = item["at"]
@@ -530,7 +546,7 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 			var lane: float = item["lane"]
 			frame.origin += frame.basis.y * _ramp_lift(index, kind, at, lane)
 			_spawn_obstacle(node, hazards, frame, start_s + at * step_length, lane, int(item["shape"]))
-	chunks[index] = {"node": node, "points": points, "kind": kind, "hazards": hazards, "layout": layout, "forecast": forecast}
+	chunks[index] = {"node": node, "points": points, "kind": kind, "hazards": hazards, "layout": layout, "forecast": forecast, "endless_style": style.duplicate(true)}
 
 func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: float, strength: float, step_length: float) -> Array[Transform3D]:
 	var points: Array[Transform3D] = []
@@ -625,6 +641,16 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			authored.append({"at": at, "lane": opening, "gap": gap, "gate": true})
 		return authored
 	if not showcase_layout:
+		if not endless_style.is_empty() and index >= 2 and not is_extreme_bank(kind) and not kind in SPECIAL_TRACKS and kind != "WIDE BASIN":
+			var pattern := str(endless_style.get("steering",""))
+			if pattern in ["magic","disco","marquee","call_response"] and index%2 == 0 and planned_speed < 120.0:
+				var offsets: Array[float] = [-24.0,0.0,24.0]
+				if pattern == "magic":
+					offsets.assign([0.0,-24.0,24.0,0.0])
+				var gates: Array[Dictionary] = [{"at":96.0,"lane":offsets[posmod(index/2,offsets.size())],"gap":44.0,"gate":true}]
+				return gates
+			if not str(endless_style.get("hazard","")).is_empty() and index%3 == 1:
+				return []
 		return _plan_live_obstacles(index, kind, points, step_length, planned_speed)
 	var layout: Array[Dictionary] = []
 	if kind in SPECIAL_TRACKS or kind in ["RECOVERY RUN", "STEEP CLIMB", "LONG DESCENT", "NARROW BRIDGE", "ROLLING RIDGES", "DROP AND RECOVERY", "CHICANE"] or is_sustained_roll(kind):
@@ -789,6 +815,10 @@ func biome_name(distance: float) -> String:
 	return names[posmod(int(floor(maxf(0.0, distance) / 2400.0)), names.size())]
 
 func track_color(distance: float, accent: float = 0.0, saturation: float = 0.84, value: float = 0.95) -> Color:
+	if not mesh_endless_style.is_empty():
+		var hues: Array = mesh_endless_style.get("hues",[0.60])
+		var hue := float(hues[posmod(int(distance/1600.0),hues.size())])
+		return Color.from_hsv(fposmod(hue+accent,1.0),saturation,value)
 	if song_layout:
 		# Warm gold, deep magenta and teal inspired by a vintage stage.
 		var stage_hues: Array[float] = [0.09, 0.94, 0.48, 0.79]
@@ -1764,7 +1794,7 @@ func replay_stream(distance: float, shift: Vector3) -> void:
 		var layout: Array[Dictionary] = []
 		layout.assign(recipe["layout"])
 		var absolute_origin: Vector3 = recipe["origin"]
-		_instantiate_chunk(index, str(recipe["kind"]), points, float(recipe["start"]), float(recipe["length"]) / float(STEPS), absolute_origin - origin_shift, layout)
+		_instantiate_chunk(index, str(recipe["kind"]), points, float(recipe["start"]), float(recipe["length"]) / float(STEPS), absolute_origin - origin_shift, layout, {}, recipe.get("endless_style",{}))
 
 func distance_to_rideable_surface(world_pos: Vector3, projected: Vector3) -> float:
 	# For curled cross-sections the centerline is not the road. Measure to
@@ -2045,6 +2075,19 @@ func loop_world_near(a: Vector3,b: Vector3,radius: float) -> bool:
 # Dynamic hazards replace all scored gates in selected chunks, leaving a
 # clear escape lane. Used both during generation and during replay.
 func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
+	if not song_layout and not endless_style.is_empty():
+		if not chunks.has(index) or index+1 >= chunk_starts.size() or index < 2 or index%3 != 1:
+			return {}
+		var data: Dictionary = chunks[index]
+		var style: Dictionary = data.get("endless_style",{})
+		if int(style.get("mode",-1)) != int(endless_style.get("mode",-2)) or not data["layout"].is_empty() or is_extreme_bank(str(data["kind"])) or str(data["kind"]) in SPECIAL_TRACKS or str(data["kind"]) == "WIDE BASIN":
+			return {}
+		var hazard := str(style.get("hazard",""))
+		if hazard.is_empty():
+			return {}
+		if hazard == "medley":
+			hazard = str(["meteor","wave","lightning","spotlight","heat","comet"][posmod(index,6)])
+		return {"s":lerpf(chunk_starts[index],chunk_starts[index+1],0.58),"lane":float([-24.0,0.0,24.0][posmod(index,3)]),"radius":17.0 if hazard == "spotlight" else 13.0,"kind":hazard}
 	if not song_layout or index < 1 or index >= _song_section_count()-1 or index >= chunk_starts.size():
 		return {}
 	var kind := str(song_modifier.get("hazard",""))
@@ -2089,3 +2132,15 @@ func _song_centerpiece(index: int) -> String:
 		if not geometry.is_empty() and cue_s >= start_s and cue_s < start_s+length and cue_s >= 8.0+song_speed*song_intro_duration:
 			return geometry
 	return ""
+
+func set_endless_style(song_mode: int, entry: Dictionary, profile: Dictionary, cues: Array) -> void:
+	var route: Array = entry.get("route",[])
+	if route.is_empty():
+		route = TUTORIAL_COURSE if song_mode == 6 else (FAME_COURSE if song_mode == 8 else SONG_COURSE)
+	var hues: Array = entry.get("hues",[])
+	if hues.is_empty():
+		for cue: Dictionary in cues:
+			hues.append(float(cue.get("hue",0.60)))
+	if hues.is_empty():
+		hues = [0.60]
+	endless_style = {"mode":song_mode,"route":route.duplicate(),"hues":hues.duplicate(),"theme":int(entry.get("theme",song_mode-6)),"steering":str(profile.get("steering","")),"hazard":str(profile.get("hazard",""))}
