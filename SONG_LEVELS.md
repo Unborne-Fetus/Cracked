@@ -52,7 +52,7 @@ The order below is provisional except the tutorial, second level, and Little Ric
 | 1 | Starman | David Bowie | 45 | 24 | Cosmic | starman.mp3 |
 | 2 | She’s a Lady | Tom Jones | 70 | 25 | Neon dancers | shes_a_lady.mp3 |
 | 3 | Magic Party | Eddie Johns | 72 | 23 | Magic show / floating neon cards and wands | magic_party.mp3 |
-| 4 | More Spell on You | Eddie Johns | 74 | 24 | Mystical groove / luminous eyes and spirals | more_spell_on_you.mp3 |
+| 4 | More Spell on You | Eddie Johns | 74 | 31 | Mystical groove / luminous eyes and spirals | more_spell_on_you.mp3 |
 | 5 | Can't Stop the Music | Village People | 75 | 22 | Disco records, rainbow dance tiles and moving rhythm gates | cant_stop_the_music.mp3 |
 | 6 | Viva Las Vegas | Elvis Presley | 76 | 17 | Neon marquees, starbursts and signposted zigzag lanes | viva_las_vegas.mp3 |
 | 7 | Burning Love | Elvis Presley | 76 | 21 | Flaming hearts and red-orange neon | burning_love.mp3 |
@@ -91,3 +91,6 @@ Each of the nineteen songs now has its own provisional cue chart in scripts/song
 
 ## Five additional permission-confirmed songs
 The user's title War is provisionally interpreted as Edwin Starr's recording. Confirm the recording before timing the final chart. All five use separate fixed-speed routes, modifiers, neon motifs and provisional arrangement charts. War uses cue-dependent call-and-response gate patterns and contrasting geometry, not an abrupt forward-speed change. The warning scenery is abstract. Exact chart times and preview lengths are not verified recording durations. No audio is included.
+
+## First four supplied recording analysis
+All four uploaded MP3s decoded without reported errors. Stereo, 44.1 kHz; no artist/title metadata. Decoded durations (excluding MP3 padding) and approximate onset-autocorrelation tempi: Starman 254.282 s (~101 BPM), She's a Lady 174.150 s (~120 BPM), Magic Party 244.367 s (~126 BPM), More Spell on You 310.683 s (~133 BPM). These are estimated tempi, not verified beat grids. The charts now use seconds derived from detected changes in band-energy features, not placeholder fractions. The labels describe intended game choreography, not verified musical section names. More Spell on You expands to 31 sections to preserve density. Retain the existing -5 dB music gain: decoded stereo sample peaks in three recordings slightly exceed nominal full scale; this is not evidence of pre-existing clipping. Audio assets are not committed. Place the authorized local MP3 files under the existing canonical stems. Runtime and listening-based cue refinement are outstanding.
