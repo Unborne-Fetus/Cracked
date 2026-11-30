@@ -9,7 +9,7 @@ const STEER_RESPONSE := 300.0
 const PROFILES := {
 	6: {"name":"LOW GRAVITY", "hint":"Gentle lunar hops over crests; reduced traction.", "steering":"lunar"},
 	7: {"name":"DANCE FLOOR", "hint":"A gentle rhythmic side-to-side pull.", "steering":"sway"},
-	8: {"name":"BLACKOUT", "hint":"A moving stage spotlight reveals the dark road ahead. Read its sweep to navigate."},
+	8: {"name":"RISING LIGHT", "hint":"Start on a dim but readable stage. The entire road brightens as the song progresses."},
 	9: {"name":"MAGIC TRICK", "hint":"Gate openings follow a center-left-right pattern.", "steering":"magic"},
 	10: {"name":"ENCHANTMENT", "hint":"Purple warning: steering reverses briefly.", "steering":"mirror"},
 	11: {"name":"HOT FOOT", "hint":"Avoid glowing heated patches.", "hazard":"heat"},
