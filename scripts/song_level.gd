@@ -24,6 +24,11 @@ const CUE_NAMES := ["INTRO", "BUILD", "CHORUS", "GROOVE", "CHORUS II", "FINALE",
 var player: AudioStreamPlayer
 var duration := 250.0
 var elapsed := 0.0
+var pre_roll := 0.0
+var pre_elapsed := 0.0
+var intro_seconds := 0.0
+var intro_title := ""
+var audio_started := false
 var preview := true
 var complete := false
 var running := false
@@ -73,12 +78,17 @@ func prepare(index: int) -> void:
 	if duration <= 0.0:
 		preview = true
 		duration = fallback
+	pre_roll = maxf(0.0, float(metadata.get("pre_roll", 0.0)))
+	intro_seconds = clampf(float(metadata.get("song_intro", 0.0)), 0.0, maxf(0.0, duration - 10.0))
+	intro_title = str(metadata.get("intro_title", ""))
 
 func start(index: int, music_enabled: bool) -> void:
 	stop()
 	if level_index != index:
 		prepare(index)
 	elapsed = 0.0
+	pre_elapsed = 0.0
+	audio_started = false
 	complete = false
 	slide_practiced = false
 	steer_practiced = false
@@ -94,11 +104,40 @@ func start(index: int, music_enabled: bool) -> void:
 		player.stream = clip
 		player.volume_db = -5.0 if music_enabled else -80.0
 		player.stream_paused = false
+	if pre_roll <= 0.0:
+		_begin_audio()
+
+func _begin_audio() -> void:
+	if audio_started:
+		return
+	audio_started = true
+	if not preview:
 		player.play(0.0)
+
+func in_pre_roll() -> bool:
+	return not audio_started and pre_elapsed < pre_roll
+
+func in_song_intro() -> bool:
+	return audio_started and elapsed < intro_seconds
+
+func timeline_elapsed() -> float:
+	return pre_elapsed + elapsed
+
+func timeline_duration() -> float:
+	return pre_roll + duration
 
 func tick(delta: float, music_enabled: bool) -> void:
 	if not running or complete:
 		return
+	if not audio_started:
+		var remaining := maxf(0.0, pre_roll - pre_elapsed)
+		var consumed := minf(delta, remaining)
+		pre_elapsed = minf(pre_roll, pre_elapsed + consumed)
+		if pre_elapsed < pre_roll:
+			return
+		_begin_audio()
+		# Preview can consume fractional remainder; real playback has just started.
+		delta = maxf(0.0, delta - consumed) if preview else 0.0
 	if preview:
 		elapsed = minf(duration, elapsed + delta)
 		complete = elapsed >= duration
@@ -113,12 +152,12 @@ func tick(delta: float, music_enabled: bool) -> void:
 			complete = elapsed >= duration
 
 func _on_finished() -> void:
-	if running and not preview:
+	if running and not preview and audio_started:
 		elapsed = duration
 		complete = true
 
 func set_paused(value: bool) -> void:
-	if running and not preview:
+	if running and not preview and audio_started:
 		player.stream_paused = value
 
 func stop() -> void:
