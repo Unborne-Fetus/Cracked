@@ -1422,6 +1422,13 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 				_fail("Musical cue lost its exact terrain seam: %d at %.3f" % [id,cue_time])
 				return false
 		if AudioProfile.DATA.has(id):
+			var prior_cycle := AudioProfile.beat_cycles(id,0.0,1.0,1.0)
+			for step in range(1,ceili(duration*4.0)):
+				var cycle := AudioProfile.beat_cycles(id,float(step)*0.25,1.0,1.0)
+				if cycle <= prior_cycle:
+					_fail("Recording beat clock must remain monotonic: %d" % id)
+					return false
+				prior_cycle = cycle
 			for target: float in [4.0,15.98,16.02,31.98,32.02,48.0]:
 				var beat := AudioProfile.beat_in_window(id,target,target-0.65,target+0.65)
 				var cycle := AudioProfile.beat_cycles(id,beat,1.0,1.0)

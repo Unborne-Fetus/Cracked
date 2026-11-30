@@ -133,3 +133,7 @@ All 13 supplied masters were decoded again. Four-second relative intensity value
 
 ## Current checkpoint policy (supersedes earlier chorus checkpoint notes)
 All campaign levels have exactly three save points at 25%, 50%, and 75% of the actual recording duration, excluding silent pre-roll. Musical hook flags in cue charts still control choreography, but never determine retry locations. Retry Checkpoint seeks to the last reached quarter. Shift+R or selecting the level again starts at zero. Endless remains one-life.
+
+### Recording-specific phase calibration
+
+A continuous beat-clock fit used alternating detected audio transients for training and held-out beats for validation. Sixteen of eighteen available recordings met the minimum 5% held-out transient-score improvement and exceeded the half-beat control. The accepted residual offsets are interpolated independently of the original unwrapped beat phase. The original profiles for It's Raining Men and War are retained; their improvements were below the acceptance threshold. These are audio-onset metrics, not verified chorus labels or subjective gameplay scores.
