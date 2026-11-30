@@ -25,7 +25,8 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 				if not nearest:
 					times.append(at)
 		var ordered: Array[float] = []
-		ordered.assign(times)
+		for value: float in times:
+			ordered.append(value)
 		ordered.sort()
 		times = PackedFloat64Array(ordered)
 	var pattern: Array[float] = [0.86,1.14,0.92,1.23,0.88,1.15,1.04,0.78]
