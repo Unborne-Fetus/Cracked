@@ -26,3 +26,6 @@ Music is non-looping and controls the level clock. Pause freezes playback, retry
 - Song durations scale the authored course length. Alternating navigation gates award clean passes; collisions count against a clean run without rewinding. Tutorial gates are wider, with a clear introduction. Both levels can be finished with mistakes.
 - Mountains are hidden; original procedural neon stars/planets or vintage dancer/disco-ball signs stream with the track. Replay uses the archived mode for scenery.
 - Speeds and gate widths are initial tuning decisions. Actual beat timestamps, visual inspection, collision playability, audio and replay testing are outstanding.
+
+## Later-level preview: Fame — Irene Cara
+Reserved for later in the campaign; exact ordinal not decided. Selectable as a development preview, not the immediate successor to Level 02. Initial 80 m/s fixed pace, 36 authored sections, 23 m navigation openings, theatrical microphone/star/spotlight neon outlines. No storm or mountains. Use `audio/levels/fame.mp3` (or supported equivalent) when an authorized recording is supplied. The 315-second silent preview is provisional, not a measured track duration. The final map and timing must be tuned against the chosen recording.
