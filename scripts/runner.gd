@@ -21,6 +21,8 @@ const JUMP_IMPULSE := 12.5
 const JUMP_SPEED_GAIN := 1.55
 const MAX_JUMP_IMPULSE := 45.0
 const GRAVITY := 24.0
+const LUNAR_GRAVITY := 5.5
+const LUNAR_GUIDANCE := 9.0
 const CONTACT_PROBE := 3.0
 const CURVATURE_GAIN := 1.05
 const TAKEOFF_THRESHOLD := 1.5
@@ -90,6 +92,7 @@ var rider_trick_mix := 0.0
 var rider_trick_clock := 0.0
 var air_velocity := Vector3.ZERO
 var air_basis := Basis.IDENTITY
+var lunar_flight := false
 var recover_air_roll := false
 var air_time := 0.0
 var touch_axis := 0.0
@@ -277,6 +280,7 @@ func reset_run(course: Node3D, start_distance: float = 8.0) -> void:
 	fallen = false
 	air_velocity = Vector3.ZERO
 	air_basis = Basis.IDENTITY
+	lunar_flight = false
 	recover_air_roll = false
 	air_time = 0.0
 	touch_axis = 0.0
@@ -1250,19 +1254,74 @@ func _resolve_loop_flight(course: Node3D, previous: Vector3, next: Vector3, old_
 	speed=maxf(0.0,speed-AIR_DRAG*delta)
 	_check_fall(course,next,Vector3(distance,lane,height),delta)
 
-# Song levels use an audio-clock distance instead of the endless momentum model.
-# Steering is independent of forward progress; a collision costs score, never time.
+# Lunar flight is world-space. The song still controls progress along the
+# route, but altitude, angular attitude and horizontal inertia are independent
+# of the surface underneath the bike.
+static func lunar_launch_speed(v: float, approach_grade: float, curvature: float) -> float:
+	return clampf(5.5+maxf(0.0,v)*0.025+maxf(0.0,approach_grade)*18.0+maxf(0.0,curvature)*26.0,6.0,19.0)
+
+func _begin_lunar_flight(frame: Transform3D, route_velocity: Vector3, impulse: float) -> void:
+	lunar_flight = true
+	grounded = false
+	air_time = 0.0
+	landing_blend = 0.0
+	height = 0.0
+	vertical_speed = impulse
+	air_basis = transform.basis.orthonormalized()
+	air_velocity = Vector3(route_velocity.x,impulse,route_velocity.z)
+	position = frame.origin+Vector3.UP*0.045
+	avatar.position = Vector3.ZERO
+	is_sliding = false
+
+# Integrate genuine ballistic altitude. Horizontal guidance preserves the
+# audio-clock route, while retaining velocity through bends and lane changes.
+# Never rotate the airborne rider with the road normal or add ground altitude
+# to the trajectory; the road only affects guidance and landing contact.
+func _step_lunar_flight(delta: float, old_frame: Transform3D, next_frame: Transform3D) -> bool:
+	if delta<=0.0:
+		return false
+	air_time += delta
+	var route_velocity := (next_frame.origin-old_frame.origin)/delta
+	route_velocity.y = 0.0
+	var correction := next_frame.origin-position
+	correction.y = 0.0
+	correction = correction.limit_length(18.0)
+	var desired := route_velocity+correction*LUNAR_GUIDANCE
+	var horizontal := Vector3(air_velocity.x,0.0,air_velocity.z)
+	horizontal = horizontal.lerp(desired,1.0-exp(-delta*LUNAR_GUIDANCE))
+	var previous_y := air_velocity.y
+	air_velocity = Vector3(horizontal.x,previous_y-LUNAR_GRAVITY*delta,horizontal.z)
+	var next_position := position+Vector3(horizontal.x*delta,(previous_y+air_velocity.y)*0.5*delta,horizontal.z*delta)
+	var forward := Vector3(horizontal.x,0.0,horizontal.z)
+	if forward.length_squared()>0.01:
+		# Upright in world space, with a gentle pitch from the actual trajectory.
+		var pitch := clampf(air_velocity.y/maxf(40.0,horizontal.length()),-0.22,0.22)
+		forward = (forward.normalized()+Vector3.UP*pitch).normalized()
+		var goal := Basis.looking_at(forward,Vector3.UP)
+		air_basis = air_basis.slerp(goal,1.0-exp(-delta*3.8)).orthonormalized()
+	transform = Transform3D(air_basis,next_position)
+	vertical_speed = air_velocity.y
+	var clearance := (next_position-next_frame.origin).dot(next_frame.basis.y)
+	height = maxf(0.0,clearance)
+	# A rising or banked road may meet the rider before the flat-ground
+	# ballistic apex/landing time; touchdown uses the actual riding face.
+	return clearance<=0.0 and air_time>0.035
+
 func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float, modifier: Dictionary = {}, song_time: float = 0.0) -> void:
 	speed = fixed_speed
-	grounded = true
 	var lunar := str(modifier.get("steering","")) == "lunar"
 	if not lunar:
+		grounded = true
+		lunar_flight = false
 		height = 0.0
 		vertical_speed = 0.0
-	air_velocity = Vector3.ZERO
+		air_velocity = Vector3.ZERO
+		air_time = 0.0
 	surface_side = 1
 	diving = false
-	is_sliding = _slide_input()
+	landing_timer = maxf(0.0,landing_timer-delta)
+	landing_blend = maxf(0.0,landing_blend-delta)
+	is_sliding = _slide_input() and grounded
 	var steer := touch_axis
 	if key_down("left", [KEY_A, KEY_LEFT]):
 		steer -= 1.0
@@ -1275,43 +1334,59 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	var alignment := frame.basis.x.dot(screen_right)
 	if absf(alignment) > 0.18:
 		screen_steer_sign = signf(alignment)
-	var control: Vector2 = SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y)
-	# Integrate lateral acceleration rather than snapping or overshooting.
+	# Airborne steering does not inherit the bank's lateral pull.
+	var control: Vector2 = SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y if grounded else 0.0)
 	lateral_speed = move_toward(lateral_speed, control.x, delta * control.y)
-	steering_heading = atan2(lateral_speed, fixed_speed)
+	steering_heading = atan2(lateral_speed,maxf(fixed_speed,1.0))
 	var next_s := maxf(distance, target_s)
+	var old_shift: Vector3 = course.get("origin_shift")
 	course.call("stream", next_s, fixed_speed)
+	var shift_delta: Vector3 = Vector3(course.get("origin_shift"))-old_shift
+	# Stream can rebase the entire road; move the free body by the same amount.
+	frame.origin -= shift_delta
+	position -= shift_delta
 	var edge: float = course.call("half_width_at", next_s)
 	var next_lane := clampf(lane + lateral_speed * delta, -edge + 1.0, edge - 1.0)
 	if next_lane <= -edge+1.01 or next_lane >= edge-1.01:
 		lateral_speed = 0.0
 	var old_height := height
-	if lunar:
-		# Higher automatic low-gravity jumps over crests; the rider remains
-		# on the course coordinate and forward speed never changes.
+	var old_collision_lane := lane
+	var collision_lane := next_lane
+	var touchdown := false
+	if lunar and delta>0.0:
 		var next_frame: Transform3D = course.call("surface_frame",next_s,next_lane,1)
+		if lunar_flight:
+			old_collision_lane = clampf(lane+(position-frame.origin).dot(frame.basis.x),-edge,edge)
 		var crest := -frame.basis.z.y > 0.02 and -next_frame.basis.z.y <= 0.02
-		if crest and height <= 0.01 and vertical_speed <= 0.0:
-			vertical_speed = 8.5
-		if height > 0.0 or vertical_speed > 0.0:
-			vertical_speed -= 5.5*delta
-			height = maxf(0.0,height+vertical_speed*delta)
-			if height <= 0.0:
-				vertical_speed = 0.0
+		if grounded and landing_timer<=0.0 and crest and next_s>distance:
+			var approach: Transform3D = course.call("surface_frame",maxf(0.0,distance-maxf(8.0,fixed_speed*0.20)),lane,1)
+			var grade := maxf(0.0,-approach.basis.z.y)
+			var curvature := maxf(0.0,-frame.basis.z.y+next_frame.basis.z.y)*60.0/maxf(1.0,next_s-distance)
+			var impulse := lunar_launch_speed(fixed_speed,grade,curvature)
+			_begin_lunar_flight(frame,(next_frame.origin-frame.origin)/delta,impulse)
+		if lunar_flight:
+			touchdown = _step_lunar_flight(delta,frame,next_frame)
+			collision_lane = clampf(next_lane+(position-next_frame.origin).dot(next_frame.basis.x),-edge,edge)
+			if touchdown:
+				height = 0.0
+				next_lane = clampf(collision_lane,-edge+1.0,edge-1.0)
 	hit_timer = maxf(0.0, hit_timer - delta)
 	gate_timer = maxf(0.0, gate_timer - delta)
-	var collisions: int = course.call("swept_obstacles", distance, next_s, lane, next_lane, old_height, height, 0.95 if is_sliding else 1.7)
+	var collisions: int = course.call("swept_obstacles", distance, next_s, old_collision_lane, collision_lane, old_height, height, 0.95 if is_sliding else 1.7)
 	if collisions > 0:
 		hits += collisions
 		hit_timer = 0.35
-	var passed: int = course.call("collect_clean_gates", distance, next_s, lane, next_lane, old_height, height)
+	var passed: int = course.call("collect_clean_gates", distance, next_s, old_collision_lane, collision_lane, old_height, height)
 	if passed > 0:
 		clean_gates += passed
 		gate_timer = 0.8
 	distance = next_s
 	lane = next_lane
-	sync_pose(course)
-	if lunar:
-		avatar.position.y = height
+	if touchdown:
+		lunar_flight = false
+		_finish_landing(course)
+	elif grounded:
+		sync_pose(course)
+	avatar.position = Vector3.ZERO
 	avatar.scale.y = lerpf(avatar.scale.y, 0.55 if is_sliding else 1.0, minf(delta * 12.0, 1.0))
 	_update_rider_animation(delta)
