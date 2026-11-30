@@ -1371,6 +1371,9 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		var pre_roll := float(entry.get("pre_roll",0.0))
 		var timeline := duration+pre_roll
 		var intro := pre_roll+float(entry.get("song_intro",0.0))
+		if id in [12,17] and (pre_roll != 0.0 or intro != 0.0):
+			_fail("Removed song intro or pre-roll returned.")
+			return false
 		var cues: Array = Chart.resolve(id,str(entry["file"]),duration,pre_roll)
 		# Alternate edits retain all cue positions without piling up at the end.
 		var shortened := duration*0.60
