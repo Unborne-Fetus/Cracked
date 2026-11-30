@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Keep Yourself Alive: Lifeline Slalom
+- Replace sparse, sometimes centered safe zones with frequent mandatory left/right crossings. Every safe zone rejects riding in the middle; widths vary with musical energy.
+- Reserve at least 2.10 seconds between alternating targets, remove competing obstacle rows, and mark the unsafe side of each crossing in red. Direction and countdown appear in the HUD. Quarter-checkpoint recovery remains clear.
+
 ## 2026-11-30 — Independent lunar flight
 - Replace Starman's road-relative avatar hop with a world-space ballistic rider trajectory, independent airborne attitude and variable launch strength based on speed and crest geometry.
 - Preserve musical progress with horizontal flight guidance and land on road contact. Camera, replay pose and speed trail follow the actual airborne rider rather than the road.
