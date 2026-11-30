@@ -130,3 +130,6 @@ The nine supplied MP3s decode successfully. Measured durations replace preview a
 
 ## Recording-driven route pass
 All 13 supplied masters were decoded again. Four-second relative intensity values combine spectral energy and onset density; local 16-second beat phase and tempo estimates guide obstacle rows. Speed curves use that measured intensity, normalized to the same mean speed and duration. All 19 levels have distinct recurring hook geometry, lane and obstacle motifs; the six unavailable recordings retain provisional choreography. The cue charts remain approximate, not a manually verified chorus transcription. No audio files are copied or modified in this pass.
+
+## Current checkpoint policy (supersedes earlier chorus checkpoint notes)
+All campaign levels have exactly three save points at 25%, 50%, and 75% of the actual recording duration, excluding silent pre-roll. Musical hook flags in cue charts still control choreography, but never determine retry locations. Retry Checkpoint seeks to the last reached quarter. Shift+R or selecting the level again starts at zero. Endless remains one-life.
