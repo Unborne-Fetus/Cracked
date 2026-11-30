@@ -6,6 +6,10 @@ An endless 3D neon momentum runner built with Godot 4.7.2 for WebGL 2.
 
 **Play:** https://unborne-fetus.github.io/Cracked/
 
+## Song campaign
+
+Pause → Modes / Levels, select a song, then **LOAD SONG MP3 (LOCAL)** to choose your authorized recording. Start Selected Run to play. Files are stored only in local game data; no recording is uploaded or bundled. The first four charts have measured duration and transition candidates; the rest are silent previews until supplied. See [SONG_LEVELS.md](SONG_LEVELS.md).
+
 ## Controls
 
 | Input | Action |
