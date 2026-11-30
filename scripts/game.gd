@@ -17,6 +17,7 @@ const LAST_SONG_MODE := 24
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const SongPace = preload("res://scripts/song_pace.gd")
+const SongChoreography = preload("res://scripts/song_choreography.gd")
 var choosing_initial_level := false
 var modifiers: SongModifiers
 const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 20, 21, 11, 12, 13, 8, 19, 22, 14, 23, 15, 16, 18, 24, 17]
@@ -684,11 +685,11 @@ func _update_hud() -> void:
 			tutorial_label.text = "%s • MUSIC STARTS IN %d" % [song_level.intro_title, ceili(song_level.pre_roll - song_level.pre_elapsed)] if song_level.in_pre_roll() else "%s • OPENING ROUTE" % song_level.intro_title
 		clock_label.text = "SONG  %02d:%05.2f / %02d:%02d" % [int(song_level.elapsed / 60.0), fmod(song_level.elapsed, 60.0), int(song_level.duration / 60.0), int(fmod(song_level.duration, 60.0))]
 		distance_label.text = "SPEED  %d %s" % [_speed_display(runner.speed), _speed_units()]
-		record_label.text = "GATES %d  |  HITS %d  |  %d%%" % [runner.clean_gates, runner.hits, int(song_level.progress() * 100.0)]
+		record_label.text = "GATES %d  |  HITS %d  |  %d%%" % [runner.clean_gates, runner.hits, mini(100,floori(song_level.progress()*100.0+0.00001))]
 		if song_level.in_pre_roll() and active:
 			clock_label.text = "GET READY  %d" % ceili(song_level.pre_roll - song_level.pre_elapsed)
 		elif song_level.in_song_intro() and active:
-			record_label.text = "INTRO  •  OPEN COURSE  |  %d%%" % int(song_level.progress() * 100.0)
+			record_label.text = "INTRO  •  OPEN COURSE  |  %d%%" % mini(100,floori(song_level.progress()*100.0+0.00001))
 		if active and not song_level.in_pre_roll() and not song_level.in_song_intro():
 			var phase: Dictionary = SongChart.phase_at(course.song_cues,run_time)
 			if not phase.is_empty():
@@ -698,10 +699,10 @@ func _update_hud() -> void:
 				tutorial_label.show()
 				tutorial_label.text = str(course.song_modifier.get("name","")) + " • " + str(course.song_modifier.get("hint",""))
 		if chorus_checkpoint > 0.0:
-			record_label.text += "  •  CHECKPOINT %02d:%02d" % [int(chorus_checkpoint/60.0),int(fmod(chorus_checkpoint,60.0))]
+			record_label.text += "  •  CHECKPOINT %d%%" % roundi(100.0*(chorus_checkpoint-float(song_level.pre_roll))/maxf(0.01,float(song_level.duration)))
 		if active and run_time < checkpoint_notice_until:
 			tutorial_label.show()
-			tutorial_label.text = "CHORUS CHECKPOINT SAVED" if checkpoint_attempts == 0 else "CHORUS CHECKPOINT • RETRY %d" % checkpoint_attempts
+			tutorial_label.text = "CHECKPOINT SAVED" if checkpoint_attempts == 0 else "CHECKPOINT • RETRY %d" % checkpoint_attempts
 		if song_level.preview:
 			record_label.text += "  •  SILENT PREVIEW"
 	if replay_active or not run_finished:
@@ -731,7 +732,7 @@ func _lose(reason: String) -> void:
 		record.save("user://endless_records.cfg")
 	message_label.text = reason + "  //  " + _distance_display(meters)
 	message_label.visible = true
-	restart_button.text = "RETRY CHORUS" if _is_song_mode() and chorus_checkpoint > 0.0 and not reason in ["LEVEL COMPLETE","PREVIEW COMPLETE"] else "RUN AGAIN"
+	restart_button.text = "RETRY CHECKPOINT" if _is_song_mode() and chorus_checkpoint > 0.0 and not reason in ["LEVEL COMPLETE","PREVIEW COMPLETE"] else "RUN AGAIN"
 	restart_button.visible = true
 	next_level_button.visible = _is_song_mode() and mode in CAMPAIGN_MODES and mode != FINAL_MODE and reason in ["LEVEL COMPLETE","PREVIEW COMPLETE"]
 
@@ -2025,11 +2026,10 @@ func _next_endless_song() -> void:
 	effects.activate_audio()
 
 func _update_chorus_checkpoint() -> void:
-	for cue: Dictionary in course.song_cues:
-		var at := float(cue["time"])
+	for at: float in SongChoreography.checkpoint_times(course.song_duration,song_level.pre_roll):
 		if at > run_time:
 			break
-		if not bool(cue.get("checkpoint",false)) or at <= chorus_checkpoint+0.01:
+		if at <= chorus_checkpoint+0.0001:
 			continue
 		chorus_checkpoint = at
 		checkpoint_gates = runner.clean_gates
@@ -2089,7 +2089,7 @@ func _show_changelog() -> void:
 
 • Faster, more responsive steering and smaller controller deadzone.
 • Campaign travel speed follows musical intensity.
-• Individual song routes, rhythmic hazards and chorus checkpoints.
+• Individual song routes, rhythmic hazards and 25% / 50% / 75% checkpoints.
 • Higher lunar jumps in Starman.
 • Improved comet, lightning and meteor visuals.
 • Swept impact zones, immediate crashes and neon shatter effects.
