@@ -1546,6 +1546,10 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 	var points: Array[Transform3D] = []
 	var rows := 0
 	var events := 0
+	var center_hits := 0
+	var previous_lifeline := -1.0
+	var previous_lane := 0.0
+	var max_lifeline_gap := 0.0
 	var problem := ""
 	for index in range(sections.size()):
 		var section: Dictionary = sections[index]
@@ -1558,6 +1562,22 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 			events += 1
 			var event_time: float = planner.call("song_time_at",float(event["cue_s"]))
 			var event_center := float(event["s"])
+			if id==22:
+				var target_lane := float(event["lane"])
+				if not bool(event.get("lifeline",false)) or str(event["kind"])!="spotlight" or not Bounds.swept_hit(event,event_center-1.0,event_center+1.0,0.0,0.0) or Bounds.swept_hit(event,event_center-1.0,event_center+1.0,target_lane,target_lane):
+					problem = "lifeline must reject center riding and accept the marked safe lane"
+					break
+				center_hits += 1
+				if previous_lifeline>=0.0:
+					var interval := event_time-previous_lifeline
+					max_lifeline_gap=maxf(max_lifeline_gap,interval)
+					if interval<2.099 or target_lane*previous_lane>=0.0 or absf(target_lane-previous_lane)>54.0*(interval-0.36):
+						problem = "lifeline lane changes are not alternating or reachable"
+						break
+				else:
+					max_lifeline_gap=event_time
+				previous_lifeline=event_time
+				previous_lane=target_lane
 			var extent := Bounds.half_length(str(event["kind"]))+Bounds.RIDER_RADIUS
 			var collision_entry := event_center if str(event["kind"])=="spotlight" else event_center-extent
 			if absf(collision_entry-float(event["cue_s"]))>0.001 or event_center-extent<starts[index]-0.001 or event_center+extent>starts[index+1]+0.001:
@@ -1582,8 +1602,13 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 				break
 		if not problem.is_empty():
 			break
+	if id==22 and problem.is_empty():
+		max_lifeline_gap=maxf(max_lifeline_gap,timeline-previous_lifeline)
+		if events<ceili(timeline/6.0) or center_hits!=events or max_lifeline_gap>13.0:
+			problem = "lifeline slalom has too few mandatory crossings or excessive recovery gaps"
+		print("LIFELINE AUDIT: %d mandatory off-center crossings, maximum interval %.2f seconds" % [events,max_lifeline_gap])
 	planner.free()
-	if not problem.is_empty() or rows<1:
+	if not problem.is_empty() or (rows<1 and id!=22):
 		_fail("Song %d actual layout: %s" % [id,problem if not problem.is_empty() else "no obstacles"])
 		return false
 	print("PASS: mode %d actual planner: %d obstacle pieces, %d hazards" % [id,rows,events])
