@@ -56,3 +56,21 @@ static func beat_in_window(mode: int, target: float, low: float, high: float) ->
 	if first > last:
 		return clampf(target,low,high)
 	return phase+float(clampi(roundi((target-phase)/period),first,last))*period
+
+# Smoothly follow local beat phase estimates for continuous gameplay motion.
+# Unwrap adjacent phases around one beat, so a phase near zero can blend with
+# one near the end of the period without a visible or controllable jump.
+static func beat_cycles(mode: int, audio_time: float, beats_per_cycle: float, fallback_seconds: float) -> float:
+	if not DATA.has(mode):
+		return audio_time/maxf(0.01,fallback_seconds)
+	var data: Array = DATA[mode]
+	var phases: Array = data[2]
+	var period := 60.0/float(data[0])
+	var block := clampi(int(maxf(0.0,audio_time)/16.0),0,phases.size()-1)
+	var phase := float(phases[0])
+	for i in range(1,block+1):
+		phase += wrapf(float(phases[i])-phase,-period*0.5,period*0.5)
+	if block+1 < phases.size():
+		var next_phase := phase+wrapf(float(phases[block+1])-phase,-period*0.5,period*0.5)
+		phase = lerpf(phase,next_phase,smoothstep(0.0,16.0,maxf(0.0,audio_time)-float(block)*16.0))
+	return (audio_time-phase)/(period*maxf(1.0,beats_per_cycle))

@@ -1,6 +1,7 @@
 extends Node3D
 ## Deterministic song-only gameplay modifiers; physics progression stays on the audio clock.
 const SongChart = preload("res://scripts/song_cue_chart.gd")
+const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 const PROFILES := {
 	6: {"name":"LOW GRAVITY", "hint":"Gentle lunar hops over crests; reduced traction.", "steering":"lunar"},
 	7: {"name":"DANCE FLOOR", "hint":"A gentle rhythmic side-to-side pull.", "steering":"sway"},
@@ -33,7 +34,14 @@ var cue_bolt: MeshInstance3D
 var cue_bolt_mat: StandardMaterial3D
 
 static func for_mode(mode: int) -> Dictionary:
-	return PROFILES.get(mode, {})
+	var result: Dictionary = PROFILES.get(mode, {}).duplicate()
+	if not result.is_empty():
+		result["mode"] = mode
+	return result
+
+static func musical_pulse(p: Dictionary, time: float, beats: float, fallback_seconds: float) -> float:
+	var audio_time := maxf(0.0,time-float(p.get("pre_roll",0.0)))
+	return sin(TAU*AudioProfile.beat_cycles(int(p.get("mode",-1)),audio_time,beats,fallback_seconds))
 
 static func steering_kind(p: Dictionary, time: float) -> String:
 	var kind := str(p.get("steering", ""))
@@ -50,7 +58,7 @@ static func steering(p: Dictionary, time: float, input: float, bank: float) -> V
 			response = 100.0
 			target -= bank * 2.0
 		"sway":
-			target += sin(time * TAU / 3.6) * 5.5
+			target += musical_pulse(p,time,8.0,3.6) * 5.5
 		"mirror":
 			if fposmod(time, 18.0) >= 14.0:
 				target = -target
@@ -59,9 +67,9 @@ static func steering(p: Dictionary, time: float, input: float, bank: float) -> V
 		"slope":
 			target -= bank * 15.0
 		"pulse":
-			response = 105.0 + 80.0 * (0.5 + 0.5*sin(time*TAU/1.7))
+			response = 105.0 + 80.0 * (0.5 + 0.5*musical_pulse(p,time,5.0,1.7))
 		"bass":
-			target += sin(time*TAU/2.8)*9.0
+			target += musical_pulse(p,time,8.0,2.8)*9.0
 	return Vector2(clampf(target,-39.0,39.0), response)
 
 static func status(p: Dictionary, time: float) -> String:

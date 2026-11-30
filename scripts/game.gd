@@ -269,6 +269,8 @@ func _restart() -> void:
 	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll) if _is_song_mode() else {}
 	course.configure_song_sections(mode,song_level.pre_roll)
 	course.song_modifier = SongModifiers.for_mode(mode)
+	if _is_song_mode():
+		course.song_modifier["pre_roll"] = song_level.pre_roll
 	modifiers.reset(course.song_modifier)
 	if mode == 0 and DisplayServer.get_name() != "headless":
 		endless_song_rng.seed = run_seed

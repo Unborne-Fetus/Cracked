@@ -1,5 +1,11 @@
 # Song levels
 
+## Current soundtrack status
+
+The campaign contains 19 distinct authored routes. Eighteen supplied masters are present and have recording-derived intensity envelopes, estimated tempo and phase data, and transition candidates. The remaining track is Can't Stop the Music (canonical local filename: `cant_stop_the_music.mp3`). It has a provisional disco route and can use a locally supplied recording. Current campaign average speeds are 4× the original values; playback speed is unchanged. The chronological notes below describe earlier development stages, not the current asset inventory.
+
+New measured durations: Don't Stop Me Now 217.873 s, Thunderstruck 293.036 s, King of Rock and Roll 194.444 s, Kickstart My Heart 282.657 s, and War 201.038 s. Their transition timestamps are energy-based candidates, not certified musical downbeats or chorus starts. Dance sway, heartbeat response and bass push use estimated musical beat cycles with smooth phase changes; cinematic pre-roll is excluded. Listening-based timing and interactive playthroughs remain required for final acceptance.
+
 Open Escape → Modes / Levels → Start Selected Run. Endless and the other existing modes are unchanged.
 
 1. **Starman — David Bowie:** guided tutorial. Wide terrain, gentle bends, no storm, initial obstacle-free runway, later sparse obstacles and slipstreams. Time-based HUD prompts cover automatic forward movement, steering, navigation gates, fixed speed, and the difference between song mode and Endless. Slide and steer practice receive feedback. Completion offers Next Level.

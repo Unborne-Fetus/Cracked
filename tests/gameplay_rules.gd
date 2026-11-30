@@ -1313,10 +1313,29 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	const Pace = preload("res://scripts/song_pace.gd")
 	const Choreography = preload("res://scripts/song_choreography.gd")
 	const AudioProfile = preload("res://scripts/song_audio_profile.gd")
+	const Modifiers = preload("res://scripts/song_modifiers.gd")
 	var soundtrack: Node = game.get("song_level")
-	if AudioProfile.DATA.size() != 18 or AudioProfile.DATA.has(20):
-		_fail("Measured soundtrack coverage changed unexpectedly.")
-		return false
+	for measured_id in [6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24]:
+		if not AudioProfile.DATA.has(measured_id):
+			_fail("Previously measured soundtrack profile missing: %d" % measured_id)
+			return false
+	for rhythm_id in [7,17,18,23]:
+		var profile: Dictionary = Modifiers.for_mode(rhythm_id)
+		profile["pre_roll"] = 5.0
+		var direct: Dictionary = Modifiers.for_mode(rhythm_id)
+		for at: float in [1.0,15.999,16.0,31.999,32.0]:
+			if absf(Modifiers.musical_pulse(profile,at+5.0,8.0,3.6)-Modifiers.musical_pulse(direct,at,8.0,3.6))>0.00001:
+				_fail("Musical steering ignored the pre-roll.")
+				return false
+		for boundary: float in [16.0,32.0,48.0]:
+			var before := Modifiers.musical_pulse(direct,boundary-0.001,8.0,3.6)
+			var after := Modifiers.musical_pulse(direct,boundary+0.001,8.0,3.6)
+			if absf(before-after)>0.02:
+				_fail("Musical steering jumps at a beat phase block.")
+				return false
+		if direct.has("pre_roll"):
+			_fail("Song modifier instances share mutable pre-roll state.")
+			return false
 	for id in range(6,25):
 		var entry: Dictionary = SongLevel.metadata_for(id-6)
 		var duration := float(entry["preview_seconds"])
