@@ -38,6 +38,9 @@ var demanding_sections := 0
 var recovery_sections := 0
 var rejected_layouts := 0
 var fixed_daily_layout := false
+var song_layout := false
+# Authored sequence; deterministic regardless of the rider’s speed or lane.
+const SONG_COURSE: Array[String] = ["LONG DESCENT", "BANKED TURN", "WIDE SLALOM", "SLIPSTREAM", "DOUBLE BEND", "BANKED DESCENT", "GRAND TURN", "WAVE RUN", "RECOVERY RUN", "S CURVE", "DESCENDING SWEEP", "SLIPSTREAM", "BANKED BOWL", "CHICANE", "LONG DESCENT", "WIDE SLALOM", "DOUBLE BEND", "GRAND TURN", "SLIPSTREAM", "BANKED DESCENT", "WAVE RUN", "CREST RUN", "DESCENDING SWEEP", "WIDE BASIN", "LONG DESCENT"]
 # Fixed sequence is a test fixture only, never the default live course.
 var showcase_layout := false
 var recent_kinds: Array[String] = []
@@ -152,6 +155,9 @@ func _showcase_kind(index: int) -> String:
 	return ""
 
 func _kind(index: int) -> String:
+	if song_layout:
+		# Safe runout after the authored sequence for very fast players.
+		return SONG_COURSE[index] if index < SONG_COURSE.size() else "RECOVERY RUN"
 	if not sustained_roll_queue.is_empty():
 		return sustained_roll_queue.pop_front()
 	if showcase_layout:
@@ -354,7 +360,9 @@ func _orientation(kind: String, u: float, start_yaw: float, target_yaw: float, b
 	return Basis(right, up, -forward).orthonormalized()
 
 func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
-	if fixed_daily_layout:
+	if song_layout:
+		planned_speed = 100.0 + minf(float(index) * 5.0, 100.0)
+	elif fixed_daily_layout:
 		planned_speed = 65.0 + minf(float(index) * 2.0, 130.0)
 	var kind := _kind(index)
 	var start_s := chunk_starts[index]
@@ -391,7 +399,7 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 	var points := _make_points(kind, start_yaw, target_yaw, bank_sign, strength, step_length)
 	var layout := _plan_obstacles(index, kind, points, step_length, planned_speed)
 	var forecast := _validate_routes(index, kind, points, step_length, layout, route_forecast)
-	if (not showcase_layout or index >= 29) and not is_extreme_bank(kind) and kind != "RECOVERY RUN" and (not bool(forecast["valid"]) or float(forecast["min_gap"]) < 14.0):
+	if not song_layout and (not showcase_layout or index >= 29) and not is_extreme_bank(kind) and kind != "RECOVERY RUN" and (not bool(forecast["valid"]) or float(forecast["min_gap"]) < 14.0):
 		rejected_layouts += 1
 		# First remove optional obstacles; if terrain itself remains risky,
 		# replace it with a clear downhill recovery stretch.
@@ -543,6 +551,16 @@ func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], 
 	return layout
 
 func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_length: float, planned_speed: float) -> Array[Dictionary]:
+	if song_layout:
+		var authored: Array[Dictionary] = []
+		if index == 0 or index >= SONG_COURSE.size() or kind in ["RECOVERY RUN", "SLIPSTREAM", "LONG DESCENT"]:
+			return authored
+		for row in range(3):
+			var at := 42.0 + float(row) * 52.0
+			var lane := 31.0 if (index + row) % 2 == 0 else -31.0
+			if absf(_ramp_lift(index, kind, at, lane)) < 0.05:
+				authored.append({"at": at, "lane": lane, "shape": (index + row) % 10})
+		return authored
 	if not showcase_layout:
 		return _plan_live_obstacles(index, kind, points, step_length, planned_speed)
 	var layout: Array[Dictionary] = []
@@ -683,7 +701,7 @@ func set_pursuit_context(at: float, across: float, speed: float, gap: float, sto
 	pursuit_context = {"at": at, "lane": across, "speed": speed, "gap": gap, "storm_speed": storm_speed, "time": elapsed, "min_gap": gap, "valid": true}
 
 func _refresh_forecast() -> void:
-	if fixed_daily_layout or pursuit_context.is_empty() or next_index == 0:
+	if song_layout or fixed_daily_layout or pursuit_context.is_empty() or next_index == 0:
 		return
 	var at: float = pursuit_context["at"]
 	var index := chunk_index_at(at)
@@ -708,6 +726,11 @@ func biome_name(distance: float) -> String:
 	return names[posmod(int(floor(maxf(0.0, distance) / 2400.0)), names.size())]
 
 func track_color(distance: float, accent: float = 0.0, saturation: float = 0.84, value: float = 0.95) -> Color:
+	if song_layout:
+		# Warm gold, deep magenta and teal inspired by a vintage stage.
+		var stage_hues: Array[float] = [0.09, 0.94, 0.48, 0.79]
+		var stage := int(floor(maxf(0.0, distance) / 1600.0))
+		return Color.from_hsv(fposmod(stage_hues[posmod(stage, stage_hues.size())] + accent, 1.0), saturation, value)
 	# Continuous transition between terrain palettes, with no seam flashes.
 	var hues: Array[float] = [0.54, 0.09, 0.53, 0.78, 0.36]
 	var zone := maxf(0.0, distance) / 2400.0
