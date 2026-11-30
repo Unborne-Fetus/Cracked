@@ -1300,6 +1300,8 @@ func _run_tests() -> void:
 		return
 	if not _test_song_routes(game,course,runner):
 		return
+	if not _test_song_hazards(game,course,runner):
+		return
 	print("PASS: actual loop triangle sweeps, motorcycle, flight and chase distance")
 	print("PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm")
 	print("PASS: wide tessellated banks, continuous distance colors, ten obstacle shapes, seamless streaming")
@@ -1479,6 +1481,58 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 		_fail("Song %d actual layout: %s" % [id,problem if not problem.is_empty() else "no obstacles"])
 		return false
 	print("PASS: mode %d actual planner: %d obstacle pieces, %d hazards" % [id,rows,events])
+	return true
+
+func _test_song_hazards(game: Node3D, course: Node3D, runner: Node3D) -> bool:
+	const Bounds = preload("res://scripts/song_hazard_bounds.gd")
+	const Visual = preload("res://scripts/song_hazard_visual.gd")
+	for kind: String in ["comet","meteor","lightning","wave","heat"]:
+		var event := {"s":100.0,"lane":12.0,"radius":15.0,"kind":kind}
+		var depth := Bounds.half_length(kind)
+		if not Bounds.swept_hit(event,0.0,200.0,12.0,12.0):
+			_fail("High-speed hazard crossing missed: "+kind)
+			return false
+		if Bounds.swept_hit(event,0.0,200.0,28.0,28.0):
+			_fail("Hazard hit outside the displayed zone: "+kind)
+			return false
+		if not Bounds.swept_hit(event,100.0-depth-3.0,100.0-depth+2.0,12.0,12.0):
+			_fail("Hazard leading edge did not register: "+kind)
+			return false
+		if Bounds.swept_hit(event,0.0,100.0-depth-2.0,12.0,12.0):
+			_fail("Hazard struck before the marked leading edge: "+kind)
+			return false
+		if not Bounds.swept_hit(event,100.0-depth-1.0,100.0+depth+1.0,-15.0,39.0):
+			_fail("Diagonal sweep tunneled through hazard: "+kind)
+			return false
+		var corner := Bounds.swept_hit(event,100.0+depth*0.86,100.0+depth*0.91,25.5,25.5)
+		if corner != Bounds.rectangular(kind):
+			_fail("Hazard corner collision did not match its footprint: "+kind)
+			return false
+	var safe := {"s":100.0,"lane":12.0,"radius":15.0,"kind":"spotlight"}
+	if Bounds.swept_hit(safe,0.0,200.0,12.0,12.0) or not Bounds.swept_hit(safe,0.0,200.0,30.0,30.0) or Bounds.swept_hit(safe,110.0,120.0,30.0,30.0):
+		_fail("Spotlight crossing safety test failed.")
+		return false
+	# Exercise actual mesh creation on the retained song road, not just math.
+	var fx := Visual.new()
+	game.add_child(fx)
+	var at: float = float(runner.get("distance"))+80.0
+	course.call("stream",at+80.0,288.0)
+	for kind: String in ["comet","lightning","meteor","wave","heat","spotlight"]:
+		var event := {"s":at,"lane":0.0,"radius":15.0,"kind":kind}
+		fx.draw_event(course,event,0.0,1.0)
+		if not fx.visible or fx.footprint.mesh == null or fx.footprint.mesh.get_surface_count()!=2 or fx.body.get_child_count()==0:
+			_fail("Hazard effect mesh did not initialize: "+kind)
+			return false
+		var expected: Transform3D = course.call("surface_frame",at,0.0,1)
+		if fx.global_position.distance_to(expected.origin)>0.01:
+			_fail("Hazard effect drifted from its collision location: "+kind)
+			return false
+	fx.clear()
+	if fx.visible:
+		_fail("Hazard visual was not cleared.")
+		return false
+	fx.queue_free()
+	print("PASS: swept hazard hitboxes, safe-zone scoring and aligned effect meshes")
 	return true
 
 func _fail(reason: String) -> void:
