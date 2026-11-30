@@ -9,6 +9,7 @@ const ReplayScript = preload("res://scripts/replay.gd")
 const SongLevelScript = preload("res://scripts/song_level.gd")
 const TUTORIAL_MODE := 6
 const CHALLENGE_MODE := 7
+const FAME_MODE := 8
 var tutorial_label: Label
 var next_level_button: Button
 var song_level
@@ -35,7 +36,7 @@ var replay_speed_button: Button
 var watch_replay_button: Button
 var profile_replay_button: Button
 var cosmetic_picker: OptionButton
-const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady"]
+const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady", "Later level: Fame — Preview"]
 var extras
 var effects
 var mode := 0
@@ -167,7 +168,7 @@ func _ready() -> void:
 	_restart()
 
 func _is_song_mode() -> bool:
-	return mode == TUTORIAL_MODE or mode == CHALLENGE_MODE
+	return mode == TUTORIAL_MODE or mode == CHALLENGE_MODE or mode == FAME_MODE
 
 func _next_song_level() -> void:
 	mode = CHALLENGE_MODE
@@ -209,6 +210,7 @@ func _restart() -> void:
 	course.song_duration = song_level.duration if _is_song_mode() else 0.0
 	course.song_layout = _is_song_mode()
 	course.tutorial_layout = mode == TUTORIAL_MODE
+	course.fame_layout = mode == FAME_MODE
 	course.fixed_daily_layout = mode == 1
 	course.reset_course(run_seed)
 	runner.reset_run(course)
@@ -1317,6 +1319,8 @@ func _refresh_profile() -> void:
 		profile_label.text = "STARMAN • DAVID BOWIE\nLearn steering and gates at a fixed pace. No storm."
 	elif mode_picker.selected == CHALLENGE_MODE:
 		profile_label.text = "SHE’S A LADY • TOM JONES\nFixed faster pace. Navigate alternating gates and obstacles."
+	elif mode_picker.selected == FAME_MODE:
+		profile_label.text = "FAME • IRENE CARA\nLater-level preview. Longer route, tighter gates, stage lights."
 	if is_instance_valid(binding_label):
 		binding_label.text = ("Press a new " + binding_kind + " input for " + binding_action if not binding_action.is_empty() else "%s: key %s  /  pad %s" % [action, key_text if key_text != "[]" else "default", pad_text if pad_text != "[]" else "default"])
 
@@ -1450,8 +1454,9 @@ func _start_replay() -> void:
 	runner.set_first_person(false)
 	runner.apply_cosmetic(int(replay.archived.get("cosmetic", 0)))
 	var archived_mode := int(replay.archived.get("mode", 0))
-	course.song_layout = archived_mode == TUTORIAL_MODE or archived_mode == CHALLENGE_MODE
+	course.song_layout = archived_mode == TUTORIAL_MODE or archived_mode == CHALLENGE_MODE or archived_mode == FAME_MODE
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
+	course.fame_layout = archived_mode == FAME_MODE
 	mountain_mesh.visible = not course.song_layout
 	course.begin_replay_layout(replay.archived["recipes"])
 	stats_label.visible = false
