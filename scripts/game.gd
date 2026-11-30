@@ -13,10 +13,11 @@ const FAME_MODE := 8
 const FINAL_MODE := 17
 const KICKSTART_MODE := 18
 const FIRE_MODE := 19
+const LAST_SONG_MODE := 24
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 var modifiers: SongModifiers
-const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 11, 12, 13, 8, 19, 14, 15, 16, 18, 17]
+const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 20, 21, 11, 12, 13, 8, 19, 22, 14, 23, 15, 16, 18, 24, 17]
 var tutorial_label: Label
 var next_level_button: Button
 var song_level
@@ -43,7 +44,7 @@ var replay_speed_button: Button
 var watch_replay_button: Button
 var profile_replay_button: Button
 var cosmetic_picker: OptionButton
-const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady", "Level 08: Fame", "Level 03: Magic Party", "Level 04: More Spell on You", "Level 05: Burning Love", "Level 06: It's Raining Men", "Level 07: Move On Up", "Level 10: Rock and Roll All Nite", "Level 11: Don't Stop Me Now", "Level 12: Thunderstruck", "Level 14: King of Rock and Roll — Finale", "Level 13: Kickstart My Heart", "Level 09: Great Balls of Fire"]
+const MODES: Array[String] = ["Endless","Daily seeded","Grounded (legacy)","First person","Fast storm","Practice","Level 01: Starman — Tutorial","Level 02: She’s a Lady","Level 10: Fame","Level 03: Magic Party","Level 04: More Spell on You","Level 07: Burning Love","Level 08: It's Raining Men","Level 09: Move On Up","Level 13: Rock and Roll All Nite","Level 15: Don't Stop Me Now","Level 16: Thunderstruck","Level 19: King of Rock and Roll — Finale","Level 17: Kickstart My Heart","Level 11: Great Balls of Fire","Level 05: Can't Stop the Music","Level 06: Viva Las Vegas","Level 12: Keep Yourself Alive","Level 14: Cum On Feel the Noize","Level 18: War"]
 var extras
 var effects
 var mode := 0
@@ -177,7 +178,7 @@ func _ready() -> void:
 	_restart()
 
 func _is_song_mode() -> bool:
-	return mode >= TUTORIAL_MODE and mode <= FIRE_MODE
+	return mode >= TUTORIAL_MODE and mode <= LAST_SONG_MODE
 
 func _next_song_level() -> void:
 	var index := CAMPAIGN_MODES.find(mode)
@@ -1505,7 +1506,7 @@ func _start_replay() -> void:
 	runner.set_first_person(false)
 	runner.apply_cosmetic(int(replay.archived.get("cosmetic", 0)))
 	var archived_mode := int(replay.archived.get("mode", 0))
-	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= FIRE_MODE
+	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= LAST_SONG_MODE
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
 	course.fame_layout = archived_mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(archived_mode - TUTORIAL_MODE) if archived_mode > FAME_MODE else {}
