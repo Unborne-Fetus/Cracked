@@ -637,23 +637,24 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			var pattern := SongChoreography.challenge(song_mode_id,int(section["phase"]),int(section["sub"]),chorus)
 			var center := SongChoreography.lane_for(song_mode_id,int(section["phase"]),int(section["sub"]),index,float(extra_song.get("offset",22.0 if tutorial_layout else 30.0)))
 			var gap := maxf(38.0,float(extra_song.get("gap",44.0 if tutorial_layout else 38.0)))
-			var rows := 3 if chorus and span >= 3.1 and not tutorial_layout else (2 if span >= 2.4 else 1)
+			var energy := float(section.get("energy",0.58))
+			var rows := 1 if energy < 0.25 else (3 if (chorus or energy > 0.76) and span >= 2.8 and not tutorial_layout else (2 if span >= 2.4 else 1))
 			var previous_time := -100.0
 			for row in range(rows):
 				var fraction := float(row+1)/float(rows+1)
 				var at_time := lerpf(begin,end,fraction)
-				if row == int(rows/2):
-					at_time = SongChoreography.gate_time(song_mode_id,section,song_cues)
+				at_time = SongChoreography.rhythmic_time(song_mode_id,section,at_time,maxf(0.16,fraction-0.09),minf(0.84,fraction+0.09))
 				if at_time < maxf(song_intro_duration,5.0 if tutorial_layout else 2.5) or end-at_time < 0.30 or at_time-previous_time < 0.62:
 					continue
 				if bool(section.get("checkpoint",false)) and at_time-begin < 1.25:
 					continue
 				previous_time = at_time
 				var at := clampf((song_distance_at(at_time)-chunk_starts[index])/step_length,10.0,float(STEPS)-10.0)
-				var opening := clampf(center+float(row-int(rows/2))*6.0,-32.0,32.0)
-				var gate_row := kind != "WIDE BASIN" and ((pattern == "gate" and row == int(rows/2)) or (chorus and pattern == "offset" and row == rows-1))
+				var phrase_center := SongChoreography.hook_lane(song_mode_id,section,row,30.0) if chorus else center
+				var opening := clampf(phrase_center+float(row-int(rows/2))*5.0,-27.0,27.0)
+				var gate_row := kind != "WIDE BASIN" and ((pattern in ["gate","spotlight"] and row == int(rows/2)) or (chorus and pattern == "offset" and row == rows-1))
 				if gate_row:
-					authored.append({"at":at,"lane":opening,"gap":gap,"gate":true})
+					authored.append({"at":at,"lane":opening,"gap":maxf(gap,44.0),"gate":true})
 					continue
 				var bound := width_for_kind(kind,at/float(STEPS))-8.0
 				var candidates: Array[float] = [-48.0,-32.0,-16.0,0.0,16.0,32.0,48.0]
@@ -665,7 +666,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 						continue
 					if pattern == "weave" and posmod(int(lane/16.0)+row+index,2)==0:
 						continue
-					if pattern == "orbit" and absf(lane)<24.0:
+					if pattern in ["orbit","spotlight"] and absf(lane)<24.0:
 						continue
 					authored.append({"at":at,"lane":lane,"shape":SongChoreography.obstacle_shape(song_mode_id,index+row*3+placed)})
 					placed += 1
@@ -2210,7 +2211,7 @@ func song_velocity_at(t: float) -> float:
 func song_time_at(distance: float) -> float:
 	return SongPace.time_at(song_pace,maxf(0.0,distance-8.0)) if not song_pace.is_empty() else maxf(0.0,(distance-8.0)/maxf(song_speed,1.0))
 
-func configure_song_sections(mode_id: int) -> void:
+func configure_song_sections(mode_id: int, pre_roll: float = 0.0) -> void:
 	song_mode_id = mode_id
 	song_sections.clear()
 	if not song_layout:
@@ -2218,7 +2219,7 @@ func configure_song_sections(mode_id: int) -> void:
 	var route: Array = extra_song.get("route",[])
 	if route.is_empty():
 		route = TUTORIAL_COURSE if tutorial_layout else (FAME_COURSE if fame_layout else SONG_COURSE)
-	song_sections = SongChoreography.build(mode_id,song_duration,song_intro_duration,song_cues,route)
+	song_sections = SongChoreography.build(mode_id,song_duration,song_intro_duration,song_cues,route,pre_roll)
 
 func _song_section_end(index: int) -> float:
 	if not song_sections.is_empty() and index >= 0 and index < song_sections.size():
@@ -2253,7 +2254,8 @@ func _decorate_song_phrase(node: Node3D, points: Array[Transform3D], section: Di
 	var mat := _material(track_color(start_s,0.07,0.55,1.0))
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES,mat)
 	var chorus := bool(section.get("chorus",false))
-	var count := 12 if chorus else 7
+	var energy := float(section.get("energy",0.58))
+	var count := (14 if chorus else 8)+int(energy*5.0)
 	for j in range(count):
 		var at := int(float(j+1)/float(count+1)*float(STEPS))
 		var frame := points[at]
