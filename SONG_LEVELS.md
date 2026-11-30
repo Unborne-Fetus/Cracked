@@ -57,13 +57,14 @@ The order below is provisional except the tutorial, second level, and Little Ric
 | 6 | It's Raining Men | The Weather Girls | 77 | 30 | Neon rain, clouds and umbrellas | its_raining_men.mp3 |
 | 7 | Move On Up | Curtis Mayfield | 80 | 36 | Sunrise, upward arrows and brass-inspired motifs | move_on_up.mp3 |
 | 8 | Fame | Irene Cara | 80 | 36 | Theatrical microphones and stage lights | fame.mp3 |
-| 9 | Rock and Roll All Nite | KISS | 85 | 23 | Concert guitars and neon stage towers | rock_and_roll_all_nite.mp3 |
-| 10 | Don't Stop Me Now | Queen | 90 | 23 | Rocket ships, comets and racing stars | dont_stop_me_now.mp3 |
-| 11 | Thunderstruck | AC/DC | 95 | 29 | Electric lightning bolts and high-voltage pylons | thunderstruck.mp3 |
-| 12 | Kickstart My Heart | Mötley Crüe | 98 | 33 | Neon tachometers, racing chevrons and electric hearts | kickstart_my_heart.mp3 |
-| 13 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
+| 9 | Great Balls of Fire | Jerry Lee Lewis | 82 | 16 | Falling fireballs and fiery piano | great_balls_of_fire.mp3 |
+| 10 | Rock and Roll All Nite | KISS | 85 | 23 | Concert guitars and neon stage towers | rock_and_roll_all_nite.mp3 |
+| 11 | Don't Stop Me Now | Queen | 90 | 23 | Rocket ships, comets and racing stars | dont_stop_me_now.mp3 |
+| 12 | Thunderstruck | AC/DC | 95 | 29 | Electric lightning bolts and high-voltage pylons | thunderstruck.mp3 |
+| 13 | Kickstart My Heart | Mötley Crüe | 98 | 33 | Neon tachometers, racing chevrons and electric hearts | kickstart_my_heart.mp3 |
+| 14 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
 
-Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the full thirteen-song campaign. Stable mode IDs preserve existing records and replays even when the display order changes. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
+Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the full fourteen-song campaign. Stable mode IDs preserve existing records and replays even when the display order changes. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
 
 ## Cinematic openings
 
@@ -75,3 +76,7 @@ Two levels have configurable pre-song buffers followed by a gate-free musical in
 | King of Rock and Roll | 5 s | 30 s | THE KING TAKES THE STAGE |
 
 These are authored gameplay timing defaults, not claims about exact musical timestamps. Adjust song_intro once the supplied masters can be inspected. Other levels retain their previous starts unless assigned an intro profile.
+
+## Song modifiers
+
+Each level has its own profile; song-only steering changes and deterministic hazards never alter forward distance. Starman uses modest automatic low-gravity hops; She's a Lady rhythmic sway; Magic Party irregular center/side gate openings; More Spell on You short warned mirror-steering windows; Burning Love heated patches; It's Raining Men visual rain and reduced lateral traction; Move On Up bank-induced lateral drift; Fame green spotlight targets; Great Balls of Fire falling meteors; Rock and Roll All Nite soundwave lanes; Don't Stop Me Now comet crossings; Thunderstruck lightning; Kickstart My Heart pulsed steering response; King of Rock and Roll a medley of previously encountered mechanics. Hazards reserve whole chunks instead of overlapping gates; colored markers telegraph targets up to four seconds before contact. Scored impacts cost a collision, not speed. Pre-song and song intro buffers remain clear. Preview durations, hazards and tuning need runtime verification. Audio is not included.
