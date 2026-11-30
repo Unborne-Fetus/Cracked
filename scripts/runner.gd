@@ -1307,7 +1307,7 @@ func _step_lunar_flight(delta: float, old_frame: Transform3D, next_frame: Transf
 	# ballistic apex/landing time; touchdown uses the actual riding face.
 	return clearance<=0.0 and air_time>0.035
 
-func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float, modifier: Dictionary = {}, song_time: float = 0.0) -> void:
+func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float, modifier: Dictionary = {}, song_time: float = 0.0, maneuverability: float = 1.0) -> void:
 	speed = fixed_speed
 	var lunar := str(modifier.get("steering","")) == "lunar"
 	if not lunar:
@@ -1336,7 +1336,8 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 		screen_steer_sign = signf(alignment)
 	# Airborne steering does not inherit the bank's lateral pull.
 	var control: Vector2 = SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y if grounded else 0.0)
-	lateral_speed = move_toward(lateral_speed, control.x, delta * control.y)
+	var handling := clampf(maneuverability,1.0,2.0)
+	lateral_speed = move_toward(lateral_speed, control.x*handling, delta * control.y*handling)
 	steering_heading = atan2(lateral_speed,maxf(fixed_speed,1.0))
 	var next_s := maxf(distance, target_s)
 	var old_shift: Vector3 = course.get("origin_shift")
