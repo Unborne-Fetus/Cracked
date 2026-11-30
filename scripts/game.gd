@@ -1121,7 +1121,10 @@ func _create_hud() -> void:
 	record_label = _label("", 19, Color(0.99, 0.79, 0.41))
 	stack.add_child(record_label)
 	vegas_power_label = _label("",20,Color(1.0,0.82,0.36))
-	stack.add_child(vegas_power_label)
+	# Keep the normal three-stat HUD unchanged; Vegas has its own overlay.
+	root.add_child(vegas_power_label)
+	vegas_power_label.position = Vector2(22, 108)
+	vegas_power_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vegas_power_label.hide()
 	for stat in [distance_label, clock_label, record_label]:
 		stat.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
