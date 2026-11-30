@@ -29,3 +29,16 @@ Music is non-looping and controls the level clock. Pause freezes playback, retry
 
 ## Later-level preview: Fame — Irene Cara
 Reserved for later in the campaign; exact ordinal not decided. Selectable as a development preview, not the immediate successor to Level 02. Initial 80 m/s fixed pace, 36 authored sections, 23 m navigation openings, theatrical microphone/star/spotlight neon outlines. No storm or mountains. Use `audio/levels/fame.mp3` (or supported equivalent) when an authorized recording is supplied. The 315-second silent preview is provisional, not a measured track duration. The final map and timing must be tuned against the chosen recording.
+
+## Campaign roadmap — November 30
+
+User-reported permission has been received for Eddie Johns's **Magic Party** and **More Spell on You**, and Little Richard's **King of Rock and Roll**. Reserve King of Rock and Roll as the final level of the campaign. The two Eddie Johns levels will be placed between the opening levels and the finale; their exact order is not decided.
+
+Current progression:
+- Level 01: Starman — David Bowie (tutorial).
+- Level 02: She's a Lady — Tom Jones.
+- Intermediate levels: Magic Party and More Spell on You — Eddie Johns (order TBD).
+- Later level: Fame — Irene Cara (exact placement TBD).
+- Final level: King of Rock and Roll — Little Richard.
+
+No additional recording is included by this roadmap update. Exact track versions, audio files, timing and map authoring remain to be supplied or completed. Other soundtrack candidates remain unapproved for inclusion unless the user confirms permission.
