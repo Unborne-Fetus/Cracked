@@ -21,6 +21,11 @@ const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 20, 21, 11, 12, 13, 8, 19, 22, 
 var tutorial_label: Label
 var next_level_button: Button
 var song_level
+var song_import_mode := -1
+var song_import_pending := false
+var song_import_status := ""
+var song_import_dialog: FileDialog
+var song_import_button: Button
 var touch_buttons: Array[Button] = []
 var touch_ui_active := false
 var reactive_sky: ShaderMaterial
@@ -319,6 +324,7 @@ func _create_mountains() -> void:
 	add_child(mountain_mesh)
 
 func _process(delta: float) -> void:
+	_poll_song_import()
 	if is_instance_valid(mountain_mesh) and mountain_mesh.visible:
 		# Follow the course altitude, not the rider's jumps, rolls or free fall.
 		# Work in absolute altitude so floating-origin shifts cannot jerk the horizon.
@@ -1208,6 +1214,10 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 	start.custom_minimum_size.y = 36
 	start.pressed.connect(func() -> void: mode = mode_picker.get_selected_id(); _restart())
 	_add_extra(start)
+	song_import_button = _menu_button("LOAD SONG MP3 (LOCAL)")
+	song_import_button.custom_minimum_size.y = 36
+	song_import_button.pressed.connect(_choose_song_mp3)
+	_add_extra(song_import_button)
 	profile_replay_button = _menu_button("WATCH LAST REPLAY (NEW RUN ON EXIT)")
 	profile_replay_button.custom_minimum_size.y = 36
 	profile_replay_button.pressed.connect(_start_replay)
@@ -1373,6 +1383,10 @@ func _refresh_profile() -> void:
 	if mode_picker.get_selected_id() >= TUTORIAL_MODE:
 		var info := SongModifiers.for_mode(mode_picker.get_selected_id())
 		profile_label.text += "\n" + str(info.get("name","")) + ": " + str(info.get("hint",""))
+		if not song_import_status.is_empty():
+			profile_label.text += "\n" + song_import_status
+	if is_instance_valid(song_import_button):
+		song_import_button.disabled = mode_picker.get_selected_id() < TUTORIAL_MODE or song_import_pending
 	if is_instance_valid(binding_label):
 		binding_label.text = ("Press a new " + binding_kind + " input for " + binding_action if not binding_action.is_empty() else "%s: key %s  /  pad %s" % [action, key_text if key_text != "[]" else "default", pad_text if pad_text != "[]" else "default"])
 
@@ -1699,3 +1713,89 @@ func _update_loop_chase(delta: float, pos: Vector3, frame: Transform3D, player_s
 	camera_track_clearance=1.30 if _loop_camera_clear(candidate,focus,pos) else 0.0
 	view_camera.fov=lerpf(view_camera.fov,clampf(78.0+runner.speed*0.045,78.0,98.0),1.0-exp(-delta*3.0))
 	runner.update_rider_sprite(view_camera,1.0 if replay_active else delta)
+
+# Local recording import: never uploads the user's file to a server.
+func _choose_song_mp3() -> void:
+	if song_import_pending or mode_picker.get_selected_id() < TUTORIAL_MODE:
+		return
+	song_import_mode = mode_picker.get_selected_id()
+	song_import_pending = true
+	song_import_status = "Choose an authorized MP3 for the selected song."
+	_refresh_profile()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("""(() => {
+			window.velocitySongImportResult = null;
+			const input = document.createElement('input');
+			input.type = 'file';
+			input.accept = '.mp3,audio/mpeg';
+			input.style.display = 'none';
+			document.body.appendChild(input);
+			input.addEventListener('cancel', () => { window.velocitySongImportResult = 'CANCEL'; input.remove(); }, {once:true});
+			input.addEventListener('change', () => {
+				const file = input.files && input.files[0];
+				input.remove();
+				if (!file) { window.velocitySongImportResult = 'CANCEL'; return; }
+				if (file.size > 32 * 1024 * 1024) { window.velocitySongImportResult = 'ERROR: MP3 exceeds 32 MB'; return; }
+				const reader = new FileReader();
+				reader.onload = () => { window.velocitySongImportResult = 'DATA:' + String(reader.result).split(',')[1]; };
+				reader.onerror = () => { window.velocitySongImportResult = 'ERROR: Could not read MP3'; };
+				reader.readAsDataURL(file);
+			}, {once:true});
+			input.click();
+		})()""", true)
+		return
+	if not is_instance_valid(song_import_dialog):
+		song_import_dialog = FileDialog.new()
+		song_import_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		song_import_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		song_import_dialog.filters = PackedStringArray(["*.mp3 ; MP3 audio"])
+		song_import_dialog.file_selected.connect(_import_song_path)
+		song_import_dialog.canceled.connect(func() -> void: _finish_song_import("Import canceled."))
+		add_child(song_import_dialog)
+	song_import_dialog.popup_centered_ratio(0.75)
+
+func _poll_song_import() -> void:
+	if not song_import_pending or not OS.has_feature("web"):
+		return
+	var result: Variant = JavaScriptBridge.eval("window.velocitySongImportResult",true)
+	if not result is String:
+		return
+	JavaScriptBridge.eval("window.velocitySongImportResult = null",true)
+	var value := str(result)
+	if value.begins_with("DATA:"):
+		_store_song_mp3(Marshalls.base64_to_raw(value.substr(5)))
+	elif value == "CANCEL":
+		_finish_song_import("Import canceled.")
+	else:
+		_finish_song_import(value)
+
+func _import_song_path(path: String) -> void:
+	var f := FileAccess.open(path,FileAccess.READ)
+	if f == null or f.get_length() > 32*1024*1024:
+		_finish_song_import("Cannot read MP3, or file exceeds 32 MB.")
+		return
+	_store_song_mp3(f.get_buffer(f.get_length()))
+
+func _store_song_mp3(bytes: PackedByteArray) -> void:
+	if bytes.is_empty() or bytes.size() > 32*1024*1024:
+		_finish_song_import("Invalid or oversized MP3.")
+		return
+	var clip := AudioStreamMP3.load_from_buffer(bytes)
+	if clip == null or clip.get_length() <= 0.0:
+		_finish_song_import("Could not decode MP3.")
+		return
+	var entry: Dictionary = SongLevelScript.metadata_for(song_import_mode-TUTORIAL_MODE)
+	var path := "user://"+str(entry["file"])+".mp3"
+	var output := FileAccess.open(path,FileAccess.WRITE)
+	if output == null:
+		_finish_song_import("Could not save recording to local game data.")
+		return
+	output.store_buffer(bytes)
+	output.close()
+	_finish_song_import("Loaded "+str(entry["title"])+" locally. Start Selected Run.")
+
+func _finish_song_import(status: String) -> void:
+	song_import_pending = false
+	song_import_mode = -1
+	song_import_status = status
+	_refresh_profile()
