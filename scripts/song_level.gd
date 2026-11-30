@@ -1,16 +1,21 @@
 extends Node
 ## One song per run. Music assets are supplied separately by the developer.
-const AUDIO_PATH := "res://audio/levels/shes_a_lady.ogg"
-const LOCAL_AUDIO_PATH := "user://shes_a_lady.ogg"
-const TITLE := "She's a Lady"
-const ARTIST := "Tom Jones"
-const LEVEL_SEED := 7391971
-const PREVIEW_SECONDS := 165.0
+const TUTORIAL := 0
+const CHALLENGE := 1
+const LEVELS := [
+	{"title": "Starman", "artist": "David Bowie", "file": "starman", "seed": 19720728, "preview_seconds": 250.0},
+	{"title": "She's a Lady", "artist": "Tom Jones", "file": "shes_a_lady", "seed": 7391971, "preview_seconds": 165.0}
+]
+var level_index := TUTORIAL
+var slide_practiced := false
+var steer_practiced := false
+var slide_seconds := 0.0
+var steer_seconds := 0.0
 # Provisional arrangement cues. Replace with measured cue times for the supplied master.
 const CUE_FRACTIONS := [0.0, 0.10, 0.27, 0.43, 0.60, 0.77, 0.91]
 const CUE_NAMES := ["INTRO", "BUILD", "CHORUS", "GROOVE", "CHORUS II", "FINALE", "OUTRO"]
 var player: AudioStreamPlayer
-var duration := PREVIEW_SECONDS
+var duration := 250.0
 var elapsed := 0.0
 var preview := true
 var complete := false
@@ -21,23 +26,47 @@ func _ready() -> void:
 	add_child(player)
 	player.finished.connect(_on_finished)
 
-func start(music_enabled: bool) -> void:
+static func seed_for(index: int) -> int:
+	return int(LEVELS[index]["seed"])
+
+func _load_clip(stem: String) -> AudioStream:
+	for extension in ["mp3", "ogg", "wav"]:
+		var path := "res://audio/levels/" + stem + "." + extension
+		if ResourceLoader.exists(path):
+			var imported := load(path) as AudioStream
+			if imported != null:
+				return imported
+	var mp3_path := "user://" + stem + ".mp3"
+	if FileAccess.file_exists(mp3_path):
+		return AudioStreamMP3.load_from_file(mp3_path)
+	var ogg_path := "user://" + stem + ".ogg"
+	if FileAccess.file_exists(ogg_path):
+		return AudioStreamOggVorbis.load_from_file(ogg_path)
+	return null
+
+func start(index: int, music_enabled: bool) -> void:
 	stop()
+	level_index = clampi(index, 0, LEVELS.size() - 1)
 	elapsed = 0.0
 	complete = false
-	var clip: AudioStreamOggVorbis
-	if ResourceLoader.exists(AUDIO_PATH):
-		clip = load(AUDIO_PATH) as AudioStreamOggVorbis
-	elif FileAccess.file_exists(LOCAL_AUDIO_PATH):
-		clip = AudioStreamOggVorbis.load_from_file(LOCAL_AUDIO_PATH)
+	slide_practiced = false
+	steer_practiced = false
+	slide_seconds = 0.0
+	steer_seconds = 0.0
+	var metadata: Dictionary = LEVELS[level_index]
+	var fallback := float(metadata["preview_seconds"])
+	var clip := _load_clip(str(metadata["file"]))
 	preview = clip == null or DisplayServer.get_name() == "headless"
-	duration = PREVIEW_SECONDS if preview else clip.get_length()
+	duration = fallback if preview else clip.get_length()
 	if duration <= 0.0:
 		preview = true
-		duration = PREVIEW_SECONDS
+		duration = fallback
 	running = true
 	if not preview:
-		clip.loop = false
+		if clip is AudioStreamOggVorbis or clip is AudioStreamMP3:
+			clip.set("loop", false)
+		elif clip is AudioStreamWAV:
+			clip.set("loop_mode", AudioStreamWAV.LOOP_DISABLED)
 		player.stream = clip
 		player.volume_db = -5.0 if music_enabled else -80.0
 		player.stream_paused = false
@@ -83,3 +112,31 @@ func cue_name() -> String:
 		if progress() >= float(CUE_FRACTIONS[i]):
 			cue = i
 	return CUE_NAMES[cue]
+
+func track_practice(delta: float, sliding: bool, lateral_speed: float) -> void:
+	if level_index != TUTORIAL:
+		return
+	if sliding:
+		slide_seconds += delta
+	if absf(lateral_speed) > 2.0:
+		steer_seconds += delta
+	slide_practiced = slide_seconds >= 2.0
+	steer_practiced = steer_seconds >= 0.7
+
+func tutorial_hint() -> String:
+	var p := progress()
+	if p < 0.09:
+		return "WELCOME TO VECTOR VELOCITY • You move forward automatically."
+	if p < 0.24:
+		return ("SLIDING ✓ • Keep your speed through the descent." if slide_practiced else "SLIDE • Hold Shift, B / trigger on controller, or SLIDE on touch.")
+	if p < 0.40:
+		return ("STEERING ✓ • Ease off near the edge." if steer_practiced else "STEER • A / D, arrows, left stick, or touch arrows.")
+	if p < 0.55:
+		return "MOMENTUM • Slide downhill; uphill sections trade speed for height."
+	if p < 0.70:
+		return "OBSTACLES • Steer around them. Hits slow you down."
+	if p < 0.83:
+		return "SLIPSTREAM • Follow glowing lanes to gain speed."
+	if p < 0.94:
+		return "PUT IT TOGETHER • Steer smoothly and carry momentum."
+	return "FINAL STRETCH • Ride until the song ends."
