@@ -1,6 +1,6 @@
 # Cracked — VECTOR VELOCITY
 
-**Current gameplay: grounded lightcycle only.** Jumping, double jumps, diving and gliders have been removed. All terrain follows the riding surface, including crests, banks, loops and ceilings. Edges constrain movement, former jump gaps are continuous, and obstacle impacts reduce speed without launching the bike. Older implementation notes below describe historical versions.
+**Current gameplay: grounded lightcycle only.** Jumping, double jumps, diving and gliders have been removed. All terrain follows the riding surface, including crests, banks, loops and ceilings. Edges constrain movement, former jump gaps are continuous, and obstacle impacts immediately end the run. Older implementation notes below describe historical versions.
 
 An endless 3D neon momentum runner built with Godot 4.7.2 for WebGL 2.
 
@@ -8,7 +8,9 @@ An endless 3D neon momentum runner built with Godot 4.7.2 for WebGL 2.
 
 ## Song campaign
 
-Pause → Modes / Levels, select a song, then **LOAD SONG MP3 (LOCAL)** to choose your authorized recording. Start Selected Run to play. Locally selected files are stored in game data; recordings present in `audio/levels/` are automatically bundled by the Godot export and play without manual import. The game is intended to remain noncommercial. See [Music credits](MUSIC_CREDITS.md) or Music Credits in Run & Profile. The first four charts have measured duration and transition candidates; the rest are silent previews until supplied. See [SONG_LEVELS.md](SONG_LEVELS.md).
+Choose a song on the startup Level Select screen (or Pause → Modes / Levels), then **LOAD SONG MP3 (LOCAL)** to choose your authorized recording. Start Selected Run to play. Locally selected files are stored in game data; recordings present in `audio/levels/` are automatically bundled by the Godot export and play without manual import. The game is intended to remain noncommercial. See [Music credits](MUSIC_CREDITS.md) or Music Credits in Run & Profile. The first four charts have measured duration and transition candidates; the rest are silent previews until supplied. See [SONG_LEVELS.md](SONG_LEVELS.md).
+
+Campaign levels now average twice their original travel speed with a scripted, smoothly varying pace. Routes are extended to twice their original traveled distance; recording playback and completion times remain unchanged. One obstacle hit ends the run. Level Select opens on startup.
 
 ## Endless soundtrack shuffle
 
@@ -34,7 +36,7 @@ Endless automatically shuffles all available song recordings without immediate r
 | Left / right in Options | Switch units |
 | Touch buttons | Steer, slide, camera |
 
-Sliding on flat or downhill track builds momentum rapidly and indefinitely, without a grip meter or fatigue. Flat acceleration is 8 m/s²; a 20% downhill grade adds 28 m/s² total. Air drag is reduced to preserve speed during jumps. Sliding trades lateral steering precision for speed. Sliding uphill still drains speed, but the braking force is gentler and the uphill coasting floor is higher. Steep climbs have shorter ascents and shallow downhill approaches. Faster movement produces higher jumps; jumping never adds forward speed. Running and jumping do not accelerate the player. There is no maximum speed. Obstacles take away 70% of current speed without ending the run. Jump over low barriers or steer around taller ones. The pursuing storm starts at 14 m/s, accelerates at 1.05 m/s² initially, and increases its acceleration by 0.012 m/s³ as the run progresses; being caught ends the run. Tall route gates have alternating side openings that require steering rather than jumping. Air drag and brief landing recovery discourage repeated jumping.
+Sliding on flat or downhill track builds momentum rapidly and indefinitely, without a grip meter or fatigue. Flat acceleration is 8 m/s²; a 20% downhill grade adds 28 m/s² total. Air drag is reduced to preserve speed during jumps. Sliding trades lateral steering precision for speed. Sliding uphill still drains speed, but the braking force is gentler and the uphill coasting floor is higher. Steep climbs have shorter ascents and shallow downhill approaches. Faster movement produces higher jumps; jumping never adds forward speed. Running and jumping do not accelerate the player. There is no maximum speed. Obstacle collisions now end the run immediately in every mode. Jump over low barriers or steer around taller ones. The pursuing storm starts at 14 m/s, accelerates at 1.05 m/s² initially, and increases its acceleration by 0.012 m/s³ as the run progresses; being caught ends the run. Tall route gates have alternating side openings that require steering rather than jumping. Air drag and brief landing recovery discourage repeated jumping.
 
 ## Run modes and profile
 
