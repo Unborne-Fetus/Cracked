@@ -632,6 +632,10 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
+		# Lifeline is a continuous navigation challenge. No competing
+		# randomly placed obstacles in the short approach/recovery gaps.
+		if song_mode_id == 22:
+			return authored
 		if is_extreme_bank(kind) or kind in ["SPLIT ROUTE","STACKED ROUTES","LOOP ROUTE"]:
 			return authored
 		if not song_sections.is_empty():
@@ -2159,6 +2163,16 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 			return {}
 		length = chunk_starts[index+1]-chunk_starts[index]
 	var at := chunk_starts[index]+length*0.58
+	if song_mode_id == 22:
+		if index >= song_sections.size():
+			return {}
+		var lifeline: Dictionary = song_sections[index].get("lifeline",{})
+		if lifeline.is_empty():
+			return {}
+		var event := _song_timed_hazard(index,length,song_distance_at(float(lifeline["time"])),float(lifeline["lane"]),float(lifeline["radius"]),"spotlight")
+		if not event.is_empty():
+			event["lifeline"] = true
+		return event
 	if index < song_sections.size():
 		var section: Dictionary = song_sections[index]
 		if bool(section.get("checkpoint",false)):
