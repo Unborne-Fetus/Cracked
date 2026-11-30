@@ -21,6 +21,10 @@ const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 20, 21, 11, 12, 13, 8, 19, 22, 
 var tutorial_label: Label
 var next_level_button: Button
 var song_level
+var endless_song_mode := -1
+var endless_song_bag: Array[int] = []
+var endless_song_available: Array[int] = []
+var endless_song_rng := RandomNumberGenerator.new()
 var song_import_mode := -1
 var song_import_pending := false
 var song_import_status := ""
@@ -193,6 +197,11 @@ func _next_song_level() -> void:
 
 func _restart() -> void:
 	song_level.stop()
+	endless_song_mode = -1
+	endless_song_bag.clear()
+	endless_song_available.clear()
+	course.endless_style = {}
+	course.endless_song_events.clear()
 	effects.set_song_mode(_is_song_mode())
 	replay_active = false
 	replay_playing = false
@@ -233,6 +242,12 @@ func _restart() -> void:
 	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - TUTORIAL_MODE)["file"]), song_level.duration, song_level.pre_roll) if _is_song_mode() else []
 	course.song_modifier = SongModifiers.for_mode(mode)
 	modifiers.reset(course.song_modifier)
+	if mode == 0 and DisplayServer.get_name() != "headless":
+		endless_song_rng.seed = run_seed
+		for id: int in CAMPAIGN_MODES:
+			if song_level.has_recording(id-TUTORIAL_MODE):
+				endless_song_available.append(id)
+		_next_endless_song()
 	course.fixed_daily_layout = mode == 1
 	course.reset_course(run_seed)
 	runner.reset_run(course)
@@ -253,7 +268,7 @@ func _restart() -> void:
 	storm.visible = mode != 5 and not _is_song_mode() and storm.visible
 	if _is_song_mode():
 		song_level.start(mode - TUTORIAL_MODE, extras.soundtrack)
-	else:
+	elif endless_song_mode < 0:
 		effects.activate_audio()
 	replay.record(0.0, 0.0, runner, course, storm, true)
 	message_label.visible = false
@@ -268,6 +283,10 @@ func _physics_process(delta: float) -> void:
 	if _is_song_mode():
 		song_level.tick(delta, extras.soundtrack)
 		run_time = song_level.timeline_elapsed()
+	elif mode == 0 and endless_song_mode >= 0:
+		song_level.tick(delta,extras.soundtrack)
+		if song_level.complete:
+			_next_endless_song()
 	course.set_pursuit_context(runner.distance, runner.lane, runner.speed, storm.gap_to(runner.distance), storm.speed, storm.elapsed)
 	var previous_hits: int = runner.hits
 	var was_grounded: bool = runner.is_grounded()
@@ -282,7 +301,16 @@ func _physics_process(delta: float) -> void:
 			runner.hits += hazard_hits
 			runner.hit_timer = 0.35
 	else:
-		runner.tick(delta, course)
+		var old_s: float = runner.distance
+		var old_lane: float = runner.lane
+		var profile: Dictionary = course.song_modifier if mode == 0 and endless_song_mode >= 0 else {}
+		runner.tick(delta, course, profile, float(song_level.elapsed) if not profile.is_empty() else 0.0)
+		if not profile.is_empty():
+			var hazard_hits: int = modifiers.update(course,old_s,runner.distance,old_lane,runner.lane,float(song_level.elapsed),runner.speed)
+			if hazard_hits > 0:
+				runner.hits += hazard_hits
+				runner.speed = maxf(RunnerScript.MIN_SPEED,runner.speed*0.70)
+				runner.hit_timer = 0.35
 	if mode == TUTORIAL_MODE:
 		song_level.track_practice(delta, runner.is_sliding, runner.lateral_speed)
 	extras.track(delta, runner, previous_speed)
@@ -350,12 +378,12 @@ func _process(delta: float) -> void:
 			sky_level=level
 			reactive_sky.set_shader_parameter("intensity",float(level)/12.0)
 	if is_instance_valid(reactive_sky):
-		var cue_time: float = replay_time if replay_active else run_time
+		var cue_time: float = replay_time if replay_active else (float(song_level.elapsed) if mode == 0 and endless_song_mode >= 0 else run_time)
 		var cues: Array = course.song_cues
 		var phase: Dictionary = SongChart.phase_at(cues,cue_time)
 		var hue := SongChart.hue_at(cues,cue_time,0.60)
 		reactive_sky.set_shader_parameter("song_tint", Color.from_hsv(hue,0.72,0.52))
-		reactive_sky.set_shader_parameter("song_mix", 0.65 if course.song_layout and not phase.is_empty() else 0.0)
+		reactive_sky.set_shader_parameter("song_mix", 0.65 if (course.song_layout or (mode == 0 and endless_song_mode >= 0 and not replay_active)) and not phase.is_empty() else 0.0)
 	if not paused and (not run_finished or replay_active):
 		_poll_camera_stick(delta)
 	if replay_active:
@@ -587,7 +615,11 @@ func _update_hud() -> void:
 		saved_best = maxf(saved_best, best_distance)
 	record_label.text = "BEST  " + _distance_display(maxf(saved_best, runner.distance - 8.0))
 	tutorial_label.visible = mode == TUTORIAL_MODE and active
-	if tutorial_label.visible:
+	if mode == 0 and endless_song_mode >= 0 and active:
+		var entry: Dictionary = SongLevelScript.metadata_for(endless_song_mode-TUTORIAL_MODE)
+		tutorial_label.show()
+		tutorial_label.text = "%s — %s  •  %s" % [entry["title"],entry["artist"],modifiers.current_status]
+	if mode == TUTORIAL_MODE and tutorial_label.visible:
 		tutorial_label.text = song_level.tutorial_hint()
 	if _is_song_mode() and not replay_active:
 		if active and (song_level.in_pre_roll() or song_level.in_song_intro()):
@@ -617,7 +649,7 @@ func _lose(reason: String) -> void:
 	if run_finished:
 		return
 	run_finished = true
-	if _is_song_mode():
+	if _is_song_mode() or endless_song_mode >= 0:
 		song_level.stop()
 	replay.record(run_time, 0.0, runner, course, storm, true)
 	replay.finish(course,run_seed,mode,extras.cosmetic,reason,storm.gap_to(runner.distance))
@@ -1375,6 +1407,8 @@ func _refresh_profile() -> void:
 	var key_text := str(extras.keys.get(action, []))
 	var pad_text := str(extras.pads.get(action, []))
 	profile_label.text = "Unlocked %d / 8  |  Daily best %s\n%s" % [extras.achievements.size(), _distance_display(extras.best_for(1, Time.get_date_string_from_system(true))), board_status]
+	if mode_picker.get_selected_id() == 0:
+		profile_label.text += "\nENDLESS SHUFFLE • Available recordings rotate with matching modifiers and scenery."
 	if mode_picker.get_selected_id() == TUTORIAL_MODE:
 		profile_label.text = "STARMAN • DAVID BOWIE\nLearn steering and gates at a fixed pace. No storm."
 	elif mode_picker.get_selected_id() == CHALLENGE_MODE:
@@ -1524,6 +1558,9 @@ func _start_replay() -> void:
 	runner.set_first_person(false)
 	runner.apply_cosmetic(int(replay.archived.get("cosmetic", 0)))
 	var archived_mode := int(replay.archived.get("mode", 0))
+	course.endless_style = {}
+	endless_song_mode = -1
+	course.endless_song_events.assign(replay.archived.get("endless_song_events",[]))
 	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= LAST_SONG_MODE
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
 	course.fame_layout = archived_mode == FAME_MODE
@@ -1817,3 +1854,45 @@ func _show_music_credits() -> void:
 	dialog.close_requested.connect(dialog.queue_free)
 	add_child(dialog)
 	dialog.popup_centered(Vector2i(620,560))
+
+# Shuffle without replacement; a new bag cannot repeat the last track at its boundary.
+func _next_endless_song() -> void:
+	var previous := endless_song_mode
+	while not endless_song_available.is_empty():
+		if endless_song_bag.is_empty():
+			endless_song_bag.assign(endless_song_available)
+			for i in range(endless_song_bag.size()-1,0,-1):
+				var j := endless_song_rng.randi_range(0,i)
+				var swap := endless_song_bag[i]
+				endless_song_bag[i] = endless_song_bag[j]
+				endless_song_bag[j] = swap
+			if endless_song_bag.size() > 1 and endless_song_bag[-1] == previous:
+				var swap := endless_song_bag[0]
+				endless_song_bag[0] = endless_song_bag[-1]
+				endless_song_bag[-1] = swap
+		var candidate: int = endless_song_bag.pop_back()
+		song_level.prepare(candidate-TUTORIAL_MODE)
+		if song_level.preview:
+			endless_song_available.erase(candidate)
+			continue
+		endless_song_mode = candidate
+		var entry: Dictionary = SongLevelScript.metadata_for(candidate-TUTORIAL_MODE)
+		# No campaign pre-roll or fixed-speed movement in Endless.
+		song_level.pre_roll = 0.0
+		song_level.intro_seconds = 0.0
+		course.song_modifier = SongModifiers.for_mode(candidate)
+		course.song_cues = SongChart.resolve(candidate,str(entry["file"]),float(song_level.duration),0.0)
+		course.set_endless_style(candidate,entry,course.song_modifier,course.song_cues)
+		course.endless_song_events.append({"time":run_time,"mode":candidate,"cues":course.song_cues.duplicate(true)})
+		modifiers.reset(course.song_modifier)
+		effects.set_song_mode(true)
+		song_level.start(candidate-TUTORIAL_MODE,extras.soundtrack)
+		return
+	endless_song_mode = -1
+	song_level.stop()
+	course.endless_style = {}
+	course.song_modifier = {}
+	course.song_cues = []
+	modifiers.reset({})
+	effects.set_song_mode(false)
+	effects.activate_audio()
