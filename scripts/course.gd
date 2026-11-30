@@ -40,6 +40,8 @@ var rejected_layouts := 0
 var fixed_daily_layout := false
 var song_layout := false
 var tutorial_layout := false
+var fame_layout := false
+const FAME_COURSE: Array[String] = ["WIDE BASIN", "BANKED TURN", "DOUBLE BEND", "WIDE SLALOM", "BANKED DESCENT", "GRAND TURN", "CHICANE", "WAVE RUN", "DESCENDING SWEEP", "WIDE BASIN", "BANKED BOWL", "DOUBLE BEND", "HILLS", "S CURVE", "GRAND TURN", "WIDE SLALOM", "BANKED DESCENT", "CHICANE", "WAVE RUN", "WIDE BASIN", "DESCENDING SWEEP", "BANKED BOWL", "DOUBLE BEND", "CREST RUN", "S CURVE", "GRAND TURN", "WIDE SLALOM", "CHICANE", "BANKED DESCENT", "WAVE RUN", "DESCENDING SWEEP", "DOUBLE BEND", "BANKED BOWL", "GRAND TURN", "WIDE BASIN", "LONG DESCENT"]
 var song_speed := 0.0
 var song_duration := 0.0
 const SongScenery = preload("res://scripts/song_scenery.gd")
@@ -163,6 +165,8 @@ func _kind(index: int) -> String:
 	if song_layout:
 		if tutorial_layout:
 			return TUTORIAL_COURSE[index] if index < TUTORIAL_COURSE.size() else "WIDE BASIN"
+		if fame_layout:
+			return FAME_COURSE[index] if index < FAME_COURSE.size() else "WIDE BASIN"
 		# Safe runout after the authored sequence for very fast players.
 		return SONG_COURSE[index] if index < SONG_COURSE.size() else "RECOVERY RUN"
 	if not sustained_roll_queue.is_empty():
@@ -376,7 +380,7 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 	var length := bank_length(kind, planned_speed)
 	if song_layout:
 		# Divide the actual recording into the authored sections. Each chunk occupies a fixed time window.
-		var count := TUTORIAL_COURSE.size() if tutorial_layout else SONG_COURSE.size()
+		var count := TUTORIAL_COURSE.size() if tutorial_layout else (FAME_COURSE.size() if fame_layout else SONG_COURSE.size())
 		length = (song_speed * song_duration + 8.0) / float(count)
 		if index >= count:
 			length = maxf(CHUNK_LENGTH, song_speed * 6.0)
@@ -496,7 +500,7 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	var hazards: Array[Dictionary] = []
 	_build_mesh(node, points, start_s, kind, index, step_length)
 	if song_layout:
-		SongScenery.decorate(node, points, index, tutorial_layout)
+		SongScenery.decorate(node, points, index, 0 if tutorial_layout else (2 if fame_layout else 1))
 	for item in layout:
 		var at: float = item["at"]
 		var i := mini(int(floor(at)), STEPS - 1)
@@ -570,7 +574,7 @@ func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], 
 func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_length: float, planned_speed: float) -> Array[Dictionary]:
 	if song_layout:
 		var authored: Array[Dictionary] = []
-		var count := TUTORIAL_COURSE.size() if tutorial_layout else SONG_COURSE.size()
+		var count := TUTORIAL_COURSE.size() if tutorial_layout else (FAME_COURSE.size() if fame_layout else SONG_COURSE.size())
 		if index >= count or index >= count - 1 or index < (3 if tutorial_layout else 1):
 			return authored
 		# Gate walls span the ordinary 120 m track. Do not put them in
@@ -582,7 +586,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			var at := 96.0 if tutorial_layout else (52.0 + float(row) * 88.0)
 			var side := -1.0 if (index + row) % 2 == 0 else 1.0
 			var opening := side * (19.0 if tutorial_layout else 30.0)
-			var gap := 42.0 if tutorial_layout else 27.0
+			var gap := 42.0 if tutorial_layout else (23.0 if fame_layout else 27.0)
 			authored.append({"at": at, "lane": opening, "gap": gap, "gate": true})
 		return authored
 	if not showcase_layout:
@@ -755,6 +759,8 @@ func track_color(distance: float, accent: float = 0.0, saturation: float = 0.84,
 		var stage_hues: Array[float] = [0.09, 0.94, 0.48, 0.79]
 		if tutorial_layout:
 			stage_hues.assign([0.58, 0.69, 0.79, 0.50])
+		elif fame_layout:
+			stage_hues.assign([0.11, 0.98, 0.78, 0.15])
 		var stage := int(floor(maxf(0.0, distance) / 1600.0))
 		return Color.from_hsv(fposmod(stage_hues[posmod(stage, stage_hues.size())] + accent, 1.0), saturation, value)
 	# Continuous transition between terrain palettes, with no seam flashes.
