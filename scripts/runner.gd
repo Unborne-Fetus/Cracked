@@ -1047,7 +1047,7 @@ func _flight_step(delta: float, course: Node3D, steer: float) -> void:
 		var new_clear: float = course.call("surface_clearance", distance, lane, height, 1) if not grounded else 0.0
 		_reward_gates(course, old_s, old_lane, old_clear, new_clear)
 
-func tick(delta: float, course: Node3D) -> void:
+func tick(delta: float, course: Node3D, modifier: Dictionary = {}, song_time: float = 0.0) -> void:
 	if fallen:
 		return
 	# Ground adhesion is authoritative; legacy replay/input state cannot launch the bike.
@@ -1126,7 +1126,10 @@ func tick(delta: float, course: Node3D) -> void:
 		# Input changes heading; the board and rider turn with it.
 		# At high speed limit lateral travel, not the steering response.
 		var max_angle := minf(0.83,asin(clampf(65.0/maxf(speed,MIN_SPEED),0.0,1.0)))
-		var desired := steer*screen_steer_sign*max_angle*steering_factor*traction
+		var control := SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y)
+		var modified_steer := clampf(control.x/34.0,-1.0,1.0)
+		var desired := modified_steer*max_angle*steering_factor*traction
+		var response := 5.8*clampf(control.y/145.0,0.30,1.35)
 		var ahead := distance + maxf(12.0,speed*0.65)
 		var guided_ahead: float = course.call("guided_fork_lane",ahead,lane,lane,steer*screen_steer_sign)
 		if absf(guided_ahead-lane) > 0.01:
@@ -1134,7 +1137,7 @@ func tick(delta: float, course: Node3D) -> void:
 			if absf(guide_angle) > absf(desired) or guide_angle*desired < 0.0:
 				desired = guide_angle
 		var initial_heading := steering_heading if absf(drift_amount)>0.01 else asin(clampf(lateral_speed/maxf(speed,MIN_SPEED),-0.95,0.95))
-		steering_heading = move_toward(initial_heading,desired,delta*5.8)
+		steering_heading = move_toward(initial_heading,desired,delta*response)
 		var drift_velocity := drift_amount*screen_steer_sign*minf(38.0,speed*0.70)*traction
 		lateral_speed = clampf(speed*sin(steering_heading)+drift_velocity,-speed*0.90,speed*0.90)+wall_drift
 		var forward_speed := sqrt(maxf(0.0,speed*speed-pow(lateral_speed-wall_drift,2.0)))
