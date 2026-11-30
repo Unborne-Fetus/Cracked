@@ -10,6 +10,14 @@ const SongLevelScript = preload("res://scripts/song_level.gd")
 const TUTORIAL_MODE := 6
 const CHALLENGE_MODE := 7
 const FAME_MODE := 8
+const VEGAS_MODE := 21
+const VEGAS_SLOW_RATE := 0.25
+const VEGAS_SLOW_DURATION := 5.0
+const VEGAS_RECHARGE := 10.0
+var vegas_slow_left := 0.0
+var vegas_recharge_left := 0.0
+var vegas_power_label: Label
+var vegas_power_button: Button
 const FINAL_MODE := 17
 const KICKSTART_MODE := 18
 const FIRE_MODE := 19
@@ -219,6 +227,7 @@ func _next_song_level() -> void:
 		_restart()
 
 func _restart() -> void:
+	_reset_vegas_power()
 	chorus_checkpoint = 0.0
 	checkpoint_gates = 0
 	checkpoint_attempts = 0
@@ -317,7 +326,13 @@ func _physics_process(delta: float) -> void:
 	if replay_active or paused or run_finished:
 		return
 	run_time += delta
+	var vegas_rate := 1.0
+	var vegas_steering := 1.0
 	if _is_song_mode():
+		if mode == VEGAS_MODE:
+			vegas_rate = _tick_vegas_power(delta)
+			vegas_steering = 2.0 if vegas_rate < 1.0 else 1.0
+			song_level.set_playback_rate(vegas_rate)
 		song_level.tick(delta, extras.soundtrack)
 		run_time = song_level.timeline_elapsed()
 	elif mode == 0 and endless_song_mode >= 0:
@@ -332,8 +347,8 @@ func _physics_process(delta: float) -> void:
 		var old_s: float = runner.distance
 		var old_lane: float = runner.lane
 		var active_modifier: Dictionary = course.song_modifier if not song_level.in_pre_roll() and not song_level.in_song_intro() else {}
-		var velocity: float = course.song_velocity_at(run_time)
-		runner.tick_song(delta, course, course.song_distance_at(run_time), velocity, active_modifier, run_time)
+		var velocity: float = course.song_velocity_at(run_time)*vegas_rate
+		runner.tick_song(delta, course, course.song_distance_at(run_time), velocity, active_modifier, run_time,vegas_steering)
 		var hazard_hits: int = modifiers.update(course,old_s,runner.distance,old_lane,runner.lane,run_time,velocity)
 		if hazard_hits > 0:
 			runner.hits += hazard_hits
@@ -667,6 +682,11 @@ func _update_hud() -> void:
 	var active: bool = not replay_active and not run_finished and not paused
 	for touch_button in touch_buttons:
 		touch_button.visible = touch_ui_active and active
+	if is_instance_valid(vegas_power_label):
+		vegas_power_label.visible = mode == VEGAS_MODE and active
+		vegas_power_label.text = _vegas_power_text()
+		vegas_power_button.visible = touch_ui_active and active and mode == VEGAS_MODE
+		vegas_power_button.disabled = vegas_slow_left>0.0 or vegas_recharge_left>0.0
 	distance_label.text = "DISTANCE  " + _distance_display(maxf(0.0, runner.distance - 8.0))
 	clock_label.text = "TIME  %02d:%05.2f" % [int(run_time / 60.0), fmod(run_time, 60.0)]
 	var saved_best: float = extras.best_for(mode, run_day)
@@ -914,6 +934,9 @@ func _pad_button(button: int) -> bool:
 				elif control is Button and not control.disabled:
 					control.pressed.emit()
 		return true
+	if mode == VEGAS_MODE and not run_finished and button == JOY_BUTTON_A:
+		_activate_vegas_power()
+		return true
 	if _bound_pad("recenter", button, JOY_BUTTON_LEFT_STICK):
 		_recenter_camera()
 		return true
@@ -1024,6 +1047,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if paused:
 		return
+	if mode == VEGAS_MODE and not run_finished and key.keycode == KEY_SPACE:
+		_activate_vegas_power()
+		get_viewport().set_input_as_handled()
+		return
 	if _bound_key("recenter", key.keycode, KEY_G):
 		get_viewport().set_input_as_handled()
 		_recenter_camera()
@@ -1093,6 +1120,9 @@ func _create_hud() -> void:
 	stack.add_child(clock_label)
 	record_label = _label("", 19, Color(0.99, 0.79, 0.41))
 	stack.add_child(record_label)
+	vegas_power_label = _label("",20,Color(1.0,0.82,0.36))
+	stack.add_child(vegas_power_label)
+	vegas_power_label.hide()
 	for stat in [distance_label, clock_label, record_label]:
 		stat.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
 		stat.add_theme_constant_override("shadow_offset_x", 1)
@@ -1135,6 +1165,10 @@ func _create_hud() -> void:
 	var recenter := _button("CENTER", -394, -276, 202, true)
 	root.add_child(recenter)
 	recenter.pressed.connect(_recenter_camera)
+	vegas_power_button = _button("SLOW TIME", -266, -148, 202, true)
+	root.add_child(vegas_power_button)
+	vegas_power_button.pressed.connect(_activate_vegas_power)
+	vegas_power_button.hide()
 	touch_buttons.assign([left, right, slide, view, recenter])
 	touch_ui_active = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 	for touch_button in touch_buttons:
@@ -2051,6 +2085,7 @@ func _retry_run() -> void:
 		_restart()
 		return
 	checkpoint_attempts += 1
+	_reset_vegas_power()
 	run_finished = false
 	replay_active = false
 	replay_playing = false
@@ -2137,3 +2172,33 @@ func _update_fame_lighting() -> void:
 		reactive_sky.set_shader_parameter("blackout",0.96*(1.0-progress) if active else 0.0)
 	course.set_dark_stage(active)
 	mountain_mesh.visible = not active and not course.song_layout
+
+func _reset_vegas_power() -> void:
+	vegas_slow_left = 0.0
+	vegas_recharge_left = 0.0
+	if is_instance_valid(song_level):
+		song_level.set_playback_rate(1.0)
+
+func _activate_vegas_power() -> void:
+	if mode != VEGAS_MODE or paused or run_finished or replay_active or vegas_slow_left>0.0 or vegas_recharge_left>0.0:
+		return
+	vegas_slow_left = VEGAS_SLOW_DURATION
+	song_level.set_playback_rate(VEGAS_SLOW_RATE)
+
+func _tick_vegas_power(delta: float) -> float:
+	if vegas_slow_left>0.0:
+		var active := minf(vegas_slow_left,delta)
+		vegas_slow_left = maxf(0.0,vegas_slow_left-delta)
+		if vegas_slow_left<0.00001:
+			vegas_slow_left = 0.0
+			vegas_recharge_left = maxf(0.0,VEGAS_RECHARGE-(delta-active))
+		return lerpf(1.0,VEGAS_SLOW_RATE,active/maxf(delta,0.000001))
+	vegas_recharge_left = maxf(0.0,vegas_recharge_left-delta)
+	return 1.0
+
+func _vegas_power_text() -> String:
+	if vegas_slow_left>0.0:
+		return "SLOW TIME  •  %.1fs  |  25%% SPEED  /  2× STEERING" % vegas_slow_left
+	if vegas_recharge_left>0.0:
+		return "SLOW TIME  •  RECHARGING %.1fs" % vegas_recharge_left
+	return "SLOW TIME READY  •  SPACE / A / TOUCH"
