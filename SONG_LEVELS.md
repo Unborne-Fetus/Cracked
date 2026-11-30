@@ -1,0 +1,99 @@
+# Song levels
+
+Open Escape → Modes / Levels → Start Selected Run. Endless and the other existing modes are unchanged.
+
+1. **Starman — David Bowie:** guided tutorial. Wide terrain, gentle bends, no storm, initial obstacle-free runway, later sparse obstacles and slipstreams. Time-based HUD prompts cover automatic forward movement, steering, navigation gates, fixed speed, and the difference between song mode and Endless. Slide and steer practice receive feedback. Completion offers Next Level.
+2. **She's a Lady — Tom Jones:** first full challenge, with larger sweeps, denser authored obstacles, gold/magenta/teal stage colors and no storm.
+
+Both have deterministic layouts and separate mode records. No jumping or diving controls are taught because the current game is ground-only. No new speed cap.
+
+## Authorized audio
+
+Supply your authorized recording in `audio/levels/starman.mp3` and `audio/levels/shes_a_lady.mp3` (also accepts imported .ogg or .wav). Desktop user data also supports the matching .mp3 or .ogg filenames. No recordings are included. Silent previews run for 250 and 165 seconds respectively; those are provisional durations, not measured masters.
+
+Music is non-looping and controls the level clock. Pause freezes playback, retry starts at zero, and the endless soundtrack is muted. Replay retains geometry, not the recording. Tutorial prompts use provisional percentages; map progression now follows the audio clock, but exact musical cue timestamps still need measurement. Tune both against the actual recording and playtest.
+
+## Regression checklist
+
+- Start both song levels, then switch back to Endless; confirm distinct seeds, geometry, and no storm in song levels only.
+- Verify tutorial prompts, practice feedback, and Next Level on completion, including controller A.
+- Verify pause/resume, retry, mute, loss, song end, and no overlapping audio.
+- Verify imported MP3 and OGG playback in desktop and web builds.
+- Verify fixed routes across different player inputs and adjust tutorial geometry and cue timing using the actual masters.
+
+## Fixed-speed navigation revision
+- Starman uses 45 m/s, She's a Lady uses 70 m/s. Audio time sets course distance, including when steering. No momentum acceleration, obstacle slowdown, or storm in either song level; Endless and its variants keep their mechanics.
+- Song durations scale the authored course length. Alternating navigation gates award clean passes; collisions count against a clean run without rewinding. Tutorial gates are wider, with a clear introduction. Both levels can be finished with mistakes.
+- Mountains are hidden; original procedural neon stars/planets or vintage dancer/disco-ball signs stream with the track. Replay uses the archived mode for scenery.
+- Speeds and gate widths are initial tuning decisions. Actual beat timestamps, visual inspection, collision playability, audio and replay testing are outstanding.
+
+## Later campaign level: Fame — Irene Cara
+Permission confirmed by user; Level 08 in the provisional campaign order. Initial 80 m/s fixed pace, 36 authored sections, 23 m navigation openings, theatrical microphone/star/spotlight neon outlines. No storm or mountains. Use `audio/levels/fame.mp3` (or supported equivalent) when an authorized recording is supplied. The 315-second silent preview is provisional, not a measured track duration. The final map and timing must be tuned against the chosen recording.
+
+## Campaign roadmap — November 30
+
+User-reported permission has been received for Eddie Johns's **Magic Party** and **More Spell on You**, and Little Richard's **King of Rock and Roll**. Reserve King of Rock and Roll as the final level of the campaign. The two Eddie Johns levels will be placed between the opening levels and the finale; their exact order is not decided.
+
+Current progression:
+- Level 01: Starman — David Bowie (tutorial).
+- Level 02: She's a Lady — Tom Jones.
+- Intermediate levels: Magic Party and More Spell on You — Eddie Johns (order TBD).
+- Later level: Fame — Irene Cara (Level 08).
+- Final level: King of Rock and Roll — Little Richard.
+
+No additional recording is included by this roadmap update. Exact track versions, audio files, timing and map authoring remain to be supplied or completed. Other soundtrack candidates remain unapproved for inclusion unless the user confirms permission.
+
+## Approved campaign roster
+
+The order below is provisional except the tutorial, second level, and Little Richard finale. Fame and Kickstart My Heart are now permission-confirmed and included. No audio is bundled.
+
+| Level | Song | Artist | Fixed speed (m/s) | Track sections | Theme | Audio filename |
+|---|---|---|---:|---:|---|---|
+| 1 | Starman | David Bowie | 45 | 24 | Cosmic | starman.mp3 |
+| 2 | She’s a Lady | Tom Jones | 70 | 25 | Neon dancers | shes_a_lady.mp3 |
+| 3 | Magic Party | Eddie Johns | 72 | 23 | Magic show / floating neon cards and wands | magic_party.mp3 |
+| 4 | More Spell on You | Eddie Johns | 74 | 31 | Mystical groove / luminous eyes and spirals | more_spell_on_you.mp3 |
+| 5 | Can't Stop the Music | Village People | 75 | 22 | Disco records, rainbow dance tiles and moving rhythm gates | cant_stop_the_music.mp3 |
+| 6 | Viva Las Vegas | Elvis Presley | 76 | 17 | Neon marquees, starbursts and signposted zigzag lanes | viva_las_vegas.mp3 |
+| 7 | Burning Love | Elvis Presley | 76 | 21 | Flaming hearts and red-orange neon | burning_love.mp3 |
+| 8 | It's Raining Men | The Weather Girls | 77 | 30 | Neon rain, clouds and umbrellas | its_raining_men.mp3 |
+| 9 | Move On Up | Curtis Mayfield | 80 | 36 | Sunrise, upward arrows and brass-inspired motifs | move_on_up.mp3 |
+| 10 | Fame | Irene Cara | 80 | 36 | Theatrical microphones and stage lights | fame.mp3 |
+| 11 | Great Balls of Fire | Jerry Lee Lewis | 82 | 16 | Falling fireballs and fiery piano | great_balls_of_fire.mp3 |
+| 12 | Keep Yourself Alive | Queen | 84 | 24 | Neon life rings, recovery lanes and electric green signal lights | keep_yourself_alive.mp3 |
+| 13 | Rock and Roll All Nite | KISS | 85 | 23 | Concert guitars and neon stage towers | rock_and_roll_all_nite.mp3 |
+| 14 | Cum On Feel the Noize | Quiet Riot | 88 | 25 | Neon loudspeakers, equalizers and directional bass pushes | cum_on_feel_the_noize.mp3 |
+| 15 | Don't Stop Me Now | Queen | 90 | 23 | Rocket ships, comets and racing stars | dont_stop_me_now.mp3 |
+| 16 | Thunderstruck | AC/DC | 95 | 29 | Electric lightning bolts and high-voltage pylons | thunderstruck.mp3 |
+| 17 | Kickstart My Heart | Mötley Crüe | 98 | 33 | Neon tachometers, racing chevrons and electric hearts | kickstart_my_heart.mp3 |
+| 18 | War | Edwin Starr | 99 | 26 | Abstract warning chevrons, stark red/amber signage and abrupt stop-start patterns | war.mp3 |
+| 19 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
+
+Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the full nineteen-song campaign. Stable mode IDs preserve existing records and replays even when the display order changes. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
+
+## Cinematic openings
+
+Two levels have configurable pre-song buffers followed by a gate-free musical introduction. The rider travels at the normal fixed level speed from the first frame. A title/countdown is shown before music begins; the entire recording starts at zero, uncut. During the song intro, gentle course geometry and scenery provide a visual build-up before scored gates begin. The song clock excludes the silent buffer, while the course and replay timeline include it. Pause freezes both clocks; restart resets both. Defaults pending the actual masters:
+
+| Song | Pre-song buffer | Gate-free song intro | Opening title |
+|---|---:|---:|---|
+| It's Raining Men | 3 s | 20 s | THE WEATHER REPORT |
+| King of Rock and Roll | 5 s | 30 s | THE KING TAKES THE STAGE |
+
+These are authored gameplay timing defaults, not claims about exact musical timestamps. Adjust song_intro once the supplied masters can be inspected. Other levels retain their previous starts unless assigned an intro profile.
+
+## Song modifiers
+
+Each level has its own profile; song-only steering changes and deterministic hazards never alter forward distance. Starman uses modest automatic low-gravity hops; She's a Lady rhythmic sway; Magic Party irregular center/side gate openings; More Spell on You short warned mirror-steering windows; Burning Love heated patches; It's Raining Men visual rain and reduced lateral traction; Move On Up bank-induced lateral drift; Fame green spotlight targets; Great Balls of Fire falling meteors; Rock and Roll All Nite soundwave lanes; Don't Stop Me Now comet crossings; Thunderstruck lightning; Kickstart My Heart pulsed steering response; King of Rock and Roll a medley of previously encountered mechanics. Hazards reserve whole chunks instead of overlapping gates; colored markers telegraph targets up to four seconds before contact. Scored impacts cost a collision, not speed. Pre-song and song intro buffers remain clear. Preview durations, hazards and tuning need runtime verification. Audio is not included.
+
+## Musical arrangement charts
+Each of the nineteen songs now has its own provisional cue chart in scripts/song_cue_chart.gd. The audio clock controls cue labels, smooth track/sky colors, and exact-distance accents. The chunk containing a geometry cue uses the authored centerpiece (sweeps, hills, 360-degree banked rolls, etc.). This is a roll of the ribbon, not a vertical loop. Rain retains its traction modifier; thunderclaps add lightning, palette changes and a rolling centerpiece. Cinematic intro lightning is decorative; after the intro cue hazards reserve the corresponding chunk to avoid competing gates. No full-screen strobes. The cue fractions are **not measured recording timestamps**. Supply exact cues from your authorized master in user://<stem>.cues.json or audio/levels/<stem>.cues.json (include JSON in export filter). Example format: {"cues":[{"time":0,"label":"Opening","hue":0.63,"geometry":"","accent":""},{"time":24.5,"label":"Thunderclap","hue":0.78,"geometry":"360 BANK","accent":"lightning"}]}. Example seconds are illustrative only. Replay snapshots resolved cues. Runtime validation and audio-specific chart authoring remain outstanding.
+
+## Five additional permission-confirmed songs
+The user's title War is provisionally interpreted as Edwin Starr's recording. Confirm the recording before timing the final chart. All five use separate fixed-speed routes, modifiers, neon motifs and provisional arrangement charts. War uses cue-dependent call-and-response gate patterns and contrasting geometry, not an abrupt forward-speed change. The warning scenery is abstract. Exact chart times and preview lengths are not verified recording durations. No audio is included.
+
+## First four supplied recording analysis
+All four uploaded MP3s decoded without reported errors. Stereo, 44.1 kHz; no artist/title metadata. Decoded durations (excluding MP3 padding) and approximate onset-autocorrelation tempi: Starman 254.282 s (~101 BPM), She's a Lady 174.150 s (~120 BPM), Magic Party 244.367 s (~126 BPM), More Spell on You 310.683 s (~133 BPM). These are estimated tempi, not verified beat grids. The charts now use seconds derived from detected changes in band-energy features, not placeholder fractions. The labels describe intended game choreography, not verified musical section names. More Spell on You expands to 31 sections to preserve density. Retain the existing -5 dB music gain: decoded stereo sample peaks in three recordings slightly exceed nominal full scale; this is not evidence of pre-existing clipping. Audio assets are not committed. Place the authorized local MP3 files under the existing canonical stems. Runtime and listening-based cue refinement are outstanding.
+
+## Play on the published browser version
+Pause → Modes / Levels → choose a song → LOAD SONG MP3 (LOCAL) → choose its authorized MP3 → START SELECTED RUN. The browser reads the file locally and stores it under the matching user-data stem; no upload or network transfer. The native build uses a file dialog. Max MP3 size 32 MB. Without a local recording, the silent preview remains available. Imported audio does not need embedded title metadata. Browser storage persistence depends on browser settings. The import and published build require runtime verification.

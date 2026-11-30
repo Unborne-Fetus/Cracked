@@ -1,6 +1,7 @@
 extends Node3D
 ## Grounded lightcycle stays attached to the ribbon on every live tick.
 
+const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const START_SPEED := 22.0
 const MIN_SPEED := 7.0
 const RESTART_ACCEL := 12.0
@@ -1245,3 +1246,68 @@ func _resolve_loop_flight(course: Node3D, previous: Vector3, next: Vector3, old_
 	transform=Transform3D(air_basis,next)
 	speed=maxf(0.0,speed-AIR_DRAG*delta)
 	_check_fall(course,next,Vector3(distance,lane,height),delta)
+
+# Song levels use an audio-clock distance instead of the endless momentum model.
+# Steering is independent of forward progress; a collision costs score, never time.
+func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float, modifier: Dictionary = {}, song_time: float = 0.0) -> void:
+	speed = fixed_speed
+	grounded = true
+	var lunar := str(modifier.get("steering","")) == "lunar"
+	if not lunar:
+		height = 0.0
+		vertical_speed = 0.0
+	air_velocity = Vector3.ZERO
+	surface_side = 1
+	diving = false
+	is_sliding = _slide_input()
+	var steer := touch_axis
+	if key_down("left", [KEY_A, KEY_LEFT]):
+		steer -= 1.0
+	if key_down("right", [KEY_D, KEY_RIGHT]):
+		steer += 1.0
+	steer = clampf(steer + _pad_steer(), -1.0, 1.0)
+	var frame: Transform3D = course.call("surface_frame", distance, lane, 1)
+	var base: Transform3D = course.call("sample", distance)
+	var screen_right := (-base.basis.z).cross(Vector3.UP).normalized()
+	var alignment := frame.basis.x.dot(screen_right)
+	if absf(alignment) > 0.18:
+		screen_steer_sign = signf(alignment)
+	var control: Vector2 = SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y)
+	lateral_speed = move_toward(lateral_speed, control.x, delta * control.y)
+	steering_heading = atan2(lateral_speed, fixed_speed)
+	var next_s := maxf(distance, target_s)
+	course.call("stream", next_s, fixed_speed)
+	var edge: float = course.call("half_width_at", next_s)
+	var next_lane := clampf(lane + lateral_speed * delta, -edge + 1.0, edge - 1.0)
+	if next_lane <= -edge+1.01 or next_lane >= edge-1.01:
+		lateral_speed = 0.0
+	var old_height := height
+	if lunar:
+		# Modest automatic low-gravity hops over crests; the rider remains
+		# on the course coordinate and forward speed never changes.
+		var next_frame: Transform3D = course.call("surface_frame",next_s,next_lane,1)
+		var crest := -frame.basis.z.y > 0.02 and -next_frame.basis.z.y <= 0.02
+		if crest and height <= 0.01 and vertical_speed <= 0.0:
+			vertical_speed = 3.8
+		if height > 0.0 or vertical_speed > 0.0:
+			vertical_speed -= 5.5*delta
+			height = maxf(0.0,height+vertical_speed*delta)
+			if height <= 0.0:
+				vertical_speed = 0.0
+	hit_timer = maxf(0.0, hit_timer - delta)
+	gate_timer = maxf(0.0, gate_timer - delta)
+	var collisions: int = course.call("swept_obstacles", distance, next_s, lane, next_lane, old_height, height, 0.95 if is_sliding else 1.7)
+	if collisions > 0:
+		hits += collisions
+		hit_timer = 0.35
+	var passed: int = course.call("collect_clean_gates", distance, next_s, lane, next_lane, old_height, height)
+	if passed > 0:
+		clean_gates += passed
+		gate_timer = 0.8
+	distance = next_s
+	lane = next_lane
+	sync_pose(course)
+	if lunar:
+		avatar.position.y = height
+	avatar.scale.y = lerpf(avatar.scale.y, 0.55 if is_sliding else 1.0, minf(delta * 12.0, 1.0))
+	_update_rider_animation(delta)

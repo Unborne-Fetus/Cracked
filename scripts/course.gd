@@ -38,6 +38,26 @@ var demanding_sections := 0
 var recovery_sections := 0
 var rejected_layouts := 0
 var fixed_daily_layout := false
+var song_layout := false
+var tutorial_layout := false
+var fame_layout := false
+var extra_song: Dictionary = {}
+var song_modifier: Dictionary = {}
+var song_cues: Array = []
+const SongChart = preload("res://scripts/song_cue_chart.gd")
+
+func _song_section_count() -> int:
+	if not extra_song.is_empty():
+		return extra_song["route"].size()
+	return TUTORIAL_COURSE.size() if tutorial_layout else (FAME_COURSE.size() if fame_layout else SONG_COURSE.size())
+const FAME_COURSE: Array[String] = ["WIDE BASIN", "BANKED TURN", "DOUBLE BEND", "WIDE SLALOM", "BANKED DESCENT", "GRAND TURN", "CHICANE", "WAVE RUN", "DESCENDING SWEEP", "WIDE BASIN", "BANKED BOWL", "DOUBLE BEND", "HILLS", "S CURVE", "GRAND TURN", "WIDE SLALOM", "BANKED DESCENT", "CHICANE", "WAVE RUN", "WIDE BASIN", "DESCENDING SWEEP", "BANKED BOWL", "DOUBLE BEND", "CREST RUN", "S CURVE", "GRAND TURN", "WIDE SLALOM", "CHICANE", "BANKED DESCENT", "WAVE RUN", "DESCENDING SWEEP", "DOUBLE BEND", "BANKED BOWL", "GRAND TURN", "WIDE BASIN", "LONG DESCENT"]
+var song_speed := 0.0
+var song_duration := 0.0
+var song_intro_duration := 0.0
+const SongScenery = preload("res://scripts/song_scenery.gd")
+const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
+# Authored sequence; deterministic regardless of the rider’s speed or lane.
+const SONG_COURSE: Array[String] = ["LONG DESCENT", "BANKED TURN", "WIDE SLALOM", "SLIPSTREAM", "DOUBLE BEND", "BANKED DESCENT", "GRAND TURN", "WAVE RUN", "RECOVERY RUN", "S CURVE", "DESCENDING SWEEP", "SLIPSTREAM", "BANKED BOWL", "CHICANE", "LONG DESCENT", "WIDE SLALOM", "DOUBLE BEND", "GRAND TURN", "SLIPSTREAM", "BANKED DESCENT", "WAVE RUN", "CREST RUN", "DESCENDING SWEEP", "WIDE BASIN", "LONG DESCENT"]
 # Fixed sequence is a test fixture only, never the default live course.
 var showcase_layout := false
 var recent_kinds: Array[String] = []
@@ -152,6 +172,21 @@ func _showcase_kind(index: int) -> String:
 	return ""
 
 func _kind(index: int) -> String:
+	if song_layout:
+		var centerpiece := _song_centerpiece(index)
+		if not centerpiece.is_empty():
+			return centerpiece
+		if not extra_song.is_empty():
+			var intro_route: Array = extra_song.get("intro_route", [])
+			if not intro_route.is_empty() and chunk_starts[index] < 8.0 + song_speed * song_intro_duration:
+				return str(intro_route[mini(index, intro_route.size() - 1)])
+			return str(extra_song["route"][index]) if index < _song_section_count() else "WIDE BASIN"
+		if tutorial_layout:
+			return TUTORIAL_COURSE[index] if index < TUTORIAL_COURSE.size() else "WIDE BASIN"
+		if fame_layout:
+			return FAME_COURSE[index] if index < FAME_COURSE.size() else "WIDE BASIN"
+		# Safe runout after the authored sequence for very fast players.
+		return SONG_COURSE[index] if index < SONG_COURSE.size() else "RECOVERY RUN"
 	if not sustained_roll_queue.is_empty():
 		return sustained_roll_queue.pop_front()
 	if showcase_layout:
@@ -354,12 +389,20 @@ func _orientation(kind: String, u: float, start_yaw: float, target_yaw: float, b
 	return Basis(right, up, -forward).orthonormalized()
 
 func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
-	if fixed_daily_layout:
+	if song_layout:
+		planned_speed = song_speed
+	elif fixed_daily_layout:
 		planned_speed = 65.0 + minf(float(index) * 2.0, 130.0)
 	var kind := _kind(index)
 	var start_s := chunk_starts[index]
 	var length := bank_length(kind, planned_speed)
-	if not showcase_layout:
+	if song_layout:
+		# Divide the actual recording into the authored sections. Each chunk occupies a fixed time window.
+		var count := _song_section_count()
+		length = (song_speed * song_duration + 8.0) / float(count)
+		if index >= count:
+			length = maxf(CHUNK_LENGTH, song_speed * 6.0)
+	elif not showcase_layout:
 		# Independent, seeded longitudinal variation. Stretch technical
 		# sections, rather than squeezing banks below the safe base length.
 		length *= rng.randf_range(1.0,1.45)
@@ -370,6 +413,8 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 			length = maxf(length,maxf(560.0,planned_speed*6.0))
 	var step_length := length / float(STEPS)
 	var strength := 1.0 if showcase_layout and index < 6 else rng.randf_range(0.72, 1.22)
+	if song_layout and tutorial_layout:
+		strength *= 0.7
 	var start_yaw := yaw
 	var target_yaw := yaw
 	var bank_sign := -1.0 if rng.randf() < 0.5 else 1.0
@@ -391,7 +436,7 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 	var points := _make_points(kind, start_yaw, target_yaw, bank_sign, strength, step_length)
 	var layout := _plan_obstacles(index, kind, points, step_length, planned_speed)
 	var forecast := _validate_routes(index, kind, points, step_length, layout, route_forecast)
-	if (not showcase_layout or index >= 29) and not is_extreme_bank(kind) and kind != "RECOVERY RUN" and (not bool(forecast["valid"]) or float(forecast["min_gap"]) < 14.0):
+	if not song_layout and (not showcase_layout or index >= 29) and not is_extreme_bank(kind) and kind != "RECOVERY RUN" and (not bool(forecast["valid"]) or float(forecast["min_gap"]) < 14.0):
 		rejected_layouts += 1
 		# First remove optional obstacles; if terrain itself remains risky,
 		# replace it with a clear downhill recovery stretch.
@@ -472,6 +517,8 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	add_child(node)
 	var hazards: Array[Dictionary] = []
 	_build_mesh(node, points, start_s, kind, index, step_length)
+	if song_layout:
+		SongScenery.decorate(node, points, index, int(extra_song.get("theme", 0 if tutorial_layout else (2 if fame_layout else 1))))
 	for item in layout:
 		var at: float = item["at"]
 		var i := mini(int(floor(at)), STEPS - 1)
@@ -543,6 +590,40 @@ func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], 
 	return layout
 
 func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_length: float, planned_speed: float) -> Array[Dictionary]:
+	if song_layout:
+		var authored: Array[Dictionary] = []
+		var count := _song_section_count()
+		if index >= count or index >= count - 1 or index < (3 if tutorial_layout else 1):
+			return authored
+		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
+			return authored
+		# Gate walls span the ordinary 120 m track. Do not put them in
+		# expanded basins, where the outer lane could bypass the wall.
+		if kind == "WIDE BASIN" or is_extreme_bank(kind):
+			return authored
+		var rows := 1 if tutorial_layout else 2
+		for row in range(rows):
+			var at := 96.0 if tutorial_layout else (52.0 + float(row) * 88.0)
+			# Do not place scored gates until the cinematic/song opening has ended.
+			if song_intro_duration > 0.0 and chunk_starts[index] + at * step_length < 8.0 + song_speed * song_intro_duration:
+				continue
+			var side := -1.0 if (index + row) % 2 == 0 else 1.0
+			var opening := side * float(extra_song.get("offset", 19.0 if tutorial_layout else 30.0))
+			var pattern := str(song_modifier.get("steering",""))
+			if pattern == "magic":
+				opening = float([0.0, -27.0, 27.0, 0.0][posmod(index * 2 + row,4)])
+			elif pattern == "disco":
+				opening = float([-26.0,0.0,26.0][posmod(index*2+row,3)])
+			elif pattern == "marquee":
+				opening = float([-35.0,0.0,35.0,0.0][posmod(index*2+row,4)])
+			elif pattern == "call_response":
+				var gate_time := maxf(0.0,(chunk_starts[index]+at*step_length-8.0)/maxf(song_speed,1.0))
+				var phase := SongChart.phase_at(song_cues,gate_time)
+				var phase_index := song_cues.find(phase)
+				opening = float([-30.0,30.0,0.0][posmod(phase_index+row,3)])
+			var gap := float(extra_song.get("gap", 42.0 if tutorial_layout else (23.0 if fame_layout else 27.0)))
+			authored.append({"at": at, "lane": opening, "gap": gap, "gate": true})
+		return authored
 	if not showcase_layout:
 		return _plan_live_obstacles(index, kind, points, step_length, planned_speed)
 	var layout: Array[Dictionary] = []
@@ -683,7 +764,7 @@ func set_pursuit_context(at: float, across: float, speed: float, gap: float, sto
 	pursuit_context = {"at": at, "lane": across, "speed": speed, "gap": gap, "storm_speed": storm_speed, "time": elapsed, "min_gap": gap, "valid": true}
 
 func _refresh_forecast() -> void:
-	if fixed_daily_layout or pursuit_context.is_empty() or next_index == 0:
+	if song_layout or fixed_daily_layout or pursuit_context.is_empty() or next_index == 0:
 		return
 	var at: float = pursuit_context["at"]
 	var index := chunk_index_at(at)
@@ -708,6 +789,20 @@ func biome_name(distance: float) -> String:
 	return names[posmod(int(floor(maxf(0.0, distance) / 2400.0)), names.size())]
 
 func track_color(distance: float, accent: float = 0.0, saturation: float = 0.84, value: float = 0.95) -> Color:
+	if song_layout:
+		# Warm gold, deep magenta and teal inspired by a vintage stage.
+		var stage_hues: Array[float] = [0.09, 0.94, 0.48, 0.79]
+		if tutorial_layout:
+			stage_hues.assign([0.58, 0.69, 0.79, 0.50])
+		elif fame_layout:
+			stage_hues.assign([0.11, 0.98, 0.78, 0.15])
+		elif not extra_song.is_empty():
+			stage_hues.assign(extra_song["hues"])
+		var stage := int(floor(maxf(0.0, distance) / 1600.0))
+		var hue := stage_hues[posmod(stage, stage_hues.size())]
+		if not song_cues.is_empty():
+			hue = SongChart.hue_at(song_cues,maxf(0.0,(distance-8.0)/maxf(song_speed,1.0)),float(song_cues[0]["hue"]))
+		return Color.from_hsv(fposmod(hue + accent, 1.0), saturation, value)
 	# Continuous transition between terrain palettes, with no seam flashes.
 	var hues: Array[float] = [0.54, 0.09, 0.53, 0.78, 0.36]
 	var zone := maxf(0.0, distance) / 2400.0
@@ -1946,3 +2041,51 @@ func loop_world_near(a: Vector3,b: Vector3,radius: float) -> bool:
 			if query.intersects(box):
 				return true
 	return false
+
+# Dynamic hazards replace all scored gates in selected chunks, leaving a
+# clear escape lane. Used both during generation and during replay.
+func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
+	if not song_layout or index < 1 or index >= _song_section_count()-1 or index >= chunk_starts.size():
+		return {}
+	var kind := str(song_modifier.get("hazard",""))
+	var length := known_length
+	if length <= 0.0:
+		if index+1 >= chunk_starts.size():
+			return {}
+		length = chunk_starts[index+1]-chunk_starts[index]
+	var at := chunk_starts[index]+length*0.58
+	# Music-chart hazards take priority over the generic modifier pattern.
+	for cue: Dictionary in song_cues:
+		var cue_s := 8.0 + song_speed*float(cue["time"])
+		var accent := str(cue.get("accent",""))
+		if not accent.is_empty() and cue_s >= chunk_starts[index] and cue_s < chunk_starts[index]+length and cue_s >= 8.0+song_speed*song_intro_duration:
+			# A roll is itself the challenge; the cue still has a visual accent.
+			if _song_centerpiece(index) == "360 BANK":
+				return {}
+			return {"s":cue_s,"lane":float([-27.0,0.0,27.0][posmod(index,3)]),"radius":13.0,"kind":accent}
+	if kind.is_empty() or _song_centerpiece(index) == "360 BANK":
+		return {}
+	var period := 2 if kind == "meteor" or kind == "medley" else 3
+	if index % period != 1 or at < 8.0 + song_speed*song_intro_duration:
+		return {}
+	if kind == "medley":
+		kind = ["meteor","wave","lightning","spotlight","heat","comet"][posmod(int(index/2.0),6)]
+	var center := float([-27.0, 0.0, 27.0][posmod(index*7,3)])
+	var radius := 17.0 if kind == "spotlight" else (13.0 if kind == "meteor" else 15.0)
+	return {"s":at,"lane":center,"radius":radius,"kind":kind}
+
+# Select a bespoke course shape for the section containing a musical cue.
+# The cue's exact clock position also drives color and accents independently.
+func _song_centerpiece(index: int) -> String:
+	if index < 0 or index >= _song_section_count() or index >= chunk_starts.size() or song_cues.is_empty():
+		return ""
+	var start_s := chunk_starts[index]
+	var length := (song_speed*song_duration+8.0)/float(_song_section_count())
+	if index+1 < chunk_starts.size():
+		length = chunk_starts[index+1]-start_s
+	for cue: Dictionary in song_cues:
+		var geometry := str(cue.get("geometry",""))
+		var cue_s := 8.0+song_speed*float(cue["time"])
+		if not geometry.is_empty() and cue_s >= start_s and cue_s < start_s+length and cue_s >= 8.0+song_speed*song_intro_duration:
+			return geometry
+	return ""
