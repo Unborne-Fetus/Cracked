@@ -22,3 +22,22 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.006, 0.008, 0.03, 1)
+
+[shader_globals]
+
+fame_light_a={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+fame_light_b={
+"type": "vec3",
+"value": Vector3(0, 0, 100)
+}
+fame_light_c={
+"type": "vec3",
+"value": Vector3(0, 0, 200)
+}
+fame_light_radius={
+"type": "float",
+"value": 110.0
+}
