@@ -1,18 +1,22 @@
 # Song levels
 
-In **Escape → Modes / Levels**, choose **Levels: She's a Lady — Tom Jones** and Start Selected Run. Endless and the other existing modes remain available. The song level uses a fixed seed, authored geometry sequence, staged colors, curated obstacle placement, a song progress HUD, and a separate mode record. The storm is disabled; survive until the recording finishes. Restart starts the song over, and pause freezes the song.
+Open Escape → Modes / Levels → Start Selected Run. Endless and the other existing modes are unchanged.
 
-## Supply the authorized audio
+1. **Starman — David Bowie:** guided tutorial. Wide terrain, gentle bends, no storm, initial obstacle-free runway, later sparse obstacles and slipstreams. Time-based HUD prompts cover automatic forward movement, sliding, steering, momentum, obstacle avoidance and slipstreams. Slide and steer practice receive feedback. Completion offers Next Level.
+2. **She's a Lady — Tom Jones:** first full challenge, with larger sweeps, denser authored obstacles, gold/magenta/teal stage colors and no storm.
 
-This source branch intentionally contains no recording. Place your authorized, non-looping Ogg Vorbis master at `audio/levels/shes_a_lady.ogg` before opening/importing and exporting the Godot project. On desktop, an alternative is `shes_a_lady.ogg` in the game's Godot user data folder. Without the file there is a clearly marked 165-second silent preview. That duration is a development placeholder, not a verified runtime for the recording.
+Both have deterministic layouts and separate mode records. No jumping or diving controls are taught because the current game is ground-only. No new speed cap.
 
-The cue fractions in `scripts/song_level.gd` are provisional arrangement placeholders, not measured beat or verse timestamps. The map is a fixed order of sections; speed varies naturally, so geometry does not arrive at an exact musical timestamp. Tune geometry lengths and timing cues against the actual supplied recording before publishing. Song completion uses the recording's actual duration/finished signal. Replays retain course geometry but do not replay the song.
+## Authorized audio
+
+Supply your authorized recording in `audio/levels/starman.mp3` and `audio/levels/shes_a_lady.mp3` (also accepts imported .ogg or .wav). Desktop user data also supports the matching .mp3 or .ogg filenames. No recordings are included. Silent previews run for 250 and 165 seconds respectively; those are provisional durations, not measured masters.
+
+Music is non-looping and controls the level clock. Pause freezes playback, retry starts at zero, and the endless soundtrack is muted. Replay retains geometry, not the recording. Tutorial prompts use provisional percentages; map progression is distance-based, so varying speed means geometry and prompts are not guaranteed to align. Tune both against the actual recording and playtest.
 
 ## Regression checklist
 
-- Existing Endless, Daily and Practice start normally and use their previous soundtracks.
-- Song mode starts with the authorized clip, or clearly labels the silent preview.
-- Pause/resume, mute, retry, and switching modes do not overlap music.
-- Same seed produces the same course regardless of player input.
-- Song end shows completion; falling ends a run; no storm chase during the level.
-- Verify song timing in desktop and web exports, including browser audio gesture behavior.
+- Start both song levels, then switch back to Endless; confirm distinct seeds, geometry, and no storm in song levels only.
+- Verify tutorial prompts, practice feedback, and Next Level on completion, including controller A.
+- Verify pause/resume, retry, mute, loss, song end, and no overlapping audio.
+- Verify imported MP3 and OGG playback in desktop and web builds.
+- Verify fixed routes across different player inputs and adjust tutorial geometry and cue timing using the actual masters.
