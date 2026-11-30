@@ -27,8 +27,8 @@ Music is non-looping and controls the level clock. Pause freezes playback, retry
 - Mountains are hidden; original procedural neon stars/planets or vintage dancer/disco-ball signs stream with the track. Replay uses the archived mode for scenery.
 - Speeds and gate widths are initial tuning decisions. Actual beat timestamps, visual inspection, collision playability, audio and replay testing are outstanding.
 
-## Later-level preview: Fame — Irene Cara
-Reserved for later in the campaign; exact ordinal not decided. Selectable as a development preview, not the immediate successor to Level 02. Initial 80 m/s fixed pace, 36 authored sections, 23 m navigation openings, theatrical microphone/star/spotlight neon outlines. No storm or mountains. Use `audio/levels/fame.mp3` (or supported equivalent) when an authorized recording is supplied. The 315-second silent preview is provisional, not a measured track duration. The final map and timing must be tuned against the chosen recording.
+## Later campaign level: Fame — Irene Cara
+Permission confirmed by user; Level 08 in the provisional campaign order. Initial 80 m/s fixed pace, 36 authored sections, 23 m navigation openings, theatrical microphone/star/spotlight neon outlines. No storm or mountains. Use `audio/levels/fame.mp3` (or supported equivalent) when an authorized recording is supplied. The 315-second silent preview is provisional, not a measured track duration. The final map and timing must be tuned against the chosen recording.
 
 ## Campaign roadmap — November 30
 
@@ -38,14 +38,14 @@ Current progression:
 - Level 01: Starman — David Bowie (tutorial).
 - Level 02: She's a Lady — Tom Jones.
 - Intermediate levels: Magic Party and More Spell on You — Eddie Johns (order TBD).
-- Later level: Fame — Irene Cara (exact placement TBD).
+- Later level: Fame — Irene Cara (Level 08).
 - Final level: King of Rock and Roll — Little Richard.
 
 No additional recording is included by this roadmap update. Exact track versions, audio files, timing and map authoring remain to be supplied or completed. Other soundtrack candidates remain unapproved for inclusion unless the user confirms permission.
 
 ## Approved campaign roster
 
-The order below is provisional except the tutorial, second level, and Little Richard finale. Fame remains a separate permission-pending preview. No audio is bundled.
+The order below is provisional except the tutorial, second level, and Little Richard finale. Fame and Kickstart My Heart are now permission-confirmed and included. No audio is bundled.
 
 | Level | Song | Artist | Fixed speed (m/s) | Track sections | Theme | Audio filename |
 |---|---|---|---:|---:|---|---|
@@ -56,9 +56,11 @@ The order below is provisional except the tutorial, second level, and Little Ric
 | 5 | Burning Love | Elvis Presley | 76 | 21 | Flaming hearts and red-orange neon | burning_love.mp3 |
 | 6 | It's Raining Men | The Weather Girls | 77 | 30 | Neon rain, clouds and umbrellas | its_raining_men.mp3 |
 | 7 | Move On Up | Curtis Mayfield | 80 | 36 | Sunrise, upward arrows and brass-inspired motifs | move_on_up.mp3 |
-| 8 | Rock and Roll All Nite | KISS | 85 | 23 | Concert guitars and neon stage towers | rock_and_roll_all_nite.mp3 |
-| 9 | Don't Stop Me Now | Queen | 90 | 23 | Rocket ships, comets and racing stars | dont_stop_me_now.mp3 |
-| 10 | Thunderstruck | AC/DC | 95 | 29 | Electric lightning bolts and high-voltage pylons | thunderstruck.mp3 |
-| 11 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
+| 8 | Fame | Irene Cara | 80 | 36 | Theatrical microphones and stage lights | fame.mp3 |
+| 9 | Rock and Roll All Nite | KISS | 85 | 23 | Concert guitars and neon stage towers | rock_and_roll_all_nite.mp3 |
+| 10 | Don't Stop Me Now | Queen | 90 | 23 | Rocket ships, comets and racing stars | dont_stop_me_now.mp3 |
+| 11 | Thunderstruck | AC/DC | 95 | 29 | Electric lightning bolts and high-voltage pylons | thunderstruck.mp3 |
+| 12 | Kickstart My Heart | Mötley Crüe | 98 | 33 | Neon tachometers, racing chevrons and electric hearts | kickstart_my_heart.mp3 |
+| 13 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
 
-Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the approved campaign; the permission-pending Fame preview does not interrupt that sequence. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
+Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the full thirteen-song campaign. Stable mode IDs preserve existing records and replays even when the display order changes. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
