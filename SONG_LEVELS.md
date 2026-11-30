@@ -145,3 +145,5 @@ Thirteen recordings use validated two-second energy envelopes for scripted speed
 ### Arrangement boundary refinement
 
 All 18 available recordings were audited for changes in spectral texture and harmony at two- and four-second timescales. Six existing cue timestamps in five songs moved by 0.7–2 seconds only where both feature families supported a stronger nearby transition. Geometry, labels, colors, hazard accents and exact quarter checkpoints remain unchanged in definition. These are stronger transition candidates, not manually certified chorus boundaries.
+
+The playback clock now confirms a sequence of advancing decoder readings before recovering from persistent moderate timing drift after a stall. Corrections remain monotonic and bounded; large or frozen stale readings are not accepted as seek positions. The recording-clock test injects offsets in both directions and verifies recovery without teleporting the rider.

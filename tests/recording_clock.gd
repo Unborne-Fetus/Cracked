@@ -12,6 +12,35 @@ func _audit() -> void:
 	var song: Node = SongLevel.new()
 	root.add_child(song)
 	await process_frame
+	# Inject consistent decoder drift in both directions. The old guard
+	# rejected every sample forever once the offset crossed its threshold.
+	var dt := 1.0/60.0
+	for offset: float in [0.65,-0.95,1.75,-1.75]:
+		song.call("_reset_clock_observation")
+		var simulated := 20.0
+		var observed := simulated+offset
+		for frame in range(300):
+			observed += dt
+			var confirmed := bool(song.call("observe_audio_clock",observed,dt))
+			var next := SongLevel.synchronized_position(simulated,observed,0.0,0.0,dt,confirmed)
+			if next < simulated or next > simulated+2.0*dt+0.000001:
+				fail("drift recovery jumped or reversed time")
+				return
+			simulated = next
+		if absf(simulated-observed)>0.035:
+			fail("persistent decoder drift %.3f not corrected: residual %.3f" % [offset,simulated-observed])
+			return
+	song.call("_reset_clock_observation")
+	var stalled := 0.0
+	for frame in range(60):
+		if bool(song.call("observe_audio_clock",120.0,dt)):
+			fail("frozen stale reading was trusted")
+			return
+		stalled = SongLevel.synchronized_position(stalled,120.0,0.0,0.0,dt,false)
+	if absf(stalled-1.0)>0.0001:
+		fail("stale reading changed the simulated clock")
+		return
+	print("CLOCK DRIFT PASS: bounded recovery in both directions, no stale-position jump")
 	var recorded := 0
 	for index in range(19):
 		song.call("prepare",index)

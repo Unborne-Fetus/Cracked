@@ -46,6 +46,9 @@ var audio_started := false
 var preview := true
 var complete := false
 var running := false
+var _clock_last_reading := -1.0
+var _clock_reading_age := 0.0
+var _clock_consistent_seconds := 0.0
 
 func _ready() -> void:
 	_replace_player()
@@ -201,25 +204,66 @@ func tick(delta: float, music_enabled: bool) -> void:
 		complete = elapsed >= duration
 	else:
 		player.volume_db = -5.0 if music_enabled else -80.0
+		if player.stream_paused:
+			return
 		if player.playing:
-			elapsed = clampf(synchronized_position(elapsed,player.get_playback_position(),AudioServer.get_time_since_last_mix(),AudioServer.get_output_latency(),delta),0.0,duration)
+			var reading := player.get_playback_position()
+			var confirmed := observe_audio_clock(reading,delta)
+			elapsed = clampf(synchronized_position(elapsed,reading,AudioServer.get_time_since_last_mix(),AudioServer.get_output_latency(),delta,confirmed),0.0,duration)
 			complete = elapsed >= duration
 		elif not player.stream_paused:
+			_reset_clock_observation()
 			# Keep the level usable on devices with blocked audio playback.
 			elapsed = minf(duration, elapsed + delta)
 			complete = elapsed >= duration
 
+# Require a short sequence of advancing decoder readings before accepting a
+# persistent moderate offset. Repeated samples between mixer blocks are normal.
+func _reset_clock_observation() -> void:
+	_clock_last_reading = -1.0
+	_clock_reading_age = 0.0
+	_clock_consistent_seconds = 0.0
+
+func observe_audio_clock(reading: float, delta: float) -> bool:
+	if not is_finite(reading) or reading < 0.0:
+		_reset_clock_observation()
+		return false
+	if _clock_last_reading < 0.0:
+		_clock_last_reading = reading
+		return false
+	_clock_reading_age += maxf(delta,0.0)
+	var advance := reading-_clock_last_reading
+	if absf(advance) < 0.0001:
+		if _clock_reading_age > 0.15:
+			_clock_consistent_seconds = 0.0
+		return _clock_consistent_seconds >= 0.12
+	if advance > 0.0 and advance <= maxf(0.12,_clock_reading_age*2.5) and _clock_reading_age <= 0.25:
+		_clock_consistent_seconds = minf(1.0,_clock_consistent_seconds+_clock_reading_age)
+	else:
+		_clock_consistent_seconds = 0.0
+	_clock_last_reading = reading
+	_clock_reading_age = 0.0
+	return _clock_consistent_seconds >= 0.12
+
 # Reject discontinuous readings from a stale or suspended audio backend.
-# A normal mix correction can catch up gradually but never teleport the bike.
-static func synchronized_position(previous: float, playhead: float, mix_age: float, latency: float, delta: float) -> float:
+# Confirmed moderate drift can converge without teleporting the bike. A
+# larger mismatch is treated as an invalid seek/backend reading instead.
+static func synchronized_position(previous: float, playhead: float, mix_age: float, latency: float, delta: float, confirmed: bool = false) -> float:
 	var step := maxf(delta,0.0)
 	if not is_finite(playhead) or playhead < 0.0:
 		return previous+step
 	var mix := clampf(mix_age,0.0,0.10) if is_finite(mix_age) else 0.0
 	var delay := clampf(latency,0.0,0.50) if is_finite(latency) else 0.0
 	var observed := maxf(0.0,playhead+mix-delay)
-	if observed > previous+maxf(0.30,step*4.0) or observed < previous-0.75:
+	var error := observed-previous
+	if absf(error) > 3.0:
 		return previous+step
+	if error > maxf(0.30,step*4.0) or error < -0.75:
+		if not confirmed:
+			return previous+step
+		return previous+step*(2.0 if error > 0.0 else 0.5)
+	if confirmed and error < -0.12:
+		return previous+step*0.5
 	return clampf(observed,previous,previous+step*2.0)
 
 func _on_finished(source: AudioStreamPlayer) -> void:
@@ -232,9 +276,12 @@ func _on_finished(source: AudioStreamPlayer) -> void:
 
 func set_paused(value: bool) -> void:
 	if running and not preview and audio_started:
+		if player.stream_paused != value:
+			_reset_clock_observation()
 		player.stream_paused = value
 
 func stop() -> void:
+	_reset_clock_observation()
 	running = false
 	if is_instance_valid(player):
 		player.stop()
