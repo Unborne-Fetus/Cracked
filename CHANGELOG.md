@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Song start reliability
+- Reset fresh song runs to zero, replace playback instances on each start, and ignore delayed completion signals from previous playback. Reject discontinuous audio-clock readings that would skip track progress.
+- Chorus retries still seek directly to their intended checkpoint, using a single playback start.
+
 ## 2026-11-30 — Menu cleanup and instant song starts
 - Remove the artificial silent countdown and non-interactive opening sections for It's Raining Men and King of Rock and Roll. Both use the full unchanged recordings and begin active gameplay immediately.
 - Refine the Level Select layout, show recording availability and modifier descriptions before Play Level, separate campaign from other modes, and remove the disabled legacy mode from selection.
