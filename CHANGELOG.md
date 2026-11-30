@@ -1,5 +1,10 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Fame: Blackout
+- Replace Fame’s small spotlight targets with a dark stage and large moving spotlight that reveals the road, obstacles and scenery ahead. The sky goes nearly black, and the beam widens during recurring hook passages.
+- No additional instant-death rule for leaving the light; the challenge is reading upcoming obstacles and bends. Keep Yourself Alive retains its existing green safe zones.
+- Apply the effect in Fame campaign runs and during Fame in Endless Shuffle; restore normal lighting for other songs.
+
 ## 2026-11-30 — Responsive steering and campaign overhaul
 - Increase normal campaign lateral steering from 34 to 54 m/s and response from 145 to 300 m/s²; preserve the lunar, rain, mirrored, pulse and bass modifiers while improving their responsiveness.
 - Improve Endless carving response, high-speed lateral movement and sliding control; reduce controller deadzone from 18% to 12%.
