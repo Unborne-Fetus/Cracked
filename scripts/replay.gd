@@ -49,7 +49,7 @@ func record(t: float, delta: float, runner: Node3D, course: Node3D, storm: Node3
 func finish(course: Node3D, seed_value: int, mode_value: int, cosmetic_value: int, reason: String = "", final_gap: float = 0.0) -> void:
 	if frames.size() < 2:
 		return
-	archived = {"format": FORMAT, "seed": seed_value, "mode": mode_value, "cosmetic": cosmetic_value, "truncated": truncated, "reason":reason,"final_gap":final_gap,"frames": frames.duplicate(true), "recipes": course.get("replay_recipes").duplicate(true), "song_modifier": course.get("song_modifier").duplicate(true), "song_intro_duration": course.get("song_intro_duration")}
+	archived = {"format": FORMAT, "seed": seed_value, "mode": mode_value, "cosmetic": cosmetic_value, "truncated": truncated, "reason":reason,"final_gap":final_gap,"frames": frames.duplicate(true), "recipes": course.get("replay_recipes").duplicate(true), "song_modifier": course.get("song_modifier").duplicate(true), "song_intro_duration": course.get("song_intro_duration"), "song_cues": course.get("song_cues").duplicate(true)}
 	var file := FileAccess.open(FILE_PATH, FileAccess.WRITE)
 	if file != null:
 		file.store_var(archived, false)
