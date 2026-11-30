@@ -2,7 +2,7 @@ extends RefCounted
 ## Original, procedural neon decorations, attached to streamed track chunks.
 ## Purely visual: no physics bodies and no objects within the riding corridor.
 
-static func _stroke(tool: SurfaceTool, points: PackedVector2Array, width: float, color: Color) -> void:
+static func _stroke(tool: SurfaceTool, points: PackedVector2Array, width: float, color: Color, depth: float = 0.0) -> void:
 	for i in range(points.size() - 1):
 		var a := points[i]
 		var b := points[i + 1]
@@ -11,7 +11,7 @@ static func _stroke(tool: SurfaceTool, points: PackedVector2Array, width: float,
 		var n := (b - a).orthogonal().normalized() * width * 0.5
 		for p: Vector2 in [a-n, b-n, b+n, a-n, b+n, a+n]:
 			tool.set_color(color)
-			tool.add_vertex(Vector3(p.x, p.y, 0.0))
+			tool.add_vertex(Vector3(p.x, p.y, depth))
 
 static func _ring(center: Vector2, radius: Vector2, tilt: float = 0.0) -> PackedVector2Array:
 	var p := PackedVector2Array()
@@ -68,7 +68,8 @@ static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, s
 			lines = _dancer(side)
 	for line in lines:
 		_stroke(tool, line, 5.0, ink.darkened(0.78))
-		_stroke(tool, line, 1.7, ink)
+		_stroke(tool, line, 1.7, ink, 0.035)
+		_stroke(tool, line, 1.7, ink, -0.035)
 	var sign := MeshInstance3D.new()
 	sign.mesh = tool.commit()
 	var mat := StandardMaterial3D.new()
