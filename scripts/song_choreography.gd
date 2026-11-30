@@ -16,7 +16,7 @@ const SIGNATURES := {
 	11: {"lanes":[0.0,0.82,0.0,-0.82,0.45,-0.45],"challenges":["pillars","heat","slalom","gate","pillars","weave"],"shapes":[4,2,3,10],"calm":["LONG DESCENT","WIDE BASIN","WAVE RUN"],"surge":["CREST RUN","BANKED DESCENT","GRAND TURN"]},
 	12: {"lanes":[-0.75,-0.25,0.25,0.75,0.25,-0.25,0.0],"challenges":["weave","pillars","gate","slalom","offset","gate"],"shapes":[13,4,6,7],"calm":["WIDE BASIN","WAVE RUN","CAMBER WAVE"],"surge":["WIDE SLALOM","DOUBLE BEND","BANKED BOWL"]},
 	13: {"lanes":[0.0,0.45,0.9,0.45,0.0,-0.45,-0.9,-0.45],"challenges":["orbit","slalom","gate","weave","pillars","offset"],"shapes":[7,9,13,6],"calm":["WIDE BASIN","HILLS","LONG DESCENT"],"surge":["CREST RUN","GRAND TURN","BANKED TURN"]},
-	14: {"lanes":[-0.9,-0.3,0.3,0.9,0.3,-0.3],"challenges":["pillars","offset","gate","slalom","weave","spotlight"],"shapes":[11,13,8,10],"calm":["WIDE BASIN","LONG DESCENT","WAVE RUN"],"surge":["GRAND TURN","WIDE SLALOM","CHICANE"]},
+	14: {"lanes":[-0.9,-0.3,0.3,0.9,0.3,-0.3],"challenges":["pillars","gate","offset","weave","gate","slalom"],"shapes":[11,13,8,10],"calm":["WIDE BASIN","LONG DESCENT","WAVE RUN"],"surge":["GRAND TURN","WIDE SLALOM","CHICANE"]},
 	15: {"lanes":[0.0,-1.0,1.0,0.0,1.0,-1.0,0.0,-0.5,0.5],"challenges":["slalom","offset","gate","orbit","weave","gate"],"shapes":[3,10,9,6],"calm":["LONG DESCENT","WIDE BASIN","CREST RUN"],"surge":["GRAND TURN","DESCENDING SWEEP","DOUBLE BEND"]},
 	16: {"lanes":[-0.8,0.8,-0.2,0.2,-1.0,1.0,0.0],"challenges":["offset","pillars","gate","slalom","weave","pillars"],"shapes":[10,11,12,13],"calm":["WIDE BASIN","S CURVE","BANKED BOWL"],"surge":["CHICANE","DOUBLE BEND","WIDE SLALOM"]},
 	17: {"lanes":[0.0,-0.65,0.65,-1.0,1.0,0.0,0.65,-0.65],"challenges":["gate","orbit","weave","pillars","spotlight","offset"],"shapes":[7,13,6,4],"calm":["WIDE BASIN","LONG DESCENT","BANKED BOWL"],"surge":["GRAND TURN","CREST RUN","CHICANE"]},
@@ -25,7 +25,7 @@ const SIGNATURES := {
 	20: {"lanes":[-1.0,0.0,1.0,-0.5,0.5,0.0,-1.0,1.0],"challenges":["weave","slalom","gate","offset","pillars","gate"],"shapes":[5,8,6,9],"calm":["WIDE BASIN","CAMBER WAVE","TURN"],"surge":["WIDE SLALOM","CAMBER WAVE","DOUBLE BEND"]},
 	21: {"lanes":[-1.0,0.0,1.0,0.0,-1.0,0.0,1.0,0.5,-0.5],"challenges":["gate","slalom","gate","offset","weave","pillars"],"shapes":[11,2,9,7],"calm":["LONG DESCENT","WIDE BASIN","TURN"],"surge":["GRAND TURN","BANKED TURN","DOUBLE BEND"]},
 	22: {"lanes":[0.0,0.7,0.0,-0.7,0.35,-0.35],"challenges":["spotlight","orbit","spotlight","gate","weave","orbit"],"shapes":[9,6,3,4],"calm":["WIDE BASIN","BANKED TURN","LONG DESCENT"],"surge":["WAVE RUN","CREST RUN","BANKED BOWL"]},
-	23: {"lanes":[-0.9,-0.3,0.3,0.9,0.0,-0.6,0.6],"challenges":["pillars","gate","offset","weave","gate","slalom"],"shapes":[11,13,7,10],"calm":["WIDE BASIN","LONG DESCENT","CHICANE"],"surge":["CHICANE","WIDE SLALOM","DOUBLE BEND"]},
+	23: {"lanes":[-0.9,-0.3,0.3,0.9,0.0,-0.6,0.6],"challenges":["pillars","offset","gate","slalom","weave","spotlight"],"shapes":[11,13,7,10],"calm":["WIDE BASIN","LONG DESCENT","CHICANE"],"surge":["CHICANE","WIDE SLALOM","DOUBLE BEND"]},
 	24: {"lanes":[-0.85,-0.85,0.85,0.85,0.0,-0.45,0.45],"challenges":["offset","gate","weave","gate","slalom","pillars"],"shapes":[11,13,2,6],"calm":["WIDE BASIN","LONG DESCENT","S CURVE"],"surge":["CHICANE","DOUBLE BEND","BANKED DESCENT"]}
 }
 # Each hook has its own recognizable road, navigation phrase and silhouette.
