@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Fame: Rising Light
+- Replace the moving spotlight with continuous, stage-wide brightening from 16% to 100% over the recording. The initial road, edges and obstacles remain visible, and the sky gradually returns to its normal palette.
+- Lighting follows song position, including checkpoint retries and replay seeks. No extra collision rule, and normal exposure returns for other songs.
+
 ## 2026-11-30 — Fame: Blackout
 - Replace Fame’s small spotlight targets with a dark stage and large moving spotlight that reveals the road, obstacles and scenery ahead. The sky goes nearly black, and the beam widens during recurring hook passages.
 - No additional instant-death rule for leaving the light; the challenge is reading upcoming obstacles and bends. Keep Yourself Alive retains its existing green safe zones.
