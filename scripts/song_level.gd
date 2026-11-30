@@ -9,6 +9,17 @@ const LEVELS := [
 	{"title": "She's a Lady", "artist": "Tom Jones", "file": "shes_a_lady", "seed": 7391971, "preview_seconds": 174.150},
 	{"title": "Fame", "artist": "Irene Cara", "file": "fame", "seed": 19800516, "preview_seconds": 316.082}
 ]
+const UPLOAD_ALIASES := {
+	"cum_on_feel_the_noize": "Quiet_Riot_-_Cum_On_Feel_The_Noize_HQ",
+	"viva_las_vegas": "Viva_Las_Vegas",
+	"burning_love": "Burning_Love_EPiC_Version",
+	"its_raining_men": "Its_Raining_Men",
+	"move_on_up": "Move_On_Up",
+	"fame": "Fame",
+	"great_balls_of_fire": "Great_Balls_Of_Fire",
+	"keep_yourself_alive": "Keep_Yourself_Alive",
+	"rock_and_roll_all_nite": "Rock_And_Roll_All_Nite_2025_Remaster"
+}
 const TUTORIAL_SPEED := 45.0
 const CHALLENGE_SPEED := 70.0
 const FAME_SPEED := 80.0
@@ -46,6 +57,19 @@ static func metadata_for(index: int) -> Dictionary:
 static func seed_for(index: int) -> int:
 	return int(metadata_for(index)["seed"])
 
+# Keep canonical stems for level IDs and cue charts, but accept original upload names.
+static func bundled_paths(stem: String) -> Array[String]:
+	var stems: Array[String] = [stem]
+	if UPLOAD_ALIASES.has(stem):
+		stems.append(str(UPLOAD_ALIASES[stem]))
+	var paths: Array[String] = []
+	for name: String in stems:
+		for extension: String in ["mp3","ogg","wav"]:
+			var path: String = "res://audio/levels/"+name+"."+extension
+			paths.append(path)
+			paths.append(path+"."+extension)
+	return paths
+
 func _load_clip(stem: String) -> AudioStream:
 	# A recording selected locally takes precedence over packaged resources.
 	var mp3_path := "user://"+stem+".mp3"
@@ -53,14 +77,11 @@ func _load_clip(stem: String) -> AudioStream:
 		var local_clip := AudioStreamMP3.load_from_file(mp3_path)
 		if local_clip != null:
 			return local_clip
-	for extension: String in ["mp3", "ogg", "wav"]:
-		var canonical: String = "res://audio/levels/" + stem + "." + extension
-		# Accept Windows uploads with hidden extensions accidentally appended twice.
-		for path: String in [canonical, canonical + "." + extension]:
-			if ResourceLoader.exists(path):
-				var imported := load(path) as AudioStream
-				if imported != null:
-					return imported
+	for path: String in bundled_paths(stem):
+		if ResourceLoader.exists(path):
+			var imported := load(path) as AudioStream
+			if imported != null:
+				return imported
 	var ogg_path := "user://" + stem + ".ogg"
 	if FileAccess.file_exists(ogg_path):
 		return AudioStreamOggVorbis.load_from_file(ogg_path)
@@ -69,9 +90,8 @@ func _load_clip(stem: String) -> AudioStream:
 # Check availability without loading every recording into memory.
 func has_recording(index: int) -> bool:
 	var stem := str(metadata_for(index)["file"])
-	for extension: String in ["mp3","ogg","wav"]:
-		var path: String = "res://audio/levels/"+stem+"."+extension
-		if ResourceLoader.exists(path) or ResourceLoader.exists(path+"."+extension):
+	for path: String in bundled_paths(stem):
+		if ResourceLoader.exists(path):
 			return true
 	return FileAccess.file_exists("user://"+stem+".mp3") or FileAccess.file_exists("user://"+stem+".ogg")
 
