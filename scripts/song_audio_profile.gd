@@ -47,26 +47,28 @@ static func intensity(mode: int, audio_time: float) -> float:
 static func nearest_beat(mode: int, audio_time: float) -> float:
 	if not DATA.has(mode):
 		return audio_time
-	var data: Array = DATA[mode]
-	var phases: Array = data[2]
-	var period := 60.0/float(data[0])
-	var phase := float(phases[clampi(int(audio_time/16.0),0,phases.size()-1)])
-	return phase+roundf((audio_time-phase)/period)*period
+	var period := 60.0/float(DATA[mode][0])
+	return beat_in_window(mode,audio_time,audio_time-period,audio_time+period)
 
-# Snap only to an estimated beat inside the available placement window.
-# When no beat fits, preserve the intended placement instead of clipping off-grid.
+# Invert the same continuous beat phase used by steering pulses. A bounded
+# search never introduces a discontinuity at a 16-second phase boundary.
 static func beat_in_window(mode: int, target: float, low: float, high: float) -> float:
-	if not DATA.has(mode):
+	if not DATA.has(mode) or high <= low:
 		return clampf(target,low,high)
-	var data: Array = DATA[mode]
-	var phases: Array = data[2]
-	var period := 60.0/float(data[0])
-	var phase := float(phases[clampi(int(target/16.0),0,phases.size()-1)])
-	var first := ceili((low-phase)/period)
-	var last := floori((high-phase)/period)
+	var first := ceili(beat_cycles(mode,low,1.0,1.0)-0.000001)
+	var last := floori(beat_cycles(mode,high,1.0,1.0)+0.000001)
 	if first > last:
 		return clampf(target,low,high)
-	return phase+float(clampi(roundi((target-phase)/period),first,last))*period
+	var beat := float(clampi(roundi(beat_cycles(mode,target,1.0,1.0)),first,last))
+	var left := low
+	var right := high
+	for iteration in range(18):
+		var middle := (left+right)*0.5
+		if beat_cycles(mode,middle,1.0,1.0) < beat:
+			left = middle
+		else:
+			right = middle
+	return (left+right)*0.5
 
 # Smoothly follow local beat phase estimates for continuous gameplay motion.
 # Unwrap adjacent phases around one beat, so a phase near zero can blend with

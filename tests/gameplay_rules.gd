@@ -1409,6 +1409,25 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		if absf(Pace.distance_at(plan,timeline)-mean*timeline)>0.01 or sections.is_empty():
 			_fail("Song %d changed its completion duration." % id)
 			return false
+		for cue: Dictionary in cues:
+			var cue_time := float(cue["time"])
+			if cue_time <= 0.06 or cue_time >= timeline-0.06:
+				continue
+			var seam_found := false
+			for section: Dictionary in sections:
+				if absf(float(section["start"])-cue_time)<0.001:
+					seam_found = true
+					break
+			if not seam_found:
+				_fail("Musical cue lost its exact terrain seam: %d at %.3f" % [id,cue_time])
+				return false
+		if AudioProfile.DATA.has(id):
+			for target: float in [4.0,15.98,16.02,31.98,32.02,48.0]:
+				var beat := AudioProfile.beat_in_window(id,target,target-0.65,target+0.65)
+				var cycle := AudioProfile.beat_cycles(id,beat,1.0,1.0)
+				if absf(cycle-roundf(cycle))>0.0001:
+					_fail("Terrain beat and steering phase disagree: %d at %.3f" % [id,beat])
+					return false
 		var end := 0.0
 		var checkpoints: Array[float] = []
 		var kinds: Dictionary = {}

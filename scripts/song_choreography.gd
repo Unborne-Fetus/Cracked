@@ -72,9 +72,23 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				break
 		var chorus := bool(cue.get("checkpoint",false))
 		var hook: Array = HOOKS[mode] if HOOKS.has(mode) else []
+		# Internal terrain changes land on the same estimated beats as
+		# gates and steering. Never move the authored phrase endpoints.
+		var seams := PackedFloat64Array([begin])
+		var nominal_span := span/float(count)
+		for sub in range(1,count):
+			var target := lerpf(begin,end,float(sub)/float(count))
+			var tolerance := minf(0.38,nominal_span*0.18)
+			var low := maxf(seams[-1]+nominal_span*0.60,target-tolerance)
+			var high := minf(end-nominal_span*0.60,target+tolerance)
+			var seam := target
+			if profile >= 0 and target >= pre_roll and high > low:
+				seam = AudioProfile.beat_in_window(profile,target-pre_roll,maxf(0.0,low-pre_roll),high-pre_roll)+pre_roll
+			seams.append(seam)
+		seams.append(end)
 		for sub in range(count):
-			var start := lerpf(begin,end,float(sub)/float(count))
-			var finish := lerpf(begin,end,float(sub+1)/float(count))
+			var start := seams[sub]
+			var finish := seams[sub+1]
 			var kind := str(route[posmod(phase*3+sub,route.size())]) if not route.is_empty() else "LONG DESCENT"
 			if not patterns.is_empty():
 				var phrase: Array = patterns[posmod(phase,patterns.size())]
@@ -162,6 +176,8 @@ static func _place_checkpoints(sections: Array[Dictionary], duration: float, pre
 		var error := 0.65
 		for i in range(1,sections.size()):
 			var difference := absf(float(sections[i]["start"])-at)
+			if int(sections[i]["sub"]) == 0 and int(sections[i]["phase"]) != int(sections[i-1]["phase"]) and difference > 0.000001:
+				continue
 			if difference <= error and at > float(sections[i-1]["start"])+0.01 and at < float(sections[i]["end"])-0.01:
 				error = difference
 				nearest = i
