@@ -1,5 +1,6 @@
 extends Node
 ## One song per run. Music assets are supplied separately by the developer.
+const Catalog = preload("res://scripts/song_catalog.gd")
 const TUTORIAL := 0
 const CHALLENGE := 1
 const FAME := 2
@@ -32,8 +33,13 @@ func _ready() -> void:
 	add_child(player)
 	player.finished.connect(_on_finished)
 
+static func metadata_for(index: int) -> Dictionary:
+	if index >= 0 and index < LEVELS.size():
+		return LEVELS[index]
+	return Catalog.get_extra(index)
+
 static func seed_for(index: int) -> int:
-	return int(LEVELS[index]["seed"])
+	return int(metadata_for(index)["seed"])
 
 func _load_clip(stem: String) -> AudioStream:
 	for extension in ["mp3", "ogg", "wav"]:
@@ -51,13 +57,15 @@ func _load_clip(stem: String) -> AudioStream:
 	return null
 
 static func speed_for(index: int) -> float:
+	if index >= LEVELS.size():
+		return float(metadata_for(index)["speed"])
 	if index == FAME:
 		return FAME_SPEED
 	return TUTORIAL_SPEED if index == TUTORIAL else CHALLENGE_SPEED
 
 func prepare(index: int) -> void:
-	level_index = clampi(index, 0, LEVELS.size() - 1)
-	var metadata: Dictionary = LEVELS[level_index]
+	level_index = clampi(index, 0, LEVELS.size() + Catalog.EXTRA_LEVELS.size() - 1)
+	var metadata: Dictionary = metadata_for(level_index)
 	var fallback := float(metadata["preview_seconds"])
 	prepared_clip = _load_clip(str(metadata["file"]))
 	preview = prepared_clip == null or DisplayServer.get_name() == "headless"
