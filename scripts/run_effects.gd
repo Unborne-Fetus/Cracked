@@ -2,6 +2,7 @@ extends Node
 ## Original procedural soundtrack, controller feedback and speed streaks.
 
 var music_enabled := true
+var song_mode := false
 var adaptive_music := true
 var trails_enabled := true
 var vibration_enabled := true
@@ -108,14 +109,24 @@ func set_paused(value: bool) -> void:
 		audio.stream_paused = value
 		if is_instance_valid(intensity_audio): intensity_audio.stream_paused=value
 
+func set_song_mode(value: bool) -> void:
+	song_mode = value
+	configure_music()
+	if is_instance_valid(audio):
+		audio.volume_db = -80.0 if value else linear_to_db(maxf(0.0001, soundtrack_gain(music_enabled, adaptive_music, speed)))
+	if is_instance_valid(intensity_audio):
+		intensity_audio.volume_db = -80.0
+
 func configure_music() -> void:
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.velocityMusic?.configure(" + ("true" if music_enabled else "false") + "," + ("true" if adaptive_music else "false") + "," + str(speed) + ")", true)
+		JavaScriptBridge.eval("window.velocityMusic?.configure(" + ("true" if music_enabled and not song_mode else "false") + "," + ("true" if adaptive_music else "false") + "," + str(speed) + ")", true)
 		browser_music_configured = true
 	previous_music_enabled = music_enabled
 	previous_adaptive_music = adaptive_music
 
 func activate_audio() -> void:
+	if song_mode:
+		return
 	if DisplayServer.get_name() == "headless":
 		return
 	if OS.has_feature("web"):
@@ -162,13 +173,13 @@ func update_run(v: float, hit: bool, landing: bool) -> void:
 func _process(delta: float) -> void:
 	if music_enabled != previous_music_enabled or adaptive_music != previous_adaptive_music:
 		configure_music()
-	if OS.has_feature("web") and browser_music_configured and adaptive_music and music_enabled:
+	if OS.has_feature("web") and browser_music_configured and adaptive_music and music_enabled and not song_mode:
 		browser_speed_clock -= delta
 		if browser_speed_clock <= 0.0:
 			browser_speed_clock = 0.15
 			JavaScriptBridge.eval("window.velocityMusic?.setSpeed(" + str(speed) + ")", true)
 	if is_instance_valid(audio):
-		var gain := soundtrack_gain(music_enabled, adaptive_music, speed)
+		var gain := soundtrack_gain(music_enabled and not song_mode, adaptive_music, speed)
 		var target_db := linear_to_db(maxf(0.0001, gain))
 		audio.volume_db = lerpf(audio.volume_db, target_db, 1.0 - exp(-delta * 3.0))
 		if is_instance_valid(intensity_audio):
