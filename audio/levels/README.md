@@ -4,7 +4,7 @@ Use the canonical MP3 filenames in [Music credits](../../MUSIC_CREDITS.md). The 
 
 ## Accepted original upload filenames
 
-These nine names are also accepted as-is, including capitalization. Canonical stems remain supported for existing assets and cue charts. Both campaign playback and Endless availability detection use the same filename resolver. Duplicate extensions (such as `.mp3.mp3`) are supported.
+These original names are also accepted as-is, including capitalization. Canonical stems remain supported for existing assets and cue charts. Both campaign playback and Endless availability detection use the same filename resolver. Duplicate extensions (such as `.mp3.mp3`) are supported.
 
 | Canonical filename | Original filename |
 |---|---|
@@ -17,3 +17,8 @@ These nine names are also accepted as-is, including capitalization. Canonical st
 | `great_balls_of_fire.mp3` | `Great_Balls_Of_Fire.mp3` |
 | `keep_yourself_alive.mp3` | `Keep_Yourself_Alive.mp3` |
 | `rock_and_roll_all_nite.mp3` | `Rock_And_Roll_All_Nite_2025_Remaster.mp3` |
+| `dont_stop_me_now.mp3` | `dontstopmenow.mp3` |
+| `thunderstruck.mp3` | `thunderstruck.mp3` |
+| `kickstart_my_heart.mp3` | `kickstartmyheart.mp3` |
+| `war.mp3` | `war.mp3` |
+| `king_of_rock_and_roll.mp3` | `kingofrockandroll.mp3` |
