@@ -14,6 +14,7 @@ const FINAL_MODE := 17
 const KICKSTART_MODE := 18
 const FIRE_MODE := 19
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
+const SongChart = preload("res://scripts/song_cue_chart.gd")
 var modifiers: SongModifiers
 const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 11, 12, 13, 8, 19, 14, 15, 16, 18, 17]
 var tutorial_label: Label
@@ -223,6 +224,7 @@ func _restart() -> void:
 	course.tutorial_layout = mode == TUTORIAL_MODE
 	course.fame_layout = mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(mode - TUTORIAL_MODE) if mode > FAME_MODE else {}
+	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - TUTORIAL_MODE)["file"]), song_level.duration, song_level.pre_roll) if _is_song_mode() else []
 	course.song_modifier = SongModifiers.for_mode(mode)
 	modifiers.reset(course.song_modifier)
 	course.fixed_daily_layout = mode == 1
@@ -340,6 +342,13 @@ func _process(delta: float) -> void:
 		if level!=sky_level:
 			sky_level=level
 			reactive_sky.set_shader_parameter("intensity",float(level)/12.0)
+	if is_instance_valid(reactive_sky):
+		var cue_time: float = replay_time if replay_active else run_time
+		var cues: Array = course.song_cues
+		var phase: Dictionary = SongChart.phase_at(cues,cue_time)
+		var hue := SongChart.hue_at(cues,cue_time,0.60)
+		reactive_sky.set_shader_parameter("song_tint", Color.from_hsv(hue,0.72,0.52))
+		reactive_sky.set_shader_parameter("song_mix", 0.65 if course.song_layout and not phase.is_empty() else 0.0)
 	if not paused and (not run_finished or replay_active):
 		_poll_camera_stick(delta)
 	if replay_active:
@@ -585,6 +594,9 @@ func _update_hud() -> void:
 		elif song_level.in_song_intro() and active:
 			record_label.text = "INTRO  •  OPEN COURSE  |  %d%%" % int(song_level.progress() * 100.0)
 		if active and not song_level.in_pre_roll() and not song_level.in_song_intro():
+			var phase: Dictionary = SongChart.phase_at(course.song_cues,run_time)
+			if not phase.is_empty():
+				clock_label.text += "  •  " + str(phase["label"]).to_upper()
 			record_label.text += "  •  " + str(modifiers.current_status)
 			if mode != TUTORIAL_MODE and run_time < 8.0:
 				tutorial_label.show()
@@ -1497,6 +1509,7 @@ func _start_replay() -> void:
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
 	course.fame_layout = archived_mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(archived_mode - TUTORIAL_MODE) if archived_mode > FAME_MODE else {}
+	course.song_cues = replay.archived.get("song_cues", [])
 	course.song_modifier = replay.archived.get("song_modifier", {})
 	course.song_speed = SongLevelScript.speed_for(archived_mode-TUTORIAL_MODE) if course.song_layout else 0.0
 	course.song_intro_duration = float(replay.archived.get("song_intro_duration",0.0))
