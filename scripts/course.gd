@@ -1302,7 +1302,9 @@ func _loop_projection(world_pos: Vector3, guess_s: float) -> Vector3:
 	# directly. Only the risky loop needs the local nearest-point search.
 	if branch_sign>0:
 		best_s=clampf(guess_s+(world_pos-guess_frame.origin).dot(-guess_frame.basis.z),start+0.001,start+length-0.001)
-	var search_steps: Array[float]=[12.0,3.0,0.75] if branch_sign<0 else [0.75]
+	var search_steps: Array[float] = [0.75]
+	if branch_sign<0:
+		search_steps.assign([12.0,3.0,0.75])
 	for step: float in search_steps:
 		var center := best_s
 		for j in range(-3,4):
