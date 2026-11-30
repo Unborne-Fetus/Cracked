@@ -189,4 +189,12 @@ static func _extra_sign(lines: Array[PackedVector2Array], theme: int, index: int
 			lines.append(PackedVector2Array([Vector2(0,57),Vector2(39,94)]))
 			lines.append(PackedVector2Array([Vector2(-63,28),Vector2(-38,28),Vector2(-23,44),Vector2(-10,10),Vector2(5,36),Vector2(19,28),Vector2(63,28)]))
 			lines.append(PackedVector2Array([Vector2(-34,139),Vector2(0,158),Vector2(34,139)]))
+		13: # Great Balls of Fire: flaming piano and falling meteor
+			color = Color(1.0,0.33,0.06)
+			lines.append(_ring(Vector2(0,66),Vector2(26,26)))
+			lines.append(PackedVector2Array([Vector2(-25,85),Vector2(-48,132),Vector2(-9,113),Vector2(0,152),Vector2(22,110),Vector2(49,132),Vector2(25,85)]))
+			lines.append(PackedVector2Array([Vector2(-55,12),Vector2(55,12),Vector2(55,38),Vector2(-55,38),Vector2(-55,12)]))
+			for j in range(1,8):
+				var x := -55.0+float(j)*13.75
+				lines.append(PackedVector2Array([Vector2(x,12),Vector2(x,38)]))
 	return color
