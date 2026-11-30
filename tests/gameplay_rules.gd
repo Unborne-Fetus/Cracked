@@ -1311,6 +1311,17 @@ func _run_tests() -> void:
 	quit(0)
 
 func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
+	const SongClock = preload("res://scripts/song_level.gd")
+	for reading: Vector2 in [Vector2(0.0,180.0),Vector2(120.0,0.0),Vector2(0.0,0.0)]:
+		var first := SongClock.synchronized_position(0.0,reading.x,reading.y,0.0,1.0/60.0)
+		if first < 0.0 or first > 0.034:
+			_fail("A stale audio position or mix age skipped the start of the song.")
+			return false
+	var resumed := SongClock.synchronized_position(75.0,0.0,0.0,0.0,1.0/60.0)
+	if resumed < 75.0 or resumed > 75.034:
+		_fail("Checkpoint audio clock did not remain at its saved position.")
+		return false
+
 	const Steering = preload("res://scripts/song_modifiers.gd")
 	# Verify controls and announcements switch on the same measured beat,
 	# including campaign pre-roll and checkpoint restoration.
@@ -1462,6 +1473,24 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	if not bool(course.call("has_distance",forward_distance)):
 		_fail("Chorus retry failed to restore forward streamed track.")
 		return false
+	# A fresh start after a checkpoint or another song must clear all progress.
+	for fresh_mode in [9,12,17,6]:
+		soundtrack.set("elapsed",float(soundtrack.get("duration"))*0.72)
+		soundtrack.set("complete",true)
+		game.set("chorus_checkpoint",50.0)
+		game.set("mode",fresh_mode)
+		var old_player: AudioStreamPlayer = soundtrack.get("player")
+		game.call("_restart")
+		if absf(float(soundtrack.call("progress")))>0.000001 or float(game.get("run_time"))!=0.0 or float(game.get("chorus_checkpoint"))!=0.0 or float(runner.get("distance"))!=8.0:
+			_fail("Fresh song start did not reset to zero progress.")
+			return false
+		soundtrack.call("_on_finished",old_player)
+		if bool(soundtrack.get("complete")) or float(soundtrack.call("progress"))!=0.0:
+			_fail("A stale audio completion signal affected a fresh run.")
+			return false
+	# Return to Magic Party for the subsequent hazard geometry checks.
+	game.set("mode",9)
+	game.call("_restart")
 	print("PASS: 19 song routes, uploaded recordings, synchronized pace and chorus retry")
 	return true
 
