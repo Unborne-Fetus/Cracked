@@ -23,11 +23,15 @@ const CHARTS := {
 	24: [{"fraction":0,"label":"Opening call","hue":0.02,"geometry":"","accent":""},{"fraction":0.12,"label":"Response","hue":0.11,"geometry":"CHICANE","accent":""},{"fraction":0.24,"label":"Sharp break","hue":0.57,"geometry":"DOUBLE BEND","accent":""},{"fraction":0.37,"label":"Call returns","hue":0.02,"geometry":"WIDE SLALOM","accent":""},{"fraction":0.5,"label":"Sudden contrast","hue":0.11,"geometry":"BANKED DESCENT","accent":""},{"fraction":0.63,"label":"Response returns","hue":0.57,"geometry":"S CURVE","accent":""},{"fraction":0.76,"label":"Final call","hue":0.02,"geometry":"GRAND TURN","accent":""},{"fraction":0.88,"label":"Final response","hue":0.11,"geometry":"CHICANE","accent":""},{"fraction":0.96,"label":"Release","hue":0.57,"geometry":"LONG DESCENT","accent":""}]
 }
 
+# Candidate chorus/hook entries; confirm exact boundaries against each recording.
+const CHORUS_CUES := {6:[2,4,5],7:[1,3,5],8:[1,3,4],9:[2,4,5,6],10:[2,4,6,8],11:[1,3],12:[2,4,5],13:[2,4],14:[1,3,4],15:[1,3,4],16:[2,4],17:[1,4,5],18:[2,4],19:[1,3],20:[1,3,4],21:[1,3,4],22:[1,3,4],23:[1,3,4],24:[1,3,5,7]}
+
 const VALID_GEOMETRY := ["", "WIDE BASIN","TURN","BANKED TURN","LONG DESCENT","HILLS","S CURVE","CHICANE","CAMBER WAVE","BANKED DESCENT","GRAND TURN","DESCENDING SWEEP","DOUBLE BEND","WAVE RUN","CREST RUN","WIDE SLALOM","BANKED BOWL","360 BANK"]
 const VALID_ACCENTS := ["","lightning","meteor","comet","wave"]
 
 static func resolve(mode: int, stem: String, duration: float, pre_roll: float) -> Array[Dictionary]:
 	var raw: Array = CHARTS.get(mode, [])
+	var custom := false
 	# Optional manually measured cue chart, in seconds from the audio start.
 	# Use user:// for local masters; project JSON must be included in exports.
 	for path in ["user://"+stem+".cues.json", "res://audio/levels/"+stem+".cues.json"]:
@@ -46,11 +50,15 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float) -
 					break
 			if valid:
 				raw = candidate
+				custom = true
 				break
 	var cues: Array[Dictionary] = []
-	for item: Dictionary in raw:
+	for index in range(raw.size()):
+		var item: Dictionary = raw[index]
 		var seconds := clampf(float(item.get("time",float(item.get("fraction",0.0))*duration)),0.0,duration)
 		var cue := {"time":pre_roll+seconds,"label":str(item.get("label","MUSICAL CUE")),"hue":fposmod(float(item.get("hue",0.6)),1.0),"geometry":str(item.get("geometry","")),"accent":str(item.get("accent",""))}
+		var chorus := bool(item.get("checkpoint",str(cue["label"]).to_lower().contains("chorus") or (not custom and index in CHORUS_CUES.get(mode,[]))))
+		cue["checkpoint"] = chorus and seconds > 3.0 and seconds < duration-5.0
 		cues.append(cue)
 	cues.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a["time"]) < float(b["time"]))
 	return cues
