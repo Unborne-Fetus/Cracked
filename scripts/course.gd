@@ -544,6 +544,8 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
 	elif song_layout:
 		SongScenery.decorate(node, points, index, int(extra_song.get("theme", 0 if tutorial_layout else (2 if fame_layout else 1))))
+		if index < song_sections.size():
+			_decorate_song_phrase(node,points,song_sections[index],kind,start_s)
 	for item in layout:
 		var at: float = item["at"]
 		var i := mini(int(floor(at)), STEPS - 1)
@@ -622,24 +624,52 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
-		# Gate walls span the ordinary 120 m track. Do not put them in
-		# expanded basins, where the outer lane could bypass the wall.
-		if kind == "WIDE BASIN" or is_extreme_bank(kind):
+		if is_extreme_bank(kind) or kind in ["SPLIT ROUTE","STACKED ROUTES","LOOP ROUTE"]:
 			return authored
 		if not song_sections.is_empty():
 			var section: Dictionary = song_sections[index]
-			var gate_time := SongChoreography.gate_time(song_mode_id,section,song_cues)
-			if gate_time < maxf(song_intro_duration,7.0 if tutorial_layout else 3.0):
-				return authored
-			if float(section["end"])-float(section["start"]) < 2.4:
-				return authored
-			var at := (song_distance_at(gate_time)-chunk_starts[index])/step_length
-			var offset := float(extra_song.get("offset",22.0 if tutorial_layout else 30.0))
-			var opening := SongChoreography.lane_for(song_mode_id,int(section["phase"]),int(section["sub"]),index,offset)
-			var gap := maxf(34.0,float(extra_song.get("gap",44.0 if tutorial_layout else 34.0)))
-			authored.append({"at":clampf(at,12.0,float(STEPS)-12.0),"lane":opening,"gap":gap,"gate":true})
+			var begin := float(section["start"])
+			var end := float(section["end"])
+			var span := end-begin
+			var chorus := bool(section.get("chorus",false))
+			var pattern := SongChoreography.challenge(song_mode_id,int(section["phase"]),int(section["sub"]),chorus)
+			var center := SongChoreography.lane_for(song_mode_id,int(section["phase"]),int(section["sub"]),index,float(extra_song.get("offset",22.0 if tutorial_layout else 30.0)))
+			var gap := maxf(38.0,float(extra_song.get("gap",44.0 if tutorial_layout else 38.0)))
+			var rows := 3 if chorus and span >= 3.1 and not tutorial_layout else (2 if span >= 2.4 else 1)
+			var previous_time := -100.0
+			for row in range(rows):
+				var fraction := float(row+1)/float(rows+1)
+				var at_time := lerpf(begin,end,fraction)
+				if row == int(rows/2):
+					at_time = SongChoreography.gate_time(song_mode_id,section,song_cues)
+				if at_time < maxf(song_intro_duration,5.0 if tutorial_layout else 2.5) or end-at_time < 0.30 or at_time-previous_time < 0.62:
+					continue
+				if bool(section.get("checkpoint",false)) and at_time-begin < 1.25:
+					continue
+				previous_time = at_time
+				var at := clampf((song_distance_at(at_time)-chunk_starts[index])/step_length,10.0,float(STEPS)-10.0)
+				var opening := clampf(center+float(row-int(rows/2))*6.0,-32.0,32.0)
+				var gate_row := kind != "WIDE BASIN" and ((pattern == "gate" and row == int(rows/2)) or (chorus and pattern == "offset" and row == rows-1))
+				if gate_row:
+					authored.append({"at":at,"lane":opening,"gap":gap,"gate":true})
+					continue
+				var bound := width_for_kind(kind,at/float(STEPS))-8.0
+				var candidates: Array[float] = [-48.0,-32.0,-16.0,0.0,16.0,32.0,48.0]
+				var placed := 0
+				for lane: float in candidates:
+					if absf(lane)>bound or absf(lane-opening)<gap*0.5+8.0:
+						continue
+					if pattern == "slalom" and signf(lane-opening) != (-1.0 if (row+index)%2==0 else 1.0):
+						continue
+					if pattern == "weave" and posmod(int(lane/16.0)+row+index,2)==0:
+						continue
+					if pattern == "orbit" and absf(lane)<24.0:
+						continue
+					authored.append({"at":at,"lane":lane,"shape":SongChoreography.obstacle_shape(song_mode_id,index+row*3+placed)})
+					placed += 1
+					if placed >= (4 if chorus else 3):
+						break
 		else:
-			# Legacy fallback for older replay/debug fixtures.
 			authored.append({"at":96.0,"lane":0.0,"gap":42.0,"gate":true})
 		return authored
 	if not showcase_layout:
@@ -906,6 +936,17 @@ func _spawn_obstacle(node: Node3D, hazards: Array[Dictionary], frame: Transform3
 		9: # Paired spires with a central path
 			_part(node, frame, lane - 3.6, 0.0, 3.0, 6.0, 3.0, _round_mesh(0.0, 1.5, 6.0, 5), mat, hazards, at, group, "CONE")
 			_part(node, frame, lane + 3.6, 0.0, 3.0, 6.0, 3.0, _round_mesh(0.0, 1.5, 6.0, 5), accent, hazards, at, group, "CONE")
+
+		10: # Tall neon spire
+			_part(node,frame,lane,0.0,10.0,24.0,10.0,_round_mesh(0.0,5.0,24.0,6),mat,hazards,at,group,"CONE")
+		11: # Large upright slab
+			_part(node,frame,lane,0.0,12.0,20.0,7.0,_box_mesh(Vector3(12,20,7)),mat,hazards,at,group)
+		12: # Crystal obelisk
+			_part(node,frame,lane,0.0,10.0,13.0,10.0,_round_mesh(5.0,5.0,13.0,4),mat,hazards,at,group,"ROUND")
+			_part(node,frame,lane,13.0,10.0,10.0,10.0,_round_mesh(0.0,5.0,10.0,4),accent,hazards,at,group,"CONE")
+		13: # Tall paired neon pillars
+			for offset: float in [-3.0,3.0]:
+				_part(node,frame,lane+offset,0.0,4.5,18.0,5.0,_round_mesh(2.25,2.25,18.0,6),mat,hazards,at,group,"ROUND")
 
 func _spawn_route_gate(node: Node3D, hazards: Array[Dictionary], frame: Transform3D, at: float, opening: float, gap_width: float) -> void:
 	var mat := _material(track_color(at, 0.50, 0.92, 1.0))
@@ -2099,6 +2140,8 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 			return {}
 		length = chunk_starts[index+1]-chunk_starts[index]
 	var at := chunk_starts[index]+length*0.58
+	if index < song_sections.size() and bool(song_sections[index].get("checkpoint",false)):
+		return {}
 	# Music-chart hazards take priority over the generic modifier pattern.
 	for cue: Dictionary in song_cues:
 		var cue_s := song_distance_at(float(cue["time"]))
@@ -2173,3 +2216,54 @@ func _song_section_end(index: int) -> float:
 	if not song_sections.is_empty() and index >= 0 and index < song_sections.size():
 		return float(song_sections[index]["end"])
 	return song_duration*float(index+1)/float(maxi(1,_song_section_count()))
+
+# Rebuild the retained checkpoint window from the exact live recipes.
+func restore_song_window(distance: float) -> bool:
+	var current := chunk_index_at(distance)
+	if current >= replay_recipes.size():
+		return false
+	for data in chunks.values():
+		var node: Node3D = data["node"]
+		remove_child(node)
+		node.queue_free()
+	chunks.clear()
+	for index in range(maxi(0,current-BEHIND),mini(mini(next_index,replay_recipes.size()),current+AHEAD+1)):
+		var recipe: Dictionary = replay_recipes[index]
+		var points: Array[Transform3D] = []
+		points.assign(recipe["points"])
+		var layout: Array[Dictionary] = []
+		layout.assign(recipe["layout"])
+		var absolute_origin: Vector3 = recipe["origin"]
+		_instantiate_chunk(index,str(recipe["kind"]),points,float(recipe["start"]),float(recipe["length"])/float(STEPS),absolute_origin-origin_shift,layout,{},recipe.get("endless_style",{}))
+	return chunks.has(current)
+
+func _decorate_song_phrase(node: Node3D, points: Array[Transform3D], section: Dictionary, kind: String, start_s: float) -> void:
+	var mesh := ImmediateMesh.new()
+	var mat := _material(track_color(start_s,0.07,0.55,1.0))
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES,mat)
+	var chorus := bool(section.get("chorus",false))
+	var count := 12 if chorus else 7
+	for j in range(count):
+		var at := int(float(j+1)/float(count+1)*float(STEPS))
+		var frame := points[at]
+		var edge := width_for_kind(kind,float(at)/float(STEPS))+3.0
+		for side: float in [-1.0,1.0]:
+			var base := frame.origin+frame.basis.x*side*edge
+			var tall := 8.0+float(posmod(j+int(section["phase"]),3))*4.0
+			mesh.surface_add_vertex(base)
+			mesh.surface_add_vertex(base+frame.basis.y*tall)
+			mesh.surface_add_vertex(base+frame.basis.y*tall)
+			mesh.surface_add_vertex(base+frame.basis.y*tall+frame.basis.x*side*6.0)
+	if bool(section.get("checkpoint",false)):
+		var frame := points[mini(4,points.size()-1)]
+		for side: float in [-1.0,1.0]:
+			var base := frame.origin+frame.basis.x*side*66.0
+			mesh.surface_add_vertex(base)
+			mesh.surface_add_vertex(base+frame.basis.y*54.0)
+		mesh.surface_add_vertex(frame.origin-frame.basis.x*66.0+frame.basis.y*54.0)
+		mesh.surface_add_vertex(frame.origin+frame.basis.x*66.0+frame.basis.y*54.0)
+	mesh.surface_end()
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(visual)
