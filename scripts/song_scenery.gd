@@ -175,4 +175,18 @@ static func _extra_sign(lines: Array[PackedVector2Array], theme: int, index: int
 			for j in range(1,8):
 				var x := -56.0+float(j)*14.0
 				lines.append(PackedVector2Array([Vector2(x,20),Vector2(x,49)]))
+		12: # Kickstart My Heart: tachometer, chevrons, and electric pulse
+			color = Color(1.0,0.28,0.16) if index % 2 == 0 else Color(0.25,0.85,1.0)
+			var dial := PackedVector2Array()
+			for j in range(49):
+				var t := PI*float(j)/48.0
+				dial.append(Vector2(cos(t)*58.0, sin(t)*58.0+57.0))
+			lines.append(dial)
+			for j in range(7):
+				var t := PI*float(j)/6.0
+				var dir := Vector2(cos(t),sin(t))
+				lines.append(PackedVector2Array([Vector2(0,57)+dir*45,Vector2(0,57)+dir*56]))
+			lines.append(PackedVector2Array([Vector2(0,57),Vector2(39,94)]))
+			lines.append(PackedVector2Array([Vector2(-63,28),Vector2(-38,28),Vector2(-23,44),Vector2(-10,10),Vector2(5,36),Vector2(19,28),Vector2(63,28)]))
+			lines.append(PackedVector2Array([Vector2(-34,139),Vector2(0,158),Vector2(34,139)]))
 	return color
