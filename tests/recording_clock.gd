@@ -78,6 +78,19 @@ func _audit() -> void:
 		if float(song.get("elapsed")) <= first:
 			fail("mode %d did not advance after resume" % (index+6))
 			return
+		if index == 15:
+			song.call("set_playback_rate",0.25)
+			var start_position := player.get_playback_position()
+			var start_clock := float(song.get("elapsed"))
+			await create_timer(0.80).timeout
+			song.call("tick",0.80,false)
+			var advance := player.get_playback_position()-start_position
+			var clock_advance := float(song.get("elapsed"))-start_clock
+			if absf(player.pitch_scale-0.25)>0.0001 or advance<0.08 or advance>0.38 or clock_advance<0.0 or clock_advance>0.40:
+				fail("Vegas quarter-speed decoder advance %.3f clock %.3f" % [advance,clock_advance])
+				return
+			song.call("set_playback_rate",1.0)
+			print("VEGAS AUDIO PASS: quarter-speed playback and bounded song clock")
 		for quarter: float in [0.25,0.50,0.75]:
 			var seek := float(song.get("pre_roll"))+duration*quarter
 			song.call("resume_at",seek,false)
