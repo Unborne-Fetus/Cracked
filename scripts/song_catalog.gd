@@ -177,6 +177,14 @@ const EXTRA_LEVELS := [
       "WAVE RUN",
       "DESCENDING SWEEP",
       "LONG DESCENT"
+    ],
+    "pre_roll": 3,
+    "song_intro": 20,
+    "intro_title": "THE WEATHER REPORT",
+    "intro_route": [
+      "WIDE BASIN",
+      "TURN",
+      "CAMBER WAVE"
     ]
   },
   {
@@ -418,6 +426,15 @@ const EXTRA_LEVELS := [
       "CHICANE",
       "DESCENDING SWEEP",
       "WIDE BASIN",
+      "LONG DESCENT"
+    ],
+    "pre_roll": 5,
+    "song_intro": 30,
+    "intro_title": "THE KING TAKES THE STAGE",
+    "intro_route": [
+      "WIDE BASIN",
+      "TURN",
+      "BANKED TURN",
       "LONG DESCENT"
     ]
   },
