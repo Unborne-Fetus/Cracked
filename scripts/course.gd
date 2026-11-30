@@ -48,6 +48,8 @@ var endless_style: Dictionary = {}
 var endless_song_events: Array[Dictionary] = []
 var mesh_endless_style: Dictionary = {}
 const SongChart = preload("res://scripts/song_cue_chart.gd")
+const SongPace = preload("res://scripts/song_pace.gd")
+var song_pace: Dictionary = {}
 
 func _song_section_count() -> int:
 	if not extra_song.is_empty():
@@ -181,7 +183,7 @@ func _kind(index: int) -> String:
 			return centerpiece
 		if not extra_song.is_empty():
 			var intro_route: Array = extra_song.get("intro_route", [])
-			if not intro_route.is_empty() and chunk_starts[index] < 8.0 + song_speed * song_intro_duration:
+			if not intro_route.is_empty() and chunk_starts[index] < song_distance_at(song_intro_duration):
 				return str(intro_route[mini(index, intro_route.size() - 1)])
 			return str(extra_song["route"][index]) if index < _song_section_count() else "WIDE BASIN"
 		if tutorial_layout:
@@ -411,7 +413,7 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 	if song_layout:
 		# Divide the actual recording into the authored sections. Each chunk occupies a fixed time window.
 		var count := _song_section_count()
-		length = (song_speed * song_duration + 8.0) / float(count)
+		length = song_distance_at(song_duration * float(index+1)/float(count)) - start_s
 		if index >= count:
 			length = maxf(CHUNK_LENGTH, song_speed * 6.0)
 	elif not showcase_layout:
@@ -621,7 +623,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 		for row in range(rows):
 			var at := 96.0 if tutorial_layout else (52.0 + float(row) * 88.0)
 			# Do not place scored gates until the cinematic/song opening has ended.
-			if song_intro_duration > 0.0 and chunk_starts[index] + at * step_length < 8.0 + song_speed * song_intro_duration:
+			if song_intro_duration > 0.0 and chunk_starts[index] + at * step_length < song_distance_at(song_intro_duration):
 				continue
 			var side := -1.0 if (index + row) % 2 == 0 else 1.0
 			var opening := side * float(extra_song.get("offset", 19.0 if tutorial_layout else 30.0))
@@ -633,7 +635,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			elif pattern == "marquee":
 				opening = float([-35.0,0.0,35.0,0.0][posmod(index*2+row,4)])
 			elif pattern == "call_response":
-				var gate_time := maxf(0.0,(chunk_starts[index]+at*step_length-8.0)/maxf(song_speed,1.0))
+				var gate_time := song_time_at(chunk_starts[index]+at*step_length)
 				var phase := SongChart.phase_at(song_cues,gate_time)
 				var phase_index := song_cues.find(phase)
 				opening = float([-30.0,30.0,0.0][posmod(phase_index+row,3)])
@@ -831,7 +833,7 @@ func track_color(distance: float, accent: float = 0.0, saturation: float = 0.84,
 		var stage := int(floor(maxf(0.0, distance) / 1600.0))
 		var hue := stage_hues[posmod(stage, stage_hues.size())]
 		if not song_cues.is_empty():
-			hue = SongChart.hue_at(song_cues,maxf(0.0,(distance-8.0)/maxf(song_speed,1.0)),float(song_cues[0]["hue"]))
+			hue = SongChart.hue_at(song_cues,song_time_at(distance),float(song_cues[0]["hue"]))
 		return Color.from_hsv(fposmod(hue + accent, 1.0), saturation, value)
 	# Continuous transition between terrain palettes, with no seam flashes.
 	var hues: Array[float] = [0.54, 0.09, 0.53, 0.78, 0.36]
@@ -2099,9 +2101,9 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 	var at := chunk_starts[index]+length*0.58
 	# Music-chart hazards take priority over the generic modifier pattern.
 	for cue: Dictionary in song_cues:
-		var cue_s := 8.0 + song_speed*float(cue["time"])
+		var cue_s := song_distance_at(float(cue["time"]))
 		var accent := str(cue.get("accent",""))
-		if not accent.is_empty() and cue_s >= chunk_starts[index] and cue_s < chunk_starts[index]+length and cue_s >= 8.0+song_speed*song_intro_duration:
+		if not accent.is_empty() and cue_s >= chunk_starts[index] and cue_s < chunk_starts[index]+length and cue_s >= song_distance_at(song_intro_duration):
 			# A roll is itself the challenge; the cue still has a visual accent.
 			if _song_centerpiece(index) == "360 BANK":
 				return {}
@@ -2123,13 +2125,13 @@ func _song_centerpiece(index: int) -> String:
 	if index < 0 or index >= _song_section_count() or index >= chunk_starts.size() or song_cues.is_empty():
 		return ""
 	var start_s := chunk_starts[index]
-	var length := (song_speed*song_duration+8.0)/float(_song_section_count())
+	var length := song_distance_at(song_duration*float(index+1)/float(_song_section_count()))-start_s
 	if index+1 < chunk_starts.size():
 		length = chunk_starts[index+1]-start_s
 	for cue: Dictionary in song_cues:
 		var geometry := str(cue.get("geometry",""))
-		var cue_s := 8.0+song_speed*float(cue["time"])
-		if not geometry.is_empty() and cue_s >= start_s and cue_s < start_s+length and cue_s >= 8.0+song_speed*song_intro_duration:
+		var cue_s := song_distance_at(float(cue["time"]))
+		if not geometry.is_empty() and cue_s >= start_s and cue_s < start_s+length and cue_s >= song_distance_at(song_intro_duration):
 			return geometry
 	return ""
 
@@ -2144,3 +2146,13 @@ func set_endless_style(song_mode: int, entry: Dictionary, profile: Dictionary, c
 	if hues.is_empty():
 		hues = [0.60]
 	endless_style = {"mode":song_mode,"route":route.duplicate(),"hues":hues.duplicate(),"theme":int(entry.get("theme",song_mode-6)),"steering":str(profile.get("steering","")),"hazard":str(profile.get("hazard",""))}
+
+# World progress uses the same analytic integral as the audio-clock runner.
+func song_distance_at(t: float) -> float:
+	return 8.0+SongPace.distance_at(song_pace,t) if not song_pace.is_empty() else 8.0+song_speed*t
+
+func song_velocity_at(t: float) -> float:
+	return SongPace.speed_at(song_pace,t) if not song_pace.is_empty() else song_speed
+
+func song_time_at(distance: float) -> float:
+	return SongPace.time_at(song_pace,maxf(0.0,distance-8.0)) if not song_pace.is_empty() else maxf(0.0,(distance-8.0)/maxf(song_speed,1.0))
