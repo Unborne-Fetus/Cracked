@@ -73,6 +73,15 @@ func _run_tests() -> void:
 	if not bool(game.get("paused")):
 		_fail("Campaign auto-resumed on focus return.")
 		return
+	game.call("_set_paused",false)
+	game.call("_on_web_focus_loss",[])
+	if not bool(game.get("paused")) or not (game.get("pause_overlay") as Control).visible:
+		_fail("Browser visibility callback did not pause campaign.")
+		return
+	game.call("_physics_process",1.0)
+	if absf(float(focus_song.call("timeline_elapsed"))-focus_elapsed)>0.000001:
+		_fail("Browser visibility loss advanced the campaign timeline.")
+		return
 	game.set("mode",original_mode)
 	game.call("_restart")
 	# The avatar is articulated geometry, with a separate curved deck.

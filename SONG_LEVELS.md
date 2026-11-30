@@ -157,3 +157,5 @@ Campaign and soundtrack-enabled endless runs pause on application focus loss to 
 Custom cue charts are validated atomically: finite in-range unique timestamps, finite numeric hues, recognized string geometry/accent names, string labels and boolean checkpoint flags. Invalid charts fall back to the next available valid chart or the bundled arrangement.
 
 Confirmed decoder drift beyond three seconds now triggers a throttled audio-only seek to the gameplay clock rather than remaining permanently out of sync. Tests inject real decoder discontinuities of five seconds in both directions and check bounded gameplay progression.
+
+Real Chromium tab switching showed the native focus notification alone was insufficient. Web builds now subscribe to document visibility changes and window blur, with a latched event consumed before the physics clock advances. Returning to the tab never resumes automatically. The callback is removed when the scene exits.

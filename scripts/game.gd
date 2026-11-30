@@ -41,6 +41,7 @@ var song_import_pending := false
 var song_import_status := ""
 var song_import_dialog: FileDialog
 var song_import_button: Button
+var _web_focus_callback: JavaScriptObject
 var touch_buttons: Array[Button] = []
 var touch_ui_active := false
 var reactive_sky: ShaderMaterial
@@ -216,16 +217,50 @@ func _ready() -> void:
 		_set_paused(true)
 		_show_extras()
 		_update_camera(1.0)
+	if OS.has_feature("web"):
+		_install_web_focus_guard()
 
 # A backgrounded browser or unfocused window can suspend physics without
 # suspending the audio backend. Pause both clocks; resume is always explicit.
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_APPLICATION_FOCUS_OUT:
-		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_pause_song_on_focus_loss()
+
+func _pause_song_on_focus_loss() -> void:
 	if not is_node_ready() or paused or run_finished or replay_active:
 		return
 	if _is_song_mode() or (mode == 0 and endless_song_mode >= 0):
 		_set_paused(true)
+
+# Browser tabs need explicit visibility events: Chromium can hide a tab
+# without sending Godot's native application focus notification.
+func _install_web_focus_guard() -> void:
+	_web_focus_callback = JavaScriptBridge.create_callback(_on_web_focus_loss)
+	var window := JavaScriptBridge.get_interface("window")
+	window.velocityFocusCallback = _web_focus_callback
+	JavaScriptBridge.eval("""(() => {
+		window.velocityFocusCleanup?.();
+		window.velocityFocusLost = false;
+		const lose = () => {
+			window.velocityFocusLost = true;
+			window.velocityFocusCallback?.();
+		};
+		const visibility = () => { if (document.hidden) lose(); };
+		document.addEventListener('visibilitychange', visibility);
+		window.addEventListener('blur', lose);
+		window.velocityFocusCleanup = () => {
+			document.removeEventListener('visibilitychange', visibility);
+			window.removeEventListener('blur', lose);
+		};
+	})()""",true)
+
+func _on_web_focus_loss(_args: Array) -> void:
+	_pause_song_on_focus_loss()
+
+func _exit_tree() -> void:
+	if OS.has_feature("web") and _web_focus_callback != null:
+		JavaScriptBridge.eval("window.velocityFocusCleanup?.(); window.velocityFocusCallback = null; window.velocityFocusLost = false;",true)
+		_web_focus_callback = null
 
 func _is_song_mode() -> bool:
 	return mode >= TUTORIAL_MODE and mode <= LAST_SONG_MODE
@@ -333,6 +368,11 @@ func _restart() -> void:
 	_update_hud()
 
 func _physics_process(delta: float) -> void:
+	# Consume a latched event before advancing either clock, even if the
+	# browser suspended the engine before the callback could run.
+	if OS.has_feature("web") and _web_focus_callback != null:
+		if JavaScriptBridge.eval("(() => { const lost = window.velocityFocusLost === true; window.velocityFocusLost = false; return lost || document.hidden; })()",true) == true:
+			_pause_song_on_focus_loss()
 	if replay_active or paused or run_finished:
 		return
 	run_time += delta
