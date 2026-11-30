@@ -49,16 +49,19 @@ func _audit() -> void:
 		if float(song.get("elapsed")) <= first:
 			fail("mode %d did not advance after resume" % (index+6))
 			return
-		var seek := duration*0.51
-		song.call("resume_at",seek,false)
-		if absf(float(song.call("timeline_elapsed"))-seek)>0.01:
-			fail("mode %d seek did not restore timeline" % (index+6))
-			return
-		await create_timer(0.35).timeout
-		song.call("tick",0.35,false)
-		if absf(player.get_playback_position()-seek)>1.5 or float(song.get("elapsed"))<seek:
-			fail("mode %d decoder seek mismatch %.3f vs %.3f" % [index+6,player.get_playback_position(),seek])
-			return
+		for quarter: float in [0.25,0.50,0.75]:
+			var seek := float(song.get("pre_roll"))+duration*quarter
+			song.call("resume_at",seek,false)
+			# A seek creates a fresh playback instance. Don't hold the retired node.
+			player = song.get("player")
+			if absf(float(song.call("timeline_elapsed"))-seek)>0.01 or absf(float(song.call("progress"))-quarter)>0.000001:
+				fail("mode %d quarter %.2f did not restore timeline" % [index+6,quarter])
+				return
+			await create_timer(0.35).timeout
+			song.call("tick",0.35,false)
+			if absf(player.get_playback_position()-duration*quarter)>1.5 or float(song.call("timeline_elapsed"))<seek:
+				fail("mode %d decoder seek mismatch %.3f vs %.3f" % [index+6,player.get_playback_position(),duration*quarter])
+				return
 		song.call("resume_at",maxf(0.0,duration-0.20),false)
 		await create_timer(0.75).timeout
 		song.call("tick",0.75,false)
