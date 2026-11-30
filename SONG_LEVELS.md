@@ -64,3 +64,14 @@ The order below is provisional except the tutorial, second level, and Little Ric
 | 13 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
 
 Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the full thirteen-song campaign. Stable mode IDs preserve existing records and replays even when the display order changes. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
+
+## Cinematic openings
+
+Two levels have configurable pre-song buffers followed by a gate-free musical introduction. The rider travels at the normal fixed level speed from the first frame. A title/countdown is shown before music begins; the entire recording starts at zero, uncut. During the song intro, gentle course geometry and scenery provide a visual build-up before scored gates begin. The song clock excludes the silent buffer, while the course and replay timeline include it. Pause freezes both clocks; restart resets both. Defaults pending the actual masters:
+
+| Song | Pre-song buffer | Gate-free song intro | Opening title |
+|---|---:|---:|---|
+| It's Raining Men | 3 s | 20 s | THE WEATHER REPORT |
+| King of Rock and Roll | 5 s | 30 s | THE KING TAKES THE STAGE |
+
+These are authored gameplay timing defaults, not claims about exact musical timestamps. Adjust song_intro once the supplied masters can be inspected. Other levels retain their previous starts unless assigned an intro profile.
