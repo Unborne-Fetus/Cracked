@@ -35,6 +35,8 @@ var song_import_button: Button
 var touch_buttons: Array[Button] = []
 var touch_ui_active := false
 var reactive_sky: ShaderMaterial
+var fame_beam: MeshInstance3D
+var fame_blackout := false
 var last_sky_variant := -1.0
 var mountain_mesh: MeshInstance3D
 var mountain_material: ShaderMaterial
@@ -159,6 +161,19 @@ func _ready() -> void:
 	add_child(world)
 	course = CourseScript.new()
 	add_child(course)
+	fame_beam = MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.018
+	cone.bottom_radius = 1.0
+	cone.height = 1.0
+	cone.radial_segments = 48
+	fame_beam.mesh = cone
+	var beam_material := ShaderMaterial.new()
+	beam_material.shader = preload("res://shaders/fame_beam.gdshader")
+	fame_beam.material_override = beam_material
+	fame_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(fame_beam)
+	fame_beam.hide()
 	runner = RunnerScript.new()
 	add_child(runner)
 	storm = StormScript.new()
@@ -279,6 +294,7 @@ func _restart() -> void:
 				endless_song_available.append(id)
 		_next_endless_song()
 	course.fixed_daily_layout = mode == 1
+	course.set_dark_stage(mode == FAME_MODE or (mode == 0 and endless_song_mode == FAME_MODE))
 	course.reset_course(run_seed)
 	runner.show()
 	runner.reset_run(course)
@@ -304,6 +320,7 @@ func _restart() -> void:
 	replay.record(0.0, 0.0, runner, course, storm, true)
 	message_label.visible = false
 	restart_button.visible = false
+	_update_fame_spotlight()
 	_update_camera(1.0)
 	_update_hud()
 
@@ -391,6 +408,7 @@ func _create_mountains() -> void:
 
 func _process(delta: float) -> void:
 	_poll_song_import()
+	_update_fame_spotlight()
 	if is_instance_valid(mountain_mesh) and mountain_mesh.visible:
 		# Follow the course altitude, not the rider's jumps, rolls or free fall.
 		# Work in absolute altitude so floating-origin shifts cannot jerk the horizon.
@@ -1643,8 +1661,11 @@ func _start_replay() -> void:
 	effects.clear_explosion()
 	runner.show()
 	course.song_intro_duration = float(replay.archived.get("song_intro_duration",0.0))
-	modifiers.reset(course.song_modifier)
+	modifiers.reset(SongModifiers.for_mode(FAME_MODE) if archived_mode == FAME_MODE else course.song_modifier)
+	if archived_mode == FAME_MODE:
+		course.song_modifier = SongModifiers.for_mode(FAME_MODE)
 	mountain_mesh.visible = not course.song_layout
+	course.set_dark_stage(archived_mode == FAME_MODE)
 	course.begin_replay_layout(replay.archived["recipes"])
 	stats_label.visible = false
 	watch_replay_button.visible = false
@@ -2052,3 +2073,43 @@ Full history is available in the online changelog."""
 	dialog.close_requested.connect(dialog.queue_free)
 	add_child(dialog)
 	dialog.popup_centered(Vector2i(720,440))
+
+func _update_fame_spotlight() -> void:
+	if not is_instance_valid(fame_beam) or not is_instance_valid(runner):
+		return
+	var active := course.fame_layout or (mode == 0 and endless_song_mode == FAME_MODE and not replay_active)
+	if choosing_initial_level:
+		active = false
+	if active != fame_blackout:
+		fame_blackout = active
+		reactive_sky.set_shader_parameter("blackout",1.0 if active else 0.0)
+	course.set_dark_stage(active)
+	fame_beam.visible = active
+	mountain_mesh.visible = not active and not course.song_layout
+	if not active:
+		return
+	var s: float = runner.distance
+	var t: float = replay_time if replay_active else (run_time if course.song_layout else float(song_level.elapsed))
+	var velocity: float = maxf(22.0,runner.speed)
+	var finish: float = float(course.chunk_starts[-1])-1.0
+	if finish <= s:
+		fame_beam.hide()
+		return
+	# Follow the actual road ahead with a gentle musical sweep. Keep the
+	# nearby riding surface lit at all times, even during fast bends.
+	var a: Transform3D = course.surface_frame(maxf(0.0,s-velocity*0.16),0.0,1)
+	var b: Transform3D = course.surface_frame(minf(finish,s+velocity*0.85),0.0,1)
+	var c: Transform3D = course.surface_frame(minf(finish,s+velocity*2.15),0.0,1)
+	var sweep: float = SongModifiers.musical_pulse({"mode":FAME_MODE},t,8.0,3.7)*18.0
+	var cue: Dictionary = SongChart.phase_at(course.song_cues,t)
+	var radius := 112.0 if bool(cue.get("checkpoint",false)) else 94.0
+	var middle := b.origin+b.basis.x*sweep
+	var far := c.origin+c.basis.x*sweep*0.65
+	RenderingServer.global_shader_parameter_set("fame_light_a",a.origin)
+	RenderingServer.global_shader_parameter_set("fame_light_b",middle)
+	RenderingServer.global_shader_parameter_set("fame_light_c",far)
+	RenderingServer.global_shader_parameter_set("fame_light_radius",radius)
+	# Atmospheric cone above the lit road; its transparent haze is cosmetic.
+	var height := 240.0
+	var depth := maxf(radius, minf(velocity*1.15,480.0))
+	fame_beam.global_transform = Transform3D(b.basis.scaled(Vector3(radius,height,depth)),middle+b.basis.y*height*0.5)
