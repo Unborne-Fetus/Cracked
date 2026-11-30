@@ -92,12 +92,12 @@ func _ready() -> void:
 	add_child(hazard_visual)
 	rain = MultiMeshInstance3D.new()
 	var streak := BoxMesh.new()
-	streak.size = Vector3(0.12,3.4,0.12)
+	streak.size = Vector3(0.09,4.2,0.09)
 	streak.material = _material(Color(0.40,0.75,1.0,0.45),true)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = streak
-	mm.instance_count = 64
+	mm.instance_count = 128
 	rain.multimesh = mm
 	add_child(rain)
 	cue_bolt = Node3D.new()
@@ -175,7 +175,7 @@ func _draw_event(course: Node3D, event: Dictionary, distance: float, speed: floa
 		left = float(course.call("song_time_at",entry))-float(course.call("song_time_at",distance))
 	if left > 4.0 or not bool(course.call("has_distance",at)):
 		return
-	hazard_visual.draw_event(course,event,distance,left,time)
+	hazard_visual.draw_event(course,event,left,time)
 	if kind == "spotlight":
 		current_status = "FOLLOW THE GREEN SPOTLIGHT"
 	elif kind == "heat":
@@ -193,7 +193,7 @@ func _update_rain(course: Node3D, distance: float, time: float) -> void:
 		var z := fposmod(float(i)*41.17,160.0)-115.0
 		var y := fposmod(float(i)*13.71-time*34.0,75.0)
 		var pos := frame.origin + frame.basis.x*x + frame.basis.z*z + Vector3.UP*y
-		rain.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,pos))
+		rain.multimesh.set_instance_transform(i,Transform3D(Basis(Vector3.FORWARD,-0.20).scaled(Vector3(1.0,0.65+float(i%5)*0.18,1.0)),pos))
 
 # Musical lightning is also visible during the introductory route or a roll,
 # where it deliberately carries no collision penalty. No full-screen strobe.
