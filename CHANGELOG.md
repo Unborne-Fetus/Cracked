@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Fixed progress checkpoints
+- Replace estimated chorus checkpoint locations with exactly 25%, 50%, and 75% of the actual recording in every campaign level. Keep musical chorus motifs and cue charts independent of save points.
+- Move checkpoint arches to the precise road boundary, preserve a clear retry approach, and show the saved checkpoint percentage. Retries seek to that exact point; fresh runs still begin at zero.
+
 ## 2026-11-30 — Song start reliability
 - Reset fresh song runs to zero, replace playback instances on each start, and ignore delayed completion signals from previous playback. Reject discontinuous audio-clock readings that would skip track progress.
 - Chorus retries still seek directly to their intended checkpoint, using a single playback start.
