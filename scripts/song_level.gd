@@ -64,7 +64,13 @@ static func seed_for(index: int) -> int:
 static func bundled_paths(stem: String) -> Array[String]:
 	var stems: Array[String] = [stem]
 	if UPLOAD_ALIASES.has(stem):
-		stems.append(str(UPLOAD_ALIASES[stem]))
+		var alias := str(UPLOAD_ALIASES[stem])
+		# Windows may resolve a wrong-case resource and warn, while Web/Linux
+		# require exact case. Prefer the actual shipped spelling in this case.
+		if alias.to_lower() == stem.to_lower():
+			stems.push_front(alias)
+		else:
+			stems.append(alias)
 	var paths: Array[String] = []
 	for name: String in stems:
 		for extension: String in ["mp3","ogg","wav"]:
@@ -80,14 +86,16 @@ func _load_clip(stem: String) -> AudioStream:
 		var local_clip := AudioStreamMP3.load_from_file(mp3_path)
 		if local_clip != null:
 			return local_clip
+	var ogg_path := "user://" + stem + ".ogg"
+	if FileAccess.file_exists(ogg_path):
+		var local_ogg := AudioStreamOggVorbis.load_from_file(ogg_path)
+		if local_ogg != null:
+			return local_ogg
 	for path: String in bundled_paths(stem):
 		if ResourceLoader.exists(path):
 			var imported := load(path) as AudioStream
 			if imported != null:
 				return imported
-	var ogg_path := "user://" + stem + ".ogg"
-	if FileAccess.file_exists(ogg_path):
-		return AudioStreamOggVorbis.load_from_file(ogg_path)
 	return null
 
 # Check availability without loading every recording into memory.
