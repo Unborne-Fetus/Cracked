@@ -43,6 +43,8 @@ var tutorial_layout := false
 var fame_layout := false
 var extra_song: Dictionary = {}
 var song_modifier: Dictionary = {}
+var song_cues: Array = []
+const SongChart = preload("res://scripts/song_cue_chart.gd")
 
 func _song_section_count() -> int:
 	if not extra_song.is_empty():
@@ -171,6 +173,9 @@ func _showcase_kind(index: int) -> String:
 
 func _kind(index: int) -> String:
 	if song_layout:
+		var centerpiece := _song_centerpiece(index)
+		if not centerpiece.is_empty():
+			return centerpiece
 		if not extra_song.is_empty():
 			var intro_route: Array = extra_song.get("intro_route", [])
 			if not intro_route.is_empty() and chunk_starts[index] < 8.0 + song_speed * song_intro_duration:
@@ -594,7 +599,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			return authored
 		# Gate walls span the ordinary 120 m track. Do not put them in
 		# expanded basins, where the outer lane could bypass the wall.
-		if kind == "WIDE BASIN":
+		if kind == "WIDE BASIN" or is_extreme_bank(kind):
 			return authored
 		var rows := 1 if tutorial_layout else 2
 		for row in range(rows):
@@ -784,7 +789,10 @@ func track_color(distance: float, accent: float = 0.0, saturation: float = 0.84,
 		elif not extra_song.is_empty():
 			stage_hues.assign(extra_song["hues"])
 		var stage := int(floor(maxf(0.0, distance) / 1600.0))
-		return Color.from_hsv(fposmod(stage_hues[posmod(stage, stage_hues.size())] + accent, 1.0), saturation, value)
+		var hue := stage_hues[posmod(stage, stage_hues.size())]
+		if not song_cues.is_empty():
+			hue = SongChart.hue_at(song_cues,maxf(0.0,(distance-8.0)/maxf(song_speed,1.0)),float(song_cues[0]["hue"]))
+		return Color.from_hsv(fposmod(hue + accent, 1.0), saturation, value)
 	# Continuous transition between terrain palettes, with no seam flashes.
 	var hues: Array[float] = [0.54, 0.09, 0.53, 0.78, 0.36]
 	var zone := maxf(0.0, distance) / 2400.0
@@ -2030,21 +2038,44 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 	if not song_layout or index < 1 or index >= _song_section_count()-1 or index >= chunk_starts.size():
 		return {}
 	var kind := str(song_modifier.get("hazard",""))
-	if kind.is_empty():
-		return {}
-	var period := 2 if kind == "meteor" or kind == "medley" else 3
-	if index % period != 1:
-		return {}
 	var length := known_length
 	if length <= 0.0:
 		if index+1 >= chunk_starts.size():
 			return {}
 		length = chunk_starts[index+1]-chunk_starts[index]
 	var at := chunk_starts[index]+length*0.58
-	if at < 8.0 + song_speed*song_intro_duration:
+	# Music-chart hazards take priority over the generic modifier pattern.
+	for cue: Dictionary in song_cues:
+		var cue_s := 8.0 + song_speed*float(cue["time"])
+		var accent := str(cue.get("accent",""))
+		if not accent.is_empty() and cue_s >= chunk_starts[index] and cue_s < chunk_starts[index]+length and cue_s >= 8.0+song_speed*song_intro_duration:
+			# A roll is itself the challenge; the cue still has a visual accent.
+			if _song_centerpiece(index) == "360 BANK":
+				return {}
+			return {"s":cue_s,"lane":float([-27.0,0.0,27.0][posmod(index,3)]),"radius":13.0,"kind":accent}
+	if kind.is_empty() or _song_centerpiece(index) == "360 BANK":
+		return {}
+	var period := 2 if kind == "meteor" or kind == "medley" else 3
+	if index % period != 1 or at < 8.0 + song_speed*song_intro_duration:
 		return {}
 	if kind == "medley":
 		kind = ["meteor","wave","lightning","spotlight","heat","comet"][posmod(int(index/2.0),6)]
 	var center := float([-27.0, 0.0, 27.0][posmod(index*7,3)])
 	var radius := 17.0 if kind == "spotlight" else (13.0 if kind == "meteor" else 15.0)
 	return {"s":at,"lane":center,"radius":radius,"kind":kind}
+
+# Select a bespoke course shape for the section containing a musical cue.
+# The cue's exact clock position also drives color and accents independently.
+func _song_centerpiece(index: int) -> String:
+	if index < 0 or index >= _song_section_count() or index >= chunk_starts.size() or song_cues.is_empty():
+		return ""
+	var start_s := chunk_starts[index]
+	var length := (song_speed*song_duration+8.0)/float(_song_section_count())
+	if index+1 < chunk_starts.size():
+		length = chunk_starts[index+1]-start_s
+	for cue: Dictionary in song_cues:
+		var geometry := str(cue.get("geometry",""))
+		var cue_s := 8.0+song_speed*float(cue["time"])
+		if not geometry.is_empty() and cue_s >= start_s and cue_s < start_s+length and cue_s >= 8.0+song_speed*song_intro_duration:
+			return geometry
+	return ""
