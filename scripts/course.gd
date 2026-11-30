@@ -54,6 +54,7 @@ var mesh_endless_style: Dictionary = {}
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
+const SongAudioProfile = preload("res://scripts/song_audio_profile.gd")
 var song_sections: Array[Dictionary] = []
 var song_mode_id := -1
 var song_pace: Dictionary = {}
@@ -2384,11 +2385,32 @@ func _plan_vegas_rows(index: int, kind: String, step_length: float) -> Array[Dic
 	var finish := float(section["end"])
 	var pre := float(section.get("pre_roll",0.0))
 	var lanes: Array[float] = [-29.0,-6.0,17.0,38.0,15.0,-9.0,-33.0,-11.0,12.0,35.0,11.0,-12.0]
+	# On the analyzed recording, two beats form a dense, reachable row cadence.
+	# The global cycle ID preserves the serpentine pattern across chunks.
+	var profile := int(section.get("profile_mode",-1))
+	var measured := SongAudioProfile.DATA.has(profile)
 	var spacing := 0.70
-	var first := maxi(0,ceili((begin+0.15-pre-2.8)/spacing))
-	var last := floori((finish-0.31-pre-2.8)/spacing)
+	var low := maxf(2.8,begin+0.15-pre)
+	var high := finish-0.31-pre
+	if high < low:
+		return result
+	var first := maxi(0,ceili((low-2.8)/spacing))
+	var last := floori((high-2.8)/spacing)
+	if measured:
+		first = ceili(SongAudioProfile.beat_cycles(profile,low,2.0,1.0)-0.000001)
+		last = floori(SongAudioProfile.beat_cycles(profile,high,2.0,1.0)+0.000001)
 	for row in range(first,last+1):
 		var time := pre+2.8+float(row)*spacing
+		if measured:
+			var left := low
+			var right := high
+			for iteration in range(18):
+				var middle := (left+right)*0.5
+				if SongAudioProfile.beat_cycles(profile,middle,2.0,1.0)<float(row):
+					left=middle
+				else:
+					right=middle
+			time=pre+(left+right)*0.5
 		if time < song_intro_duration or SongChoreography.checkpoint_clearance(time,song_duration,pre):
 			continue
 		var at := (song_distance_at(time)-chunk_starts[index])/step_length

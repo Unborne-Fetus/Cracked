@@ -149,3 +149,5 @@ All 18 available recordings were audited for changes in spectral texture and har
 The playback clock now confirms a sequence of advancing decoder readings before recovering from persistent moderate timing drift after a stall. Corrections remain monotonic and bounded; large or frozen stale readings are not accepted as seek positions. The recording-clock test injects offsets in both directions and verifies recovery without teleporting the rider.
 
 Measured pacing, beat snapping and rhythmic steering are now gated by the SHA-256 of the exact analyzed MP3 (including locally imported copies). Unrecognized or re-encoded recordings retain provisional arrangement cues and song identity but do not inherit master-specific timing measurements. Custom cue charts remain supported.
+
+Vegas's dense serpentine obstacle rows follow the measured two-beat phase instead of an independent 0.70-second timer. The regression checks beat alignment, density, gap width and consecutive opening reachability. Unknown recordings retain the provisional fixed cadence.

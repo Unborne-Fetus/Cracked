@@ -1570,6 +1570,7 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 	const Course = preload("res://scripts/course.gd")
 	const Modifiers = preload("res://scripts/song_modifiers.gd")
 	const Bounds = preload("res://scripts/song_hazard_bounds.gd")
+	const Profile = preload("res://scripts/song_audio_profile.gd")
 	var planner: Node3D = Course.new()
 	planner.set("song_layout",true)
 	planner.set("tutorial_layout",id==6)
@@ -1645,6 +1646,12 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 				problem = "obstacle precedes checkpoint reaction window"
 				break
 			if id==21:
+				var measured_profile := int(section.get("profile_mode",-1))
+				if measured_profile>=0:
+					var cycle := Profile.beat_cycles(measured_profile,actual_time-float(section.get("pre_roll",0.0)),2.0,1.0)
+					if absf(cycle-roundf(cycle))>0.0001:
+						problem = "Vegas obstacle row is off the measured two-beat grid"
+						break
 				var gap := float(item.get("gap",0.0))
 				var opening := float(item["lane"])
 				if not bool(item.get("vegas",false)) or gap<9.49 or gap>14.01:
