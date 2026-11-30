@@ -248,7 +248,7 @@ func _restart() -> void:
 	if _is_song_mode():
 		run_seed = SongLevelScript.seed_for(mode - TUTORIAL_MODE)
 		song_level.prepare(mode - TUTORIAL_MODE)
-	course.song_speed = 2.0 * SongLevelScript.speed_for(mode - TUTORIAL_MODE) if _is_song_mode() else 0.0
+	course.song_speed = 4.0 * SongLevelScript.speed_for(mode - TUTORIAL_MODE) if _is_song_mode() else 0.0
 	course.song_duration = song_level.timeline_duration() if _is_song_mode() else 0.0
 	course.song_intro_duration = song_level.pre_roll + song_level.intro_seconds if _is_song_mode() else 0.0
 	course.song_layout = _is_song_mode()
@@ -257,6 +257,7 @@ func _restart() -> void:
 	course.extra_song = SongLevelScript.metadata_for(mode - TUTORIAL_MODE) if mode > FAME_MODE else {}
 	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - TUTORIAL_MODE)["file"]), song_level.duration, song_level.pre_roll) if _is_song_mode() else []
 	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues) if _is_song_mode() else {}
+	course.configure_song_sections(mode)
 	course.song_modifier = SongModifiers.for_mode(mode)
 	modifiers.reset(course.song_modifier)
 	if mode == 0 and DisplayServer.get_name() != "headless":
@@ -267,6 +268,7 @@ func _restart() -> void:
 		_next_endless_song()
 	course.fixed_daily_layout = mode == 1
 	course.reset_course(run_seed)
+	runner.show()
 	runner.reset_run(course)
 	if _is_song_mode():
 		runner.speed = course.song_velocity_at(0.0)
@@ -333,6 +335,8 @@ func _physics_process(delta: float) -> void:
 	extras.track(delta, runner, previous_speed)
 	effects.update_run(runner.speed, runner.hits > previous_hits, not was_grounded and runner.is_grounded())
 	if runner.hits > previous_hits:
+		effects.explode(runner.global_transform,runner.speed)
+		runner.hide()
 		_lose("OBSTACLE HIT")
 		return
 	if _is_song_mode() and song_level.complete:
@@ -621,7 +625,7 @@ func _update_camera(delta: float) -> void:
 		# Quaternion blending whole tilted frames can introduce unwanted roll.
 		var heading := (-view_camera.basis.z).slerp(-camera_goal.z, 1.0-exp(-delta*CAMERA_RESPONSE))
 		view_camera.basis = _level_camera_basis(heading)
-	view_camera.fov = lerpf(view_camera.fov,clampf((86.0 if first_person else 78.0)+runner.speed*0.045,78.0,98.0),1.0-exp(-delta*3.0))
+	view_camera.fov = lerpf(view_camera.fov,clampf((86.0 if first_person else 78.0)+runner.speed*0.065,78.0,108.0),1.0-exp(-delta*3.0))
 	runner.update_rider_sprite(view_camera,1.0 if replay_active else delta)
 
 func _speed_display(meters_per_second: float) -> int:
@@ -1607,6 +1611,10 @@ func _start_replay() -> void:
 	course.song_speed = float(replay.archived.get("song_speed",SongLevelScript.speed_for(archived_mode-TUTORIAL_MODE) if course.song_layout else 0.0))
 	course.song_duration = float(replay.archived.get("song_duration",0.0))
 	course.song_pace = replay.archived.get("song_pace",{})
+	course.song_sections.assign(replay.archived.get("song_sections",[]))
+	course.song_mode_id = archived_mode
+	effects.clear_explosion()
+	runner.show()
 	course.song_intro_duration = float(replay.archived.get("song_intro_duration",0.0))
 	modifiers.reset(course.song_modifier)
 	mountain_mesh.visible = not course.song_layout
@@ -1791,7 +1799,7 @@ func _update_loop_chase(delta: float, pos: Vector3, frame: Transform3D, player_s
 	camera_offset=candidate-pos
 	camera_was_grounded=runner.is_grounded()
 	camera_track_clearance=1.30 if _loop_camera_clear(candidate,focus,pos) else 0.0
-	view_camera.fov=lerpf(view_camera.fov,clampf(78.0+runner.speed*0.045,78.0,98.0),1.0-exp(-delta*3.0))
+	view_camera.fov=lerpf(view_camera.fov,clampf(78.0+runner.speed*0.065,78.0,108.0),1.0-exp(-delta*3.0))
 	runner.update_rider_sprite(view_camera,1.0 if replay_active else delta)
 
 # Local recording import: never uploads the user's file to a server.
