@@ -48,7 +48,9 @@ static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, t
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lines: Array[PackedVector2Array] = []
 	var ink := Color(1.0, 0.16, 0.67)
-	if theme == 2:
+	if theme >= 3:
+		ink = _extra_sign(lines, theme, index)
+	elif theme == 2:
 		ink = Color(1.0, 0.70, 0.22) if index % 2 == 0 else Color(0.75, 0.32, 1.0)
 		if index % 3 == 0:
 			lines.append(_ring(Vector2(0, 90), Vector2(23, 28)))
@@ -105,3 +107,72 @@ static func decorate(parent: Node3D, points: Array[Transform3D], index: int, the
 	for side: float in [-1.0, 1.0]:
 		var i := int(float(points.size()-1) * (0.37 if side < 0.0 else 0.73))
 		_sign(parent, points[i], side, index + (1 if side > 0.0 else 0), theme)
+
+static func _extra_sign(lines: Array[PackedVector2Array], theme: int, index: int) -> Color:
+	var color := Color(1.0, 0.7, 0.2)
+	match theme:
+		3: # Magic Party: cards and a wand
+			color = Color(0.85, 0.35, 1.0)
+			lines.append(PackedVector2Array([Vector2(-35,15),Vector2(35,15),Vector2(35,115),Vector2(-35,115),Vector2(-35,15)]))
+			lines.append(_star(Vector2(0,65),25))
+			lines.append(PackedVector2Array([Vector2(48,20),Vector2(85,105)]))
+			lines.append(_star(Vector2(85,105),16))
+		4: # More Spell on You: eye and spiral
+			color = Color(0.35, 1.0, 0.75)
+			lines.append(PackedVector2Array([Vector2(-55,65),Vector2(-25,92),Vector2(0,101),Vector2(25,92),Vector2(55,65),Vector2(25,38),Vector2(0,29),Vector2(-25,38),Vector2(-55,65)]))
+			var spiral := PackedVector2Array()
+			for i in range(81):
+				var t := float(i)/80.0
+				spiral.append(Vector2(0,65)+Vector2(cos(t*TAU*3),sin(t*TAU*3))*t*30.0)
+			lines.append(spiral)
+		5: # Burning Love: heart with flame tips
+			color = Color(1.0,0.24,0.12)
+			var heart := PackedVector2Array()
+			for i in range(65):
+				var t := TAU*float(i)/64.0
+				heart.append(Vector2(16*pow(sin(t),3),13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))*2.8+Vector2(0,65))
+			lines.append(heart)
+			lines.append(PackedVector2Array([Vector2(-22,104),Vector2(-30,126),Vector2(-9,118),Vector2(0,145),Vector2(15,119),Vector2(31,130),Vector2(25,105)]))
+		6: # It's Raining Men: umbrella and rain streaks
+			color = Color(0.38,0.72,1.0)
+			var canopy := PackedVector2Array()
+			for i in range(33):
+				var t := PI*float(i)/32.0
+				canopy.append(Vector2(cos(t)*55, sin(t)*35+76))
+			canopy.append(Vector2(55,76))
+			lines.append(canopy)
+			lines.append(PackedVector2Array([Vector2(0,76),Vector2(0,22),Vector2(9,13),Vector2(20,20)]))
+			for j in range(5):
+				var x := float(j-2)*26.0
+				lines.append(PackedVector2Array([Vector2(x,140),Vector2(x-9,120)]))
+		7: # Move On Up: sunrise and upward arrows
+			color = Color(1.0,0.78,0.25)
+			lines.append(_ring(Vector2(0,66),Vector2(35,35)))
+			for j in range(8):
+				var t := TAU*float(j)/8.0
+				var dir := Vector2(cos(t),sin(t))
+				lines.append(PackedVector2Array([Vector2(0,66)+dir*43,Vector2(0,66)+dir*58]))
+			lines.append(PackedVector2Array([Vector2(-24,7),Vector2(0,31),Vector2(24,7)]))
+		8: # Rock and Roll All Nite: electric guitar
+			color = Color(1.0,0.22,0.35)
+			lines.append(PackedVector2Array([Vector2(-8,67),Vector2(-35,79),Vector2(-50,53),Vector2(-38,22),Vector2(-8,14),Vector2(20,27),Vector2(35,53),Vector2(17,75),Vector2(8,67),Vector2(8,133),Vector2(-8,133),Vector2(-8,67)]))
+			lines.append(PackedVector2Array([Vector2(0,30),Vector2(0,133)]))
+			lines.append(_star(Vector2(48,105),17))
+		9: # Don't Stop Me Now: rocket and comet
+			color = Color(0.5,0.78,1.0)
+			lines.append(PackedVector2Array([Vector2(0,143),Vector2(-24,101),Vector2(-24,52),Vector2(-41,30),Vector2(-10,40),Vector2(10,40),Vector2(41,30),Vector2(24,52),Vector2(24,101),Vector2(0,143)]))
+			lines.append(_ring(Vector2(0,90),Vector2(11,11)))
+			lines.append(PackedVector2Array([Vector2(-10,32),Vector2(0,3),Vector2(10,32)]))
+			lines.append(_star(Vector2(58,111),15))
+		10: # Thunderstruck: lightning and pylon
+			color = Color(0.82,0.88,1.0)
+			lines.append(PackedVector2Array([Vector2(9,140),Vector2(-42,74),Vector2(-6,74),Vector2(-24,12),Vector2(43,92),Vector2(10,92),Vector2(9,140)]))
+			lines.append(PackedVector2Array([Vector2(-62,8),Vector2(-48,49),Vector2(-34,8),Vector2(-62,8)]))
+		11: # King of Rock and Roll: crown and piano keys
+			color = Color(1.0,0.76,0.22)
+			lines.append(PackedVector2Array([Vector2(-53,59),Vector2(-60,119),Vector2(-29,87),Vector2(0,133),Vector2(29,87),Vector2(60,119),Vector2(53,59),Vector2(-53,59)]))
+			lines.append(PackedVector2Array([Vector2(-56,20),Vector2(56,20),Vector2(56,49),Vector2(-56,49),Vector2(-56,20)]))
+			for j in range(1,8):
+				var x := -56.0+float(j)*14.0
+				lines.append(PackedVector2Array([Vector2(x,20),Vector2(x,49)]))
+	return color
