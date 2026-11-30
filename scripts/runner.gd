@@ -415,7 +415,7 @@ func is_slide_key(code: int) -> bool:
 	return SLIDE_KEYS.has(code)
 
 static func pad_axis(raw: float) -> float:
-	return signf(raw) * clampf((absf(raw) - 0.18) / 0.82, 0.0, 1.0)
+	return signf(raw) * clampf((absf(raw) - 0.12) / 0.88, 0.0, 1.0)
 
 func _pad_steer() -> float:
 	var result := 0.0
@@ -1111,7 +1111,7 @@ func tick(delta: float, course: Node3D, modifier: Dictionary = {}, song_time: fl
 		speed += float(course.call("slipstream_accel", distance, lane, 0.0, surface_side)) * delta
 		var old_s := distance
 		var old_lane := lane
-		var steering_factor := 0.88 if slide else 1.0
+		var steering_factor := 0.95 if slide else 1.0
 		var base_frame: Transform3D = course.call("sample", distance)
 		var screen_right := (-base_frame.basis.z).cross(Vector3.UP).normalized()
 		var screen_alignment := (frame.basis.x * float(surface_side)).dot(screen_right)
@@ -1125,11 +1125,11 @@ func tick(delta: float, course: Node3D, modifier: Dictionary = {}, song_time: fl
 		var wall_drift: float=-frame.basis.x.y*float(surface_side)*5.0*traction
 		# Input changes heading; the board and rider turn with it.
 		# At high speed limit lateral travel, not the steering response.
-		var max_angle := minf(0.83,asin(clampf(65.0/maxf(speed,MIN_SPEED),0.0,1.0)))
+		var max_angle := minf(0.83,asin(clampf(82.0/maxf(speed,MIN_SPEED),0.0,1.0)))
 		var control := SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y)
-		var modified_steer := clampf(control.x/34.0,-1.0,1.0)
+		var modified_steer := clampf(control.x/SongModifiers.STEER_SPEED,-1.0,1.0)
 		var desired := modified_steer*max_angle*steering_factor*traction
-		var response := 5.8*clampf(control.y/145.0,0.30,1.35)
+		var response := 9.0*clampf(control.y/SongModifiers.STEER_RESPONSE,0.30,1.35)
 		var ahead := distance + maxf(12.0,speed*0.65)
 		var guided_ahead: float = course.call("guided_fork_lane",ahead,lane,lane,steer*screen_steer_sign)
 		if absf(guided_ahead-lane) > 0.01:
@@ -1276,6 +1276,7 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	if absf(alignment) > 0.18:
 		screen_steer_sign = signf(alignment)
 	var control: Vector2 = SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y)
+	# Integrate lateral acceleration rather than snapping or overshooting.
 	lateral_speed = move_toward(lateral_speed, control.x, delta * control.y)
 	steering_heading = atan2(lateral_speed, fixed_speed)
 	var next_s := maxf(distance, target_s)
