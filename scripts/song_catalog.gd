@@ -1,5 +1,5 @@
 extends RefCounted
-## Stable song indices 3–11 (mode IDs 9–17). Preview times and geometry are provisional.
+## Stable song indices 3–12 (mode IDs 9–18). Preview times and geometry are provisional.
 const EXTRA_LEVELS := [
   {
     "title": "Magic Party",
@@ -418,6 +418,59 @@ const EXTRA_LEVELS := [
       "CHICANE",
       "DESCENDING SWEEP",
       "WIDE BASIN",
+      "LONG DESCENT"
+    ]
+  },
+  {
+    "title": "Kickstart My Heart",
+    "artist": "Mötley Crüe",
+    "file": "kickstart_my_heart",
+    "seed": 61010,
+    "preview_seconds": 290,
+    "speed": 98,
+    "gap": 22,
+    "offset": 32,
+    "theme": 12,
+    "hues": [
+      0.99,
+      0.06,
+      0.12,
+      0.55
+    ],
+    "motif": "Neon tachometers, racing chevrons and electric hearts",
+    "route": [
+      "LONG DESCENT",
+      "BANKED TURN",
+      "WIDE SLALOM",
+      "DOUBLE BEND",
+      "GRAND TURN",
+      "CHICANE",
+      "DESCENDING SWEEP",
+      "WAVE RUN",
+      "BANKED DESCENT",
+      "CREST RUN",
+      "WIDE BASIN",
+      "BANKED BOWL",
+      "DOUBLE BEND",
+      "WIDE SLALOM",
+      "CHICANE",
+      "GRAND TURN",
+      "WAVE RUN",
+      "DESCENDING SWEEP",
+      "BANKED TURN",
+      "S CURVE",
+      "WIDE SLALOM",
+      "DOUBLE BEND",
+      "BANKED DESCENT",
+      "GRAND TURN",
+      "CHICANE",
+      "CREST RUN",
+      "WAVE RUN",
+      "DESCENDING SWEEP",
+      "BANKED BOWL",
+      "WIDE BASIN",
+      "DOUBLE BEND",
+      "GRAND TURN",
       "LONG DESCENT"
     ]
   }
