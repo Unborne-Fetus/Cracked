@@ -6,6 +6,9 @@ const StormScript = preload("res://scripts/storm.gd")
 const ExtrasScript = preload("res://scripts/run_extras.gd")
 const EffectsScript = preload("res://scripts/run_effects.gd")
 const ReplayScript = preload("res://scripts/replay.gd")
+const SongLevelScript = preload("res://scripts/song_level.gd")
+const SONG_MODE := 6
+var song_level
 var touch_buttons: Array[Button] = []
 var touch_ui_active := false
 var reactive_sky: ShaderMaterial
@@ -29,7 +32,7 @@ var replay_speed_button: Button
 var watch_replay_button: Button
 var profile_replay_button: Button
 var cosmetic_picker: OptionButton
-const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice"]
+const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Levels: She’s a Lady — Tom Jones"]
 var extras
 var effects
 var mode := 0
@@ -142,6 +145,8 @@ func _ready() -> void:
 	effects = EffectsScript.new()
 	add_child(effects)
 	effects.make_trails()
+	song_level = SongLevelScript.new()
+	add_child(song_level)
 	replay = ReplayScript.new()
 	add_child(replay)
 	replay.load_last()
@@ -159,6 +164,8 @@ func _ready() -> void:
 	_restart()
 
 func _restart() -> void:
+	song_level.stop()
+	effects.set_song_mode(mode == SONG_MODE)
 	replay_active = false
 	replay_playing = false
 	replay_panel.visible = false
@@ -184,6 +191,9 @@ func _restart() -> void:
 	camera_was_grounded = true
 	run_day = Time.get_date_string_from_system(true)
 	run_seed = ExtrasScript.daily_seed(run_day) if mode == 1 else randi()
+	if mode == SONG_MODE:
+		run_seed = SongLevelScript.LEVEL_SEED
+	course.song_layout = mode == SONG_MODE
 	course.fixed_daily_layout = mode == 1
 	course.reset_course(run_seed)
 	runner.reset_run(course)
@@ -198,7 +208,11 @@ func _restart() -> void:
 	effects.reset_run()
 	storm.reset(runner.distance)
 	storm.sync_pose(course)
-	storm.visible = mode != 5 and storm.visible
+	storm.visible = mode != 5 and mode != SONG_MODE and storm.visible
+	if mode == SONG_MODE:
+		song_level.start(extras.soundtrack)
+	else:
+		effects.activate_audio()
 	replay.record(0.0, 0.0, runner, course, storm, true)
 	message_label.visible = false
 	restart_button.visible = false
@@ -209,6 +223,12 @@ func _physics_process(delta: float) -> void:
 	if replay_active or paused or run_finished:
 		return
 	run_time += delta
+	if mode == SONG_MODE:
+		song_level.tick(delta, extras.soundtrack)
+		run_time = song_level.elapsed
+		if song_level.complete:
+			_lose("LEVEL COMPLETE" if not song_level.preview else "PREVIEW COMPLETE")
+			return
 	course.set_pursuit_context(runner.distance, runner.lane, runner.speed, storm.gap_to(runner.distance), storm.speed, storm.elapsed)
 	var previous_hits: int = runner.hits
 	var was_grounded: bool = runner.is_grounded()
@@ -220,7 +240,7 @@ func _physics_process(delta: float) -> void:
 		replay.record(run_time, delta, runner, course, storm, true)
 		_lose("FELL OFF THE TRACK")
 		return
-	if mode != 5:
+	if mode != 5 and mode != SONG_MODE:
 		storm.advance(delta * (1.28 if mode == 4 else 1.0))
 		storm.sync_pose(course)
 		if storm.confirms_catch(delta,runner,course):
@@ -504,6 +524,11 @@ func _update_hud() -> void:
 	if mode == 0:
 		saved_best = maxf(saved_best, best_distance)
 	record_label.text = "BEST  " + _distance_display(maxf(saved_best, runner.distance - 8.0))
+	if mode == SONG_MODE and not replay_active:
+		clock_label.text = "SONG  %02d:%05.2f / %02d:%02d" % [int(song_level.elapsed / 60.0), fmod(song_level.elapsed, 60.0), int(song_level.duration / 60.0), int(fmod(song_level.duration, 60.0))]
+		record_label.text = "%s  |  %d%%" % [song_level.cue_name(), int(song_level.progress() * 100.0)]
+		if song_level.preview:
+			record_label.text += "  •  SILENT PREVIEW"
 	if replay_active or not run_finished:
 		message_label.visible = false
 
@@ -511,6 +536,8 @@ func _lose(reason: String) -> void:
 	if run_finished:
 		return
 	run_finished = true
+	if mode == SONG_MODE:
+		song_level.stop()
 	replay.record(run_time, 0.0, runner, course, storm, true)
 	replay.finish(course,run_seed,mode,extras.cosmetic,reason,storm.gap_to(runner.distance))
 	watch_replay_button.visible = replay.available()
@@ -953,6 +980,8 @@ func _set_paused(value: bool) -> void:
 	if value:
 		orbit_drag = false
 	effects.set_paused(value)
+	if is_instance_valid(song_level):
+		song_level.set_paused(value)
 	pause_overlay.visible = value
 	pad_menu_axis = Vector2.ZERO
 	_show_options(false)
@@ -1035,7 +1064,7 @@ func _create_pause_menu() -> void:
 	pause_page.add_child(options_button)
 	options_button.pressed.connect(func() -> void: _show_options(true))
 	options_button.focus_entered.connect(func() -> void: pad_menu_index = 1)
-	extras_button = _menu_button("RUN & PROFILE")
+	extras_button = _menu_button("MODES / LEVELS")
 	pause_page.add_child(extras_button)
 	extras_button.pressed.connect(_show_extras)
 	extras_button.focus_entered.connect(func() -> void: pad_menu_index = 2)
@@ -1229,6 +1258,8 @@ func _refresh_profile() -> void:
 	var key_text := str(extras.keys.get(action, []))
 	var pad_text := str(extras.pads.get(action, []))
 	profile_label.text = "Unlocked %d / 8  |  Daily best %s\n%s" % [extras.achievements.size(), _distance_display(extras.best_for(1, Time.get_date_string_from_system(true))), board_status]
+	if mode_picker.selected == SONG_MODE:
+		profile_label.text = "ONE SONG • FIXED COURSE • NO STORM\nSurvive to the final note. Silent preview if recording is missing."
 	if is_instance_valid(binding_label):
 		binding_label.text = ("Press a new " + binding_kind + " input for " + binding_action if not binding_action.is_empty() else "%s: key %s  /  pad %s" % [action, key_text if key_text != "[]" else "default", pad_text if pad_text != "[]" else "default"])
 
@@ -1343,6 +1374,7 @@ func _create_replay_panel() -> void:
 func _start_replay() -> void:
 	if not replay.available():
 		return
+	song_level.stop()
 	_set_paused(false)
 	replay_active = true
 	run_finished = true
