@@ -2077,7 +2077,7 @@ Full history is available in the online changelog."""
 func _update_fame_spotlight() -> void:
 	if not is_instance_valid(fame_beam) or not is_instance_valid(runner):
 		return
-	var active := course.fame_layout or (mode == 0 and endless_song_mode == FAME_MODE and not replay_active)
+	var active: bool = bool(course.fame_layout) or (mode == 0 and endless_song_mode == FAME_MODE and not replay_active)
 	if choosing_initial_level:
 		active = false
 	if active != fame_blackout:
