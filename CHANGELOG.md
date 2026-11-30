@@ -1,5 +1,10 @@
 # Vector Velocity changelog
 
+## 2026-11-30 — Menu cleanup and instant song starts
+- Remove the artificial silent countdown and non-interactive opening sections for It's Raining Men and King of Rock and Roll. Both use the full unchanged recordings and begin active gameplay immediately.
+- Refine the Level Select layout, show recording availability and modifier descriptions before Play Level, separate campaign from other modes, and remove the disabled legacy mode from selection.
+- Make menu pages scrollable, improve controller focus navigation and skip disabled controls and separators.
+
 ## 2026-11-30 — Fame: Rising Light
 - Replace the moving spotlight with continuous, stage-wide brightening from 16% to 100% over the recording. The initial road, edges and obstacles remain visible, and the sky gradually returns to its normal palette.
 - Lighting follows song position, including checkpoint retries and replay seeks. No extra collision rule, and normal exposure returns for other songs.
