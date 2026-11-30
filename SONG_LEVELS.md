@@ -153,3 +153,5 @@ Measured pacing, beat snapping and rhythmic steering are now gated by the SHA-25
 Vegas's dense serpentine obstacle rows follow the measured two-beat phase instead of an independent 0.70-second timer. The regression checks beat alignment, density, gap width and consecutive opening reachability. Unknown recordings retain the provisional fixed cadence.
 
 Campaign and soundtrack-enabled endless runs pause on application focus loss to avoid tab-switch audio/physics drift. Returning focus requires explicit resume. Headless regression simulates the notification; browser-specific focus behavior remains a manual verification item.
+
+Custom cue charts are validated atomically: finite in-range unique timestamps, finite numeric hues, recognized string geometry/accent names, string labels and boolean checkpoint flags. Invalid charts fall back to the next available valid chart or the bundled arrangement.

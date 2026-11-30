@@ -1384,6 +1384,24 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 	const Modifiers = preload("res://scripts/song_modifiers.gd")
 	var soundtrack: Node = game.get("song_level")
+	# A malformed custom chart must never replace a valid bundled chart.
+	for invalid: Array in [
+		[{"time":10,"hue":{"bad":true}}],
+		[{"time":10,"hue":INF}],
+		[{"time":NAN}],
+		[{"time":-1}],
+		[{"time":255}],
+		[{"time":10,"checkpoint":"false"}],
+		[{"time":10,"accent":"unknown"}],
+		[{"time":10,"label":[]}],
+		[{"time":10},{"time":10.0}]
+	]:
+		if Chart.valid_custom_chart(invalid,254.282):
+			_fail("Malformed custom cue chart accepted.")
+			return false
+	if not Chart.valid_custom_chart([{"time":20.0,"hue":0.3,"checkpoint":true},{"time":0,"geometry":"WIDE BASIN"}],254.282):
+		_fail("Valid unsorted custom cue chart rejected.")
+		return false
 	for measured_id in [6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24]:
 		if not AudioProfile.DATA.has(measured_id):
 			_fail("Previously measured soundtrack profile missing: %d" % measured_id)

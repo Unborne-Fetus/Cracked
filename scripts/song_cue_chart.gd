@@ -30,6 +30,30 @@ const CHORUS_CUES := {6:[2,4,5],7:[1,3,5],8:[1,3,4],9:[2,4,5,6],10:[2,4,6,8],11:
 const VALID_GEOMETRY := ["", "WIDE BASIN","TURN","BANKED TURN","LONG DESCENT","HILLS","S CURVE","CHICANE","CAMBER WAVE","BANKED DESCENT","GRAND TURN","DESCENDING SWEEP","DOUBLE BEND","WAVE RUN","CREST RUN","WIDE SLALOM","BANKED BOWL","360 BANK"]
 const VALID_ACCENTS := ["","lightning","meteor","comet","wave"]
 
+# Reject invalid charts as a unit rather than creating a partial arrangement.
+# Unsorted valid entries are supported; identical times would be ambiguous.
+static func valid_custom_chart(candidate: Array, duration: float) -> bool:
+	if candidate.is_empty() or not is_finite(duration) or duration <= 0.0:
+		return false
+	var seen: Dictionary = {}
+	for item in candidate:
+		if not item is Dictionary or not item.has("time") or not (item["time"] is float or item["time"] is int):
+			return false
+		var seconds := float(item["time"])
+		if not is_finite(seconds) or seconds < 0.0 or seconds > duration or seen.has(seconds):
+			return false
+		seen[seconds] = true
+		var hue: Variant = item.get("hue",0.6)
+		if not (hue is float or hue is int) or not is_finite(float(hue)):
+			return false
+		if not item.get("label","MUSICAL CUE") is String or not item.get("geometry","") is String or not item.get("accent","") is String:
+			return false
+		if not item.get("geometry","") in VALID_GEOMETRY or not item.get("accent","") in VALID_ACCENTS:
+			return false
+		if item.has("checkpoint") and not item["checkpoint"] is bool:
+			return false
+	return true
+
 static func resolve(mode: int, stem: String, duration: float, pre_roll: float) -> Array[Dictionary]:
 	var raw: Array = CHARTS.get(mode, [])
 	var custom := false
@@ -41,15 +65,7 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float) -
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if parsed is Dictionary and parsed.get("cues",[]) is Array and not parsed.get("cues",[]).is_empty():
 			var candidate: Array = parsed["cues"]
-			var valid := true
-			for item in candidate:
-				if not item is Dictionary or not item.has("time") or not (item["time"] is float or item["time"] is int):
-					valid = false
-					break
-				if float(item["time"]) < 0.0 or float(item["time"]) > duration or not str(item.get("geometry","")) in VALID_GEOMETRY or not str(item.get("accent","")) in VALID_ACCENTS:
-					valid = false
-					break
-			if valid:
+			if valid_custom_chart(candidate,duration):
 				raw = candidate
 				custom = true
 				break
