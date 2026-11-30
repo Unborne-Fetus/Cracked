@@ -461,8 +461,9 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _update_speed_trail(delta: float) -> void:
-	var pose: Transform3D = runner.global_transform
-	# Attach just above and behind the rider, including when inverted.
+	var pose: Transform3D = runner.avatar.global_transform
+	# Sample the actual airborne/grounded visual rig, not a road anchor.
+	pose.basis = pose.basis.orthonormalized()
 	pose.origin += pose.basis.y * 0.75 + pose.basis.z * 0.95
 	effects.sample_trail(pose, course.origin_shift, float(runner.speed), delta)
 
@@ -534,7 +535,7 @@ func _update_camera(delta: float) -> void:
 		camera_was_grounded = false
 		# Follow the free player's own pose, not the twisting road below.
 		var air_up: Vector3 = runner.transform.basis.y
-		var air_forward: Vector3 = -frame.basis.z
+		var air_forward: Vector3 = -runner.transform.basis.z
 		camera_track_s = player_s
 		if first_person:
 			var glide_view:float=smoothstep(0.0,0.9,float(runner.rider_glider))
@@ -1747,11 +1748,14 @@ func _seek_replay(value: float, snap_camera: bool = true) -> void:
 	if snap_camera:
 		mountain_pose_ready = false
 		effects.clear_trail()
-	runner.grounded = true
+	var lunar_replay := str(course.song_modifier.get("steering","")) == "lunar"
+	runner.grounded = bool(state.get("grounded",true)) if lunar_replay else true
+	runner.lunar_flight = lunar_replay and not runner.grounded
 	runner.is_sliding = bool(state["sliding"])
 	runner.diving = false
-	runner.height = 0.0
-	runner.air_time = 0.0
+	runner.height = float(state.get("height",0.0)) if lunar_replay else 0.0
+	runner.air_time = float(state.get("air_time",0.0)) if runner.lunar_flight else 0.0
+	runner.air_basis = pose.basis
 	runner.kickflip_progress = 1.0
 	runner.rider_crouch = float(state.get("rider_crouch", 0.85 if runner.is_sliding else 0.0))
 	runner.rider_phase = float(state.get("rider_phase", 0.0))
@@ -1790,7 +1794,8 @@ func _seek_replay(value: float, snap_camera: bool = true) -> void:
 	runner.lane = float(course.call("guided_fork_lane",runner.distance,runner.lane,runner.lane,0.0))
 	runner.sync_pose(course)
 	runner.avatar.position = Vector3.ZERO
-	if str(course.song_modifier.get("steering","")) == "lunar":
+	# Legacy lunar replays stored elevation on the avatar instead of the root.
+	if lunar_replay and runner.grounded:
 		runner.avatar.position.y = float(state.get("height",0.0))
 	if course.song_layout and not course.song_modifier.is_empty():
 		modifiers.update(course,runner.distance,runner.distance,runner.lane,runner.lane,replay_time,course.song_speed,false)
