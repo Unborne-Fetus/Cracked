@@ -1408,7 +1408,7 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 			_fail("Song %d changed its completion duration." % id)
 			return false
 		var end := 0.0
-		var checkpoints := 0
+		var checkpoints: Array[float] = []
 		var kinds: Dictionary = {}
 		for section: Dictionary in sections:
 			var begin := float(section["start"])
@@ -1419,14 +1419,31 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 			end = finish
 			kinds[str(section["kind"])] = true
 			if bool(section.get("checkpoint",false)):
-				checkpoints += 1
+				checkpoints.append(begin)
 			var sample_time := (begin+finish)*0.5
 			if absf(Pace.time_at(plan,Pace.distance_at(plan,sample_time))-sample_time)>0.001 or Pace.speed_at(plan,sample_time)<=0.0:
 				_fail("Song %d audio/track inverse failed." % id)
 				return false
-		if absf(end-timeline)>0.001 or checkpoints<1 or kinds.size()<3:
+		if absf(end-timeline)>0.001 or checkpoints.size()!=3 or kinds.size()<3:
 			_fail("Song %d lacks sufficient varied route or checkpoint coverage." % id)
 			return false
+		for quarter in range(3):
+			var expected_checkpoint := pre_roll+duration*float(quarter+1)*0.25
+			if absf(checkpoints[quarter]-expected_checkpoint)>0.000001:
+				_fail("Song %d checkpoint %d is not at the exact quarter." % [id,quarter+1])
+				return false
+		var short_sections: Array = Choreography.build(id,shortened+pre_roll,0.0,alternate,entry.get("route",["LONG DESCENT","BANKED TURN","WAVE RUN"]),pre_roll)
+		var short_checkpoints: Array[float] = []
+		for section: Dictionary in short_sections:
+			if bool(section.get("checkpoint",false)):
+				short_checkpoints.append(float(section["start"]))
+		if short_checkpoints.size()!=3:
+			_fail("Alternate recording lost its three checkpoints.")
+			return false
+		for quarter in range(3):
+			if absf(short_checkpoints[quarter]-(pre_roll+shortened*float(quarter+1)*0.25))>0.000001:
+				_fail("Alternate recording checkpoint has incorrect progress.")
+				return false
 		if not _audit_song_layout(id,entry,timeline,intro,cues,plan,sections,mean):
 			return false
 		if AudioProfile.DATA.has(id):
@@ -1446,13 +1463,11 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	course.set("showcase_layout",false)
 	game.set("mode",9)
 	game.call("_restart")
-	var checkpoint_time := -1.0
-	for cue: Dictionary in course.get("song_cues"):
-		if bool(cue.get("checkpoint",false)):
-			checkpoint_time = float(cue["time"])
-			break
-	if checkpoint_time < 0.0:
-		_fail("Magic Party lacks a checkpoint.")
+	var checkpoint_time := float(soundtrack.get("pre_roll"))+float(soundtrack.get("duration"))*0.25
+	game.set("run_time",checkpoint_time-0.01)
+	game.call("_update_chorus_checkpoint")
+	if float(game.get("chorus_checkpoint"))!=0.0:
+		_fail("Checkpoint saved before 25 percent.")
 		return false
 	var checkpoint_distance: float = course.call("song_distance_at",checkpoint_time)
 	course.call("stream",checkpoint_distance,288.0)
@@ -1465,7 +1480,7 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	course.call("stream",later_distance,288.0)
 	game.set("run_finished",true)
 	game.call("_retry_run")
-	if bool(game.get("run_finished")) or absf(float(game.get("run_time"))-checkpoint_time)>0.01 or absf(float(soundtrack.call("timeline_elapsed"))-checkpoint_time)>0.01 or absf(float(runner.get("distance"))-checkpoint_distance)>0.01 or int(runner.get("clean_gates"))!=3:
+	if bool(game.get("run_finished")) or absf(float(game.get("run_time"))-checkpoint_time)>0.01 or absf(float(soundtrack.call("timeline_elapsed"))-checkpoint_time)>0.01 or absf(float(runner.get("distance"))-checkpoint_distance)>0.01 or int(runner.get("clean_gates"))!=3 or absf(float(soundtrack.call("progress"))-0.25)>0.000001:
 		_fail("Chorus retry failed to restore audio, road and progress together.")
 		return false
 	var forward_distance: float = course.call("song_distance_at",checkpoint_time+15.0)
@@ -1473,6 +1488,14 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	if not bool(course.call("has_distance",forward_distance)):
 		_fail("Chorus retry failed to restore forward streamed track.")
 		return false
+	# Crossing later quarters must replace, not accumulate, the saved checkpoint.
+	for quarter: float in [0.50,0.75]:
+		var at := float(soundtrack.get("pre_roll"))+float(soundtrack.get("duration"))*quarter
+		game.set("run_time",at)
+		game.call("_update_chorus_checkpoint")
+		if absf(float(game.get("chorus_checkpoint"))-at)>0.000001:
+			_fail("Later quarter checkpoint was not saved.")
+			return false
 	# A fresh start after a checkpoint or another song must clear all progress.
 	for fresh_mode in [9,12,17,6]:
 		soundtrack.set("elapsed",float(soundtrack.get("duration"))*0.72)
