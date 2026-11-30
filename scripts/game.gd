@@ -11,7 +11,8 @@ const TUTORIAL_MODE := 6
 const CHALLENGE_MODE := 7
 const FAME_MODE := 8
 const FINAL_MODE := 17
-const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+const KICKSTART_MODE := 18
+const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 11, 12, 13, 8, 14, 15, 16, 18, 17]
 var tutorial_label: Label
 var next_level_button: Button
 var song_level
@@ -38,7 +39,7 @@ var replay_speed_button: Button
 var watch_replay_button: Button
 var profile_replay_button: Button
 var cosmetic_picker: OptionButton
-const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady", "Later level: Fame — Preview", "Level 03: Magic Party", "Level 04: More Spell on You", "Level 05: Burning Love", "Level 06: It's Raining Men", "Level 07: Move On Up", "Level 08: Rock and Roll All Nite", "Level 09: Don't Stop Me Now", "Level 10: Thunderstruck", "Level 11: King of Rock and Roll — Finale"]
+const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady", "Level 08: Fame", "Level 03: Magic Party", "Level 04: More Spell on You", "Level 05: Burning Love", "Level 06: It's Raining Men", "Level 07: Move On Up", "Level 09: Rock and Roll All Nite", "Level 10: Don't Stop Me Now", "Level 11: Thunderstruck", "Level 13: King of Rock and Roll — Finale", "Level 12: Kickstart My Heart"]
 var extras
 var effects
 var mode := 0
@@ -170,7 +171,7 @@ func _ready() -> void:
 	_restart()
 
 func _is_song_mode() -> bool:
-	return mode >= TUTORIAL_MODE and mode <= FINAL_MODE
+	return mode >= TUTORIAL_MODE and mode <= KICKSTART_MODE
 
 func _next_song_level() -> void:
 	var index := CAMPAIGN_MODES.find(mode)
@@ -1158,7 +1159,7 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 	pages.add_child(extras_page)
 	extras_page.add_child(_label("RUN & PROFILE", 24, Color(0.1, 0.9, 1.0)))
 	mode_picker = OptionButton.new()
-	for id in [0, 1, 2, 3, 4, 5] + CAMPAIGN_MODES + [FAME_MODE]:
+	for id in [0, 1, 2, 3, 4, 5] + CAMPAIGN_MODES:
 		mode_picker.add_item(MODES[id], id)
 	mode_picker.set_item_disabled(mode_picker.get_item_index(2), true)
 	mode_picker.item_selected.connect(func(_i: int) -> void: _refresh_profile())
@@ -1325,7 +1326,7 @@ func _refresh_profile() -> void:
 	elif mode_picker.get_selected_id() == CHALLENGE_MODE:
 		profile_label.text = "SHE’S A LADY • TOM JONES\nFixed faster pace. Navigate alternating gates and obstacles."
 	elif mode_picker.get_selected_id() == FAME_MODE:
-		profile_label.text = "FAME • IRENE CARA\nLater-level preview. Longer route, tighter gates, stage lights."
+		profile_label.text = "FAME • IRENE CARA\nLong endurance route, tighter gates, stage lights."
 	elif mode_picker.get_selected_id() > FAME_MODE:
 		var entry: Dictionary = SongLevelScript.metadata_for(mode_picker.get_selected_id() - TUTORIAL_MODE)
 		profile_label.text = "%s • %s\n%s" % [entry["title"], entry["artist"], entry["motif"]]
@@ -1462,7 +1463,7 @@ func _start_replay() -> void:
 	runner.set_first_person(false)
 	runner.apply_cosmetic(int(replay.archived.get("cosmetic", 0)))
 	var archived_mode := int(replay.archived.get("mode", 0))
-	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= FINAL_MODE
+	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= KICKSTART_MODE
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
 	course.fame_layout = archived_mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(archived_mode - TUTORIAL_MODE) if archived_mode > FAME_MODE else {}
