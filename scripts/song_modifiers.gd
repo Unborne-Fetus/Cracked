@@ -4,6 +4,8 @@ const SongChart = preload("res://scripts/song_cue_chart.gd")
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 const HazardBounds = preload("res://scripts/song_hazard_bounds.gd")
 const HazardVisual = preload("res://scripts/song_hazard_visual.gd")
+const STEER_SPEED := 54.0
+const STEER_RESPONSE := 300.0
 const PROFILES := {
 	6: {"name":"LOW GRAVITY", "hint":"Gentle lunar hops over crests; reduced traction.", "steering":"lunar"},
 	7: {"name":"DANCE FLOOR", "hint":"A gentle rhythmic side-to-side pull.", "steering":"sway"},
@@ -50,11 +52,11 @@ static func steering_kind(p: Dictionary, time: float) -> String:
 	return kind
 
 static func steering(p: Dictionary, time: float, input: float, bank: float) -> Vector2:
-	var target := input * 34.0
-	var response := 145.0
+	var target := input * STEER_SPEED
+	var response := STEER_RESPONSE
 	match steering_kind(p,time):
 		"lunar":
-			response = 100.0
+			response = 220.0
 			target -= bank * 2.0
 		"sway":
 			target += musical_pulse(p,time,8.0,3.6) * 5.5
@@ -62,14 +64,14 @@ static func steering(p: Dictionary, time: float, input: float, bank: float) -> V
 			if fposmod(time, 18.0) >= 14.0:
 				target = -target
 		"rain":
-			response = 47.0
+			response = 125.0
 		"slope":
 			target -= bank * 15.0
 		"pulse":
-			response = 105.0 + 80.0 * (0.5 + 0.5*musical_pulse(p,time,5.0,1.7))
+			response = 215.0 + 150.0 * (0.5 + 0.5*musical_pulse(p,time,5.0,1.7))
 		"bass":
 			target += musical_pulse(p,time,8.0,2.8)*9.0
-	return Vector2(clampf(target,-39.0,39.0), response)
+	return Vector2(clampf(target,-62.0,62.0), response)
 
 static func status(p: Dictionary, time: float) -> String:
 	var kind := steering_kind(p,time)
