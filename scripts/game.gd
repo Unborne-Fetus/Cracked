@@ -35,6 +35,7 @@ var song_import_button: Button
 var touch_buttons: Array[Button] = []
 var touch_ui_active := false
 var reactive_sky: ShaderMaterial
+var last_sky_variant := -1.0
 var mountain_mesh: MeshInstance3D
 var mountain_material: ShaderMaterial
 var sky_level := -1
@@ -401,6 +402,19 @@ func _process(delta: float) -> void:
 		var cues: Array = course.song_cues
 		var phase: Dictionary = SongChart.phase_at(cues,cue_time)
 		var hue := SongChart.hue_at(cues,cue_time,0.60)
+		var sky_variant := 0.0
+		if course.song_layout:
+			sky_variant = 1.0+float(course.extra_song.get("theme",0 if course.tutorial_layout else (2 if course.fame_layout else 1)))
+		elif not course.endless_style.is_empty():
+			sky_variant = 1.0+float(course.endless_style.get("theme",0))
+		elif replay_active:
+			var replay_chunk: Dictionary = course.chunks.get(course.chunk_index_at(runner.distance),{})
+			var replay_style: Dictionary = replay_chunk.get("endless_style",{})
+			if not replay_style.is_empty():
+				sky_variant = 1.0+float(replay_style.get("theme",0))
+		if sky_variant != last_sky_variant:
+			last_sky_variant = sky_variant
+			reactive_sky.set_shader_parameter("sky_variant",sky_variant)
 		reactive_sky.set_shader_parameter("song_tint", Color.from_hsv(hue,0.72,0.52))
 		reactive_sky.set_shader_parameter("song_mix", 0.65 if (course.song_layout or (mode == 0 and endless_song_mode >= 0 and not replay_active)) and not phase.is_empty() else 0.0)
 	if not paused and (not run_finished or replay_active):
