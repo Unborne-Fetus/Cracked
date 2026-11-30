@@ -204,11 +204,17 @@ func _restart() -> void:
 	run_seed = ExtrasScript.daily_seed(run_day) if mode == 1 else randi()
 	if _is_song_mode():
 		run_seed = SongLevelScript.seed_for(mode - TUTORIAL_MODE)
+		song_level.prepare(mode - TUTORIAL_MODE)
+	course.song_speed = SongLevelScript.speed_for(mode - TUTORIAL_MODE) if _is_song_mode() else 0.0
+	course.song_duration = song_level.duration if _is_song_mode() else 0.0
 	course.song_layout = _is_song_mode()
 	course.tutorial_layout = mode == TUTORIAL_MODE
 	course.fixed_daily_layout = mode == 1
 	course.reset_course(run_seed)
 	runner.reset_run(course)
+	if _is_song_mode():
+		runner.speed = course.song_speed
+	mountain_mesh.visible = not _is_song_mode()
 	mountain_pose_ready = false
 	runner.jumps_disabled = true
 	if mode == 3:
@@ -238,18 +244,21 @@ func _physics_process(delta: float) -> void:
 	if _is_song_mode():
 		song_level.tick(delta, extras.soundtrack)
 		run_time = song_level.elapsed
-		if song_level.complete:
-			_lose("LEVEL COMPLETE" if not song_level.preview else "PREVIEW COMPLETE")
-			return
 	course.set_pursuit_context(runner.distance, runner.lane, runner.speed, storm.gap_to(runner.distance), storm.speed, storm.elapsed)
 	var previous_hits: int = runner.hits
 	var was_grounded: bool = runner.is_grounded()
 	var previous_speed: float = runner.speed
-	runner.tick(delta, course)
+	if _is_song_mode():
+		runner.tick_song(delta, course, 8.0 + course.song_speed * run_time, course.song_speed)
+	else:
+		runner.tick(delta, course)
 	if mode == TUTORIAL_MODE:
 		song_level.track_practice(delta, runner.is_sliding, runner.lateral_speed)
 	extras.track(delta, runner, previous_speed)
 	effects.update_run(runner.speed, runner.hits > previous_hits, not was_grounded and runner.is_grounded())
+	if _is_song_mode() and song_level.complete:
+		_lose("LEVEL COMPLETE" if not song_level.preview else "PREVIEW COMPLETE")
+		return
 	if runner.fallen:
 		replay.record(run_time, delta, runner, course, storm, true)
 		_lose("FELL OFF THE TRACK")
@@ -284,7 +293,7 @@ func _create_mountains() -> void:
 	add_child(mountain_mesh)
 
 func _process(delta: float) -> void:
-	if is_instance_valid(mountain_mesh):
+	if is_instance_valid(mountain_mesh) and mountain_mesh.visible:
 		# Follow the course altitude, not the rider's jumps, rolls or free fall.
 		# Work in absolute altitude so floating-origin shifts cannot jerk the horizon.
 		var floor_frame: Transform3D = course.surface_frame(float(runner.distance),0.0,1)
@@ -543,7 +552,8 @@ func _update_hud() -> void:
 		tutorial_label.text = song_level.tutorial_hint()
 	if _is_song_mode() and not replay_active:
 		clock_label.text = "SONG  %02d:%05.2f / %02d:%02d" % [int(song_level.elapsed / 60.0), fmod(song_level.elapsed, 60.0), int(song_level.duration / 60.0), int(fmod(song_level.duration, 60.0))]
-		record_label.text = "%s  |  %d%%" % [song_level.cue_name(), int(song_level.progress() * 100.0)]
+		distance_label.text = "FIXED SPEED  %d %s" % [_speed_display(runner.speed), _speed_units()]
+		record_label.text = "GATES %d  |  HITS %d  |  %d%%" % [runner.clean_gates, runner.hits, int(song_level.progress() * 100.0)]
 		if song_level.preview:
 			record_label.text += "  •  SILENT PREVIEW"
 	if replay_active or not run_finished:
@@ -561,6 +571,8 @@ func _lose(reason: String) -> void:
 	var meters: float = maxf(0.0, runner.distance - 8.0)
 	extras.finish(mode, run_day, run_seed, meters, run_time, runner)
 	stats_label.text = extras.summary(_distance_display(meters), _speed_display(extras.top_speed), _speed_units())
+	if _is_song_mode():
+		stats_label.text = "GATES CLEARED  %d\nCOLLISIONS  %d\n%s" % [runner.clean_gates, runner.hits, "PERFECT NAVIGATION" if runner.hits == 0 else "TRY AGAIN FOR A CLEAN RUN"]
 	stats_label.visible = true
 	if mode == 1:
 		_submit_daily(meters)
@@ -1302,9 +1314,9 @@ func _refresh_profile() -> void:
 	var pad_text := str(extras.pads.get(action, []))
 	profile_label.text = "Unlocked %d / 8  |  Daily best %s\n%s" % [extras.achievements.size(), _distance_display(extras.best_for(1, Time.get_date_string_from_system(true))), board_status]
 	if mode_picker.selected == TUTORIAL_MODE:
-		profile_label.text = "STARMAN • DAVID BOWIE\nLearn steering, sliding and momentum. No storm."
+		profile_label.text = "STARMAN • DAVID BOWIE\nLearn steering and gates at a fixed pace. No storm."
 	elif mode_picker.selected == CHALLENGE_MODE:
-		profile_label.text = "SHE’S A LADY • TOM JONES\nFaster sweeps and obstacle patterns. Survive the song."
+		profile_label.text = "SHE’S A LADY • TOM JONES\nFixed faster pace. Navigate alternating gates and obstacles."
 	if is_instance_valid(binding_label):
 		binding_label.text = ("Press a new " + binding_kind + " input for " + binding_action if not binding_action.is_empty() else "%s: key %s  /  pad %s" % [action, key_text if key_text != "[]" else "default", pad_text if pad_text != "[]" else "default"])
 
@@ -1437,6 +1449,10 @@ func _start_replay() -> void:
 	first_person = false
 	runner.set_first_person(false)
 	runner.apply_cosmetic(int(replay.archived.get("cosmetic", 0)))
+	var archived_mode := int(replay.archived.get("mode", 0))
+	course.song_layout = archived_mode == TUTORIAL_MODE or archived_mode == CHALLENGE_MODE
+	course.tutorial_layout = archived_mode == TUTORIAL_MODE
+	mountain_mesh.visible = not course.song_layout
 	course.begin_replay_layout(replay.archived["recipes"])
 	stats_label.visible = false
 	watch_replay_button.visible = false
