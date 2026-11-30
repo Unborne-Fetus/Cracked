@@ -49,8 +49,8 @@ const MOTIFS := {
 	23:[["WAVE RUN","CAMBER WAVE","BANKED DESCENT"],["WIDE SLALOM","CHICANE","DOUBLE BEND"],["BANKED BOWL","DESCENDING SWEEP","GRAND TURN"]]
 }
 
-static func build(mode: int, duration: float, intro: float, cues: Array, route: Array, pre_roll: float = 0.0) -> Array[Dictionary]:
-	var profile := AudioProfile.profile_mode(mode,duration-pre_roll)
+static func build(mode: int, duration: float, intro: float, cues: Array, route: Array, pre_roll: float = 0.0, master_matches: bool = true) -> Array[Dictionary]:
+	var profile := AudioProfile.profile_mode(mode,duration-pre_roll,master_matches)
 	var anchors := PackedFloat64Array([0.0])
 	for cue: Dictionary in cues:
 		var t := float(cue.get("time",0.0))

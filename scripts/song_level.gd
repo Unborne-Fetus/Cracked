@@ -23,11 +23,32 @@ const UPLOAD_ALIASES := {
 	"kickstart_my_heart": "kickstartmyheart",
 	"king_of_rock_and_roll": "kingofrockandroll"
 }
+const MASTER_SHA256 := {
+	6: "0fd5d5fccbc866ecd823c47e588a40caf0191ffaaddfab4f4d48e533bac59070",
+	7: "73d99e4444f703133d8d7c16e279533c485a70afb6f68c9676907ce0e2d1f5f5",
+	8: "a25ed584816cf083b5c6f29aa722c1d6b8452086b33b8754bd8f52f3fd56dcd6",
+	9: "4b88981ef6ee7f6f0d70142a1c9eeba3b27e639dd36bb47e90d0448537a4d574",
+	10: "804afcd90ceeb82de04009f48fa486538cadd7cc6d174b25e94b2835ce8a6a1e",
+	11: "251d989ba331d6bc84affec20107d6f7a20c978598cc8fafd72829f8b74cb9d3",
+	12: "ec2eacef311033a09aa2f1df0c45fd58ee9fdc46978bf52506610b6eaee88106",
+	13: "59ed38dd5e32268c7e7fde3f9f85b50bfe694e5538d1fce2c6490b3cd077f655",
+	14: "63341e3715ebb2e6aac4ab453e3c1b229aa5aee86ba26b11b60c94474481f580",
+	15: "61fe7b17e2fbbfd4905916ed06c363f287a1612dfce9473860efd142faf07442",
+	16: "e4f0bd3a51eaec36f0455e08f4ab84801d3b52aed78ab7c7f450bea8495a37e8",
+	17: "04fab91f971c12f9802bc0d0ab33a54ebefbf3042916cfda1eab4a104b34ecf2",
+	18: "a4fdc90bcd650bc41406ee1c381f63b8c2c2ca7a732245162867f43f5e216ec2",
+	19: "436ca929949a7bb6315dcd93f3d36e8c33e7c95eda8bb7cc7ee651e15d2b4b91",
+	21: "458c7a76146ce9a56569bbaeb4d8c0fb4cd29faff4e7c75edd2cbb843062cc9c",
+	22: "f4f6885b6f189469d249b379a836e3062938d1046e660c6571deabd8a9fe2e74",
+	23: "f72fb7bb45b40a7363987287bcbf76e84b152dd3e6c34b7faa3da10e5e7b948f",
+	24: "d4ca012d2c91cac8124b59818c755723bb724bc76538e4b87e5ba175344d035d"
+}
 const TUTORIAL_SPEED := 45.0
 const CHALLENGE_SPEED := 70.0
 const FAME_SPEED := 80.0
 var level_index := TUTORIAL
 var prepared_clip: AudioStream
+var master_matches := false
 var slide_practiced := false
 var steer_practiced := false
 var slide_seconds := 0.0
@@ -126,11 +147,24 @@ static func speed_for(index: int) -> float:
 		return FAME_SPEED
 	return TUTORIAL_SPEED if index == TUTORIAL else CHALLENGE_SPEED
 
+# Only the analyzed recording may use the measured beat/intensity profile.
+# Re-encoded or edited versions use a provisional route until recalibrated.
+static func matches_master(mode: int, clip: AudioStream) -> bool:
+	if not MASTER_SHA256.has(mode) or not clip is AudioStreamMP3:
+		return false
+	var ctx := HashingContext.new()
+	if ctx.start(HashingContext.HASH_SHA256) != OK:
+		return false
+	if ctx.update(clip.data) != OK:
+		return false
+	return ctx.finish().hex_encode() == str(MASTER_SHA256[mode])
+
 func prepare(index: int) -> void:
 	level_index = clampi(index, 0, LEVELS.size() + Catalog.EXTRA_LEVELS.size() - 1)
 	var metadata: Dictionary = metadata_for(level_index)
 	var fallback := float(metadata["preview_seconds"])
 	prepared_clip = _load_clip(str(metadata["file"]))
+	master_matches = matches_master(level_index+6,prepared_clip)
 	preview = prepared_clip == null or DisplayServer.get_name() == "headless"
 	duration = fallback if prepared_clip == null else prepared_clip.get_length()
 	if duration <= 0.0:

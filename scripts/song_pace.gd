@@ -4,8 +4,8 @@ extends RefCounted
 ## Mean velocity is exactly the requested travel-speed target.
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 
-static func build(mode: int, duration: float, mean_speed: float, cues: Array, pre_roll: float = 0.0) -> Dictionary:
-	var profile := AudioProfile.profile_mode(mode,duration-pre_roll)
+static func build(mode: int, duration: float, mean_speed: float, cues: Array, pre_roll: float = 0.0, master_matches: bool = true) -> Dictionary:
+	var profile := AudioProfile.profile_mode(mode,duration-pre_roll,master_matches)
 	var times := PackedFloat64Array([0.0])
 	for cue: Dictionary in cues:
 		var t := float(cue.get("time",0.0))

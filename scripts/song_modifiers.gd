@@ -34,11 +34,11 @@ var rain: MultiMeshInstance3D
 var current_status := ""
 var cue_bolt: Node3D
 
-static func for_mode(mode: int, duration: float = 0.0) -> Dictionary:
+static func for_mode(mode: int, duration: float = 0.0, master_matches: bool = true) -> Dictionary:
 	var result: Dictionary = PROFILES.get(mode, {}).duplicate()
 	if not result.is_empty():
 		result["mode"] = mode
-		result["profile_mode"] = AudioProfile.profile_mode(mode,duration)
+		result["profile_mode"] = AudioProfile.profile_mode(mode,duration,master_matches)
 	return result
 
 static func musical_pulse(p: Dictionary, time: float, beats: float, fallback_seconds: float) -> float:

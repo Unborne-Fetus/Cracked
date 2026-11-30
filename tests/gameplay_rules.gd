@@ -47,7 +47,11 @@ func _run_tests() -> void:
 		return
 	# Normal run stats expose exactly distance, time and best.
 	var stats_stack: Node = (game.get("distance_label") as Label).get_parent()
-	if stats_stack.get_child_count() != 3 or (game.get("minimap") as Control).visible or not (game.get("record_label") as Label).text.begins_with("BEST"):
+	var visible_stats := 0
+	for child: Node in stats_stack.get_children():
+		if child is Control and child.visible:
+			visible_stats += 1
+	if visible_stats != 3 or (game.get("vegas_power_label") as Label).visible or (game.get("minimap") as Control).visible or not (game.get("record_label") as Label).text.begins_with("BEST"):
 		_fail("Normal run HUD contains extra stats.")
 		return
 	# The avatar is articulated geometry, with a separate curved deck.

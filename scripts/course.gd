@@ -2262,7 +2262,7 @@ func song_velocity_at(t: float) -> float:
 func song_time_at(distance: float) -> float:
 	return SongPace.time_at(song_pace,maxf(0.0,distance-8.0)) if not song_pace.is_empty() else maxf(0.0,(distance-8.0)/maxf(song_speed,1.0))
 
-func configure_song_sections(mode_id: int, pre_roll: float = 0.0) -> void:
+func configure_song_sections(mode_id: int, pre_roll: float = 0.0, master_matches: bool = true) -> void:
 	song_mode_id = mode_id
 	song_sections.clear()
 	if not song_layout:
@@ -2270,7 +2270,7 @@ func configure_song_sections(mode_id: int, pre_roll: float = 0.0) -> void:
 	var route: Array = extra_song.get("route",[])
 	if route.is_empty():
 		route = TUTORIAL_COURSE if tutorial_layout else (FAME_COURSE if fame_layout else SONG_COURSE)
-	song_sections = SongChoreography.build(mode_id,song_duration,song_intro_duration,song_cues,route,pre_roll)
+	song_sections = SongChoreography.build(mode_id,song_duration,song_intro_duration,song_cues,route,pre_roll,master_matches)
 
 func _song_section_end(index: int) -> float:
 	if not song_sections.is_empty() and index >= 0 and index < song_sections.size():

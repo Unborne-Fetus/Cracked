@@ -279,9 +279,9 @@ func _restart() -> void:
 	course.fame_layout = mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(mode - TUTORIAL_MODE) if mode > FAME_MODE else {}
 	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - TUTORIAL_MODE)["file"]), song_level.duration, song_level.pre_roll) if _is_song_mode() else []
-	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll) if _is_song_mode() else {}
-	course.configure_song_sections(mode,song_level.pre_roll)
-	course.song_modifier = SongModifiers.for_mode(mode,song_level.duration if _is_song_mode() else 0.0)
+	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll,song_level.master_matches) if _is_song_mode() else {}
+	course.configure_song_sections(mode,song_level.pre_roll,song_level.master_matches)
+	course.song_modifier = SongModifiers.for_mode(mode,song_level.duration if _is_song_mode() else 0.0,song_level.master_matches if _is_song_mode() else false)
 	if _is_song_mode():
 		course.song_modifier["pre_roll"] = song_level.pre_roll
 	modifiers.reset(course.song_modifier)
@@ -2050,7 +2050,7 @@ func _next_endless_song() -> void:
 		# No campaign pre-roll or fixed-speed movement in Endless.
 		song_level.pre_roll = 0.0
 		song_level.intro_seconds = 0.0
-		course.song_modifier = SongModifiers.for_mode(candidate,song_level.duration)
+		course.song_modifier = SongModifiers.for_mode(candidate,song_level.duration,song_level.master_matches)
 		course.song_cues = SongChart.resolve(candidate,str(entry["file"]),float(song_level.duration),0.0)
 		course.set_endless_style(candidate,entry,course.song_modifier,course.song_cues)
 		course.endless_song_events.append({"time":run_time,"mode":candidate,"cues":course.song_cues.duplicate(true)})

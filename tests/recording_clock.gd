@@ -1,5 +1,9 @@
 extends SceneTree
 const SongLevel = preload("res://scripts/song_level.gd")
+const Profile = preload("res://scripts/song_audio_profile.gd")
+const Pace = preload("res://scripts/song_pace.gd")
+const Choreography = preload("res://scripts/song_choreography.gd")
+const Modifiers = preload("res://scripts/song_modifiers.gd")
 
 func _initialize() -> void:
 	call_deferred("_audit")
@@ -46,6 +50,30 @@ func _audit() -> void:
 		song.call("prepare",index)
 		var clip: AudioStream = song.get("prepared_clip")
 		var duration := float(song.get("duration"))
+		var mode := index+6
+		if clip != null and SongLevel.MASTER_SHA256.has(mode):
+			if not bool(song.get("master_matches")):
+				fail("analyzed recording fingerprint mismatch: %d" % mode)
+				return
+			if SongLevel.matches_master(20,clip) or SongLevel.matches_master(6 if mode != 6 else 7,clip):
+				fail("different recording accepted as a calibrated master")
+				return
+			# Same nominal duration, but unknown content must not reuse the grid.
+			if Profile.profile_mode(mode,duration,false) != -1 or int(Modifiers.for_mode(mode,duration,false).get("profile_mode",-2)) != -1:
+				fail("unknown master reused measured timing")
+				return
+			var fallback: Dictionary = Pace.build(mode,duration,100.0,[],0.0,false)
+			if fallback["times"].size() != 8:
+				fail("unknown master reused measured pacing samples")
+				return
+			var sections := Choreography.build(mode,duration,0.0,[],["LONG DESCENT"],0.0,false)
+			for section: Dictionary in sections:
+				if int(section["profile_mode"]) != -1:
+					fail("unknown master reused measured terrain grid")
+					return
+		elif bool(song.get("master_matches")):
+			fail("missing or unknown master matched a measured recording")
+			return
 		if clip == null:
 			song.call("start",index,false)
 			song.call("tick",1.0,false)

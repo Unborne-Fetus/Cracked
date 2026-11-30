@@ -65,8 +65,8 @@ const PHASE_CORRECTIONS := {
 
 # An alternate edit is not necessarily a time-stretched copy of the master.
 # Keep its route identity, but never claim the original measured beats fit it.
-static func profile_mode(mode: int, duration: float) -> int:
-	if not DATA.has(mode):
+static func profile_mode(mode: int, duration: float, master_matches: bool = true) -> int:
+	if not master_matches or not DATA.has(mode):
 		return -1
 	if duration <= 0.0:
 		return mode
