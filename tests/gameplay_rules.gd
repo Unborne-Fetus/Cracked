@@ -1302,6 +1302,8 @@ func _run_tests() -> void:
 		return
 	if not _test_song_hazards(game,course,runner):
 		return
+	if not _test_lunar_flight(game,course,runner):
+		return
 	if not _test_fame_blackout(game,course):
 		return
 	print("PASS: actual loop triangle sweeps, motorcycle, flight and chase distance")
@@ -1693,6 +1695,40 @@ func _test_fame_blackout(game: Node3D, course: Node3D) -> bool:
 		_fail("Fame lighting leaked into another song.")
 		return false
 	print("PASS: Fame rising light, checkpoint rewind and lighting restoration")
+	return true
+
+func _test_lunar_flight(game: Node3D, course: Node3D, runner: Node3D) -> bool:
+	const Rider = preload("res://scripts/runner.gd")
+	if Rider.lunar_launch_speed(200.0,0.15,0.1)<=Rider.lunar_launch_speed(100.0,0.02,0.01):
+		_fail("Lunar jumps have fixed launch strength.")
+		return false
+	game.set("mode",6)
+	game.call("_restart")
+	var start: Transform3D = runner.transform
+	runner.call("_begin_lunar_flight",start,-start.basis.z*180.0,12.0)
+	var initial_y := float(runner.position.y)
+	var old_frame := start
+	# A sharply banked, moving road cannot rotate or lift the free body.
+	for step in range(1,21):
+		var next_frame := Transform3D(Basis(Vector3.FORWARD,1.1),start.origin+Vector3(0.0,-2.0,-3.0*float(step)))
+		runner.call("_step_lunar_flight",1.0/60.0,old_frame,next_frame)
+		old_frame = next_frame
+	var expected_y := initial_y+12.0/3.0-0.5*Rider.LUNAR_GRAVITY/9.0
+	if absf(float(runner.position.y)-expected_y)>0.02 or bool(runner.get("grounded")) or absf(runner.transform.basis.x.y)>0.25 or absf(float(runner.get("air_time"))-1.0/3.0)>0.001:
+		_fail("Lunar trajectory or airborne attitude follows the bank below.")
+		return false
+	var fx: Node = game.get("effects")
+	fx.call("set_trails_enabled",true)
+	game.call("_update_speed_trail",0.02)
+	var samples: Array = fx.get("trail_points")
+	var expected: Vector3 = runner.avatar.global_position+runner.transform.basis.y*0.75+runner.transform.basis.z*0.95+Vector3(course.get("origin_shift"))
+	if samples.is_empty() or (samples[-1]["p"] as Vector3).distance_to(expected)>0.05:
+		_fail("Lunar trail did not sample the actual airborne vehicle.")
+		return false
+	fx.call("set_trails_enabled",bool(game.get("extras").get("trails")))
+	game.set("mode",9)
+	game.call("_restart")
+	print("PASS: variable lunar launch, world-space ballistic flight and attached trail")
 	return true
 
 func _fail(reason: String) -> void:
