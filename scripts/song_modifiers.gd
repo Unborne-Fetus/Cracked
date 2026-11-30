@@ -2,6 +2,8 @@ extends Node3D
 ## Deterministic song-only gameplay modifiers; physics progression stays on the audio clock.
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
+const HazardBounds = preload("res://scripts/song_hazard_bounds.gd")
+const HazardVisual = preload("res://scripts/song_hazard_visual.gd")
 const PROFILES := {
 	6: {"name":"LOW GRAVITY", "hint":"Gentle lunar hops over crests; reduced traction.", "steering":"lunar"},
 	7: {"name":"DANCE FLOOR", "hint":"A gentle rhythmic side-to-side pull.", "steering":"sway"},
@@ -24,14 +26,11 @@ const PROFILES := {
 	24: {"name":"CALL AND RESPONSE", "hint":"Read the announced lane pattern; sharp changes follow musical cues.", "steering":"call_response"}
 }
 var profile: Dictionary = {}
-var marker: MeshInstance3D
-var projectile: MeshInstance3D
+var hazard_visual: Node3D
+var struck_events: Dictionary = {}
 var rain: MultiMeshInstance3D
-var marker_mat: StandardMaterial3D
-var projectile_mat: StandardMaterial3D
 var current_status := ""
-var cue_bolt: MeshInstance3D
-var cue_bolt_mat: StandardMaterial3D
+var cue_bolt: Node3D
 
 static func for_mode(mode: int) -> Dictionary:
 	var result: Dictionary = PROFILES.get(mode, {}).duplicate()
@@ -89,23 +88,8 @@ static func status(p: Dictionary, time: float) -> String:
 	return str(p.get("name",""))
 
 func _ready() -> void:
-	marker = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 1.0
-	disc.bottom_radius = 1.0
-	disc.height = 0.12
-	marker.mesh = disc
-	marker_mat = _material(Color(1.0,0.32,0.08,0.42), true)
-	marker.material_override = marker_mat
-	add_child(marker)
-	projectile = MeshInstance3D.new()
-	var orb := SphereMesh.new()
-	orb.radius = 1.0
-	orb.height = 2.0
-	projectile.mesh = orb
-	projectile_mat = _material(Color(1.0,0.34,0.05), false)
-	projectile.material_override = projectile_mat
-	add_child(projectile)
+	hazard_visual = HazardVisual.new()
+	add_child(hazard_visual)
 	rain = MultiMeshInstance3D.new()
 	var streak := BoxMesh.new()
 	streak.size = Vector3(0.12,3.4,0.12)
@@ -116,20 +100,9 @@ func _ready() -> void:
 	mm.instance_count = 64
 	rain.multimesh = mm
 	add_child(rain)
-	cue_bolt = MeshInstance3D.new()
-	var bolt_mesh := ImmediateMesh.new()
-	bolt_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var points := [Vector3(0,150,0),Vector3(-10,115,2),Vector3(6,83,-1),Vector3(-8,50,3),Vector3(4,24,-2),Vector3(0,0,0)]
-	for i in range(points.size()-1):
-		bolt_mesh.surface_add_vertex(points[i])
-		bolt_mesh.surface_add_vertex(points[i+1])
-		bolt_mesh.surface_add_vertex(points[i]+Vector3(1.0,0,0))
-		bolt_mesh.surface_add_vertex(points[i+1]+Vector3(1.0,0,0))
-	bolt_mesh.surface_end()
-	cue_bolt.mesh = bolt_mesh
-	cue_bolt_mat = _material(Color(0.55,0.82,1.0),false)
-	cue_bolt.material_override = cue_bolt_mat
+	cue_bolt = Node3D.new()
 	add_child(cue_bolt)
+	HazardVisual.make_bolt(cue_bolt,104729,150.0,Color(0.42,0.74,1.0))
 	reset({})
 
 func _material(ink: Color, transparent: bool) -> StandardMaterial3D:
@@ -143,88 +116,72 @@ func _material(ink: Color, transparent: bool) -> StandardMaterial3D:
 func reset(p: Dictionary) -> void:
 	profile = p
 	current_status = ""
-	if is_instance_valid(marker):
-		marker.hide()
-		projectile.hide()
+	struck_events.clear()
+	if is_instance_valid(hazard_visual):
+		hazard_visual.clear()
 		rain.hide()
 		cue_bolt.hide()
 
-# Hazard events occupy reserved chunks with no navigation gates. The warning,
-# hit test and visuals use the same deterministic course coordinate.
+# Shared swept footprints prevent missed high-speed contacts and align
+# the scored hazard with its ground warning rather than its decorative tail.
 func update(course: Node3D, old_s: float, new_s: float, old_lane: float, new_lane: float, time: float, speed: float, score: bool = true) -> int:
 	if profile.is_empty():
+		hazard_visual.hide()
+		rain.hide()
+		cue_bolt.hide()
 		return 0
 	current_status = status(profile,time)
 	_update_rain(course,new_s,time)
 	_update_cue_accent(course,new_s,time)
-	marker.hide()
-	projectile.hide()
+	hazard_visual.hide()
 	var hits := 0
 	var nearest: Dictionary = {}
-	for i in range(int(course.call("chunk_index_at",old_s)), int(course.call("chunk_index_at",new_s + speed*4.0))+1):
+	var collided: Dictionary = {}
+	var lookahead := maxf(80.0,speed*4.5)
+	var first: int = course.call("chunk_index_at",old_s-HazardBounds.MAX_HALF_LENGTH-2.0)
+	var last: int = course.call("chunk_index_at",new_s+lookahead)
+	for i in range(first,last+1):
 		var event: Dictionary = course.call("song_hazard_event",i)
 		if event.is_empty():
 			continue
 		var at := float(event["s"])
-		var center := float(event["lane"])
-		var radius := float(event["radius"])
 		var kind := str(event["kind"])
-		if score and old_s < at and new_s >= at:
-			var x := lerpf(old_lane,new_lane,clampf((at-old_s)/maxf(0.001,new_s-old_s),0.0,1.0))
-			var inside := absf(x-center) <= radius
-			if (kind == "spotlight" and not inside) or (kind != "spotlight" and inside):
-				hits += 1
-		if at >= new_s and (nearest.is_empty() or at < float(nearest["s"])):
+		var depth := HazardBounds.half_length(kind)
+		var key := "%d:%0.3f:%s" % [i,at,kind]
+		if score and not struck_events.has(key) and HazardBounds.swept_hit(event,old_s,new_s,old_lane,new_lane):
+			struck_events[key] = true
+			hits += 1
+			collided = event
+		if at+depth >= new_s and (nearest.is_empty() or at < float(nearest["s"])):
 			nearest = event
-	if not nearest.is_empty():
-		_draw_event(course,nearest,new_s,speed)
+	if not collided.is_empty():
+		_draw_event(course,collided,new_s,speed,time)
+	elif not nearest.is_empty():
+		_draw_event(course,nearest,new_s,speed,time)
+	# Retire hit keys once their entire chunk is behind us; reset on retry.
+	for key in struck_events.keys():
+		if int(str(key).get_slice(":",0)) < first-1:
+			struck_events.erase(key)
 	return hits
 
-func _draw_event(course: Node3D, event: Dictionary, distance: float, speed: float) -> void:
+func _draw_event(course: Node3D, event: Dictionary, distance: float, speed: float, time: float) -> void:
 	var at := float(event["s"])
-	var left := (at-distance)/maxf(speed,1.0)
+	var kind := str(event["kind"])
+	# Land the projectile as the leading edge becomes dangerous, not after
+	# a high-speed player has already entered the marked impact zone.
+	var entry := at if kind == "spotlight" else at-HazardBounds.half_length(kind)
+	var left := (entry-distance)/maxf(speed,1.0)
+	if bool(course.get("song_layout")):
+		left = float(course.call("song_time_at",entry))-float(course.call("song_time_at",distance))
 	if left > 4.0 or not bool(course.call("has_distance",at)):
 		return
-	var kind := str(event["kind"])
-	var radius := float(event["radius"])
-	var frame: Transform3D = course.call("surface_frame",at,float(event["lane"]),1)
-	var ink := Color(1.0,0.30,0.08,0.52)
+	hazard_visual.draw_event(course,event,distance,left,time)
 	if kind == "spotlight":
-		ink = Color(0.25,1.0,0.50,0.55)
-	elif kind == "lightning" or kind == "comet":
-		ink = Color(0.35,0.75,1.0,0.55)
-	elif kind == "wave":
-		ink = Color(0.95,0.35,1.0,0.55)
-	marker_mat.albedo_color = ink
-	marker.transform = Transform3D(frame.basis.scaled(Vector3(radius,1.0,10.0)),frame.origin + frame.basis.y*0.18)
-	marker.show()
-	projectile_mat.albedo_color = Color(ink.r,ink.g,ink.b,1.0)
-	var pos := frame.origin
-	var size := Vector3(radius*0.65,radius*0.65,radius*0.65)
-	match kind:
-		"meteor":
-			# Falling fireball arrives at its warned landing point.
-			pos += frame.basis.y * (radius*0.65 + left*left*10.0)
-		"lightning":
-			if left > 0.65:
-				current_status = "LIGHTNING AHEAD"
-				return
-			size = Vector3(1.7,60.0,1.7)
-			pos += frame.basis.y*60.0
-		"spotlight":
-			current_status = "FOLLOW THE GREEN SPOTLIGHT"
-			return
-		"comet":
-			pos += frame.basis.x * sin(left*1.2)*45.0 + frame.basis.y*(5.0+left*9.0)
-		"wave":
-			size = Vector3(radius,2.0,4.0)
-			pos += frame.basis.y*2.0
-		"heat":
-			current_status = "HEATED PATCH AHEAD"
-			return
-	projectile.transform = Transform3D(frame.basis.scaled(size),pos)
-	projectile.show()
-	current_status = kind.to_upper() + " AHEAD"
+		current_status = "FOLLOW THE GREEN SPOTLIGHT"
+	elif kind == "heat":
+		current_status = "HEATED PATCH AHEAD"
+	else:
+		current_status = kind.to_upper()+" • AVOID THE MARKED ZONE"
 
 func _update_rain(course: Node3D, distance: float, time: float) -> void:
 	rain.visible = steering_kind(profile,time) == "rain"
@@ -246,9 +203,9 @@ func _update_cue_accent(course: Node3D, distance: float, time: float) -> void:
 	var accent := SongChart.accent_near(cues,time)
 	if str(accent.get("accent","")) != "lightning":
 		return
-	var offset := time-float(accent["time"])
 	var frame: Transform3D = course.call("sample",distance+80.0)
 	var side := -1.0 if int(float(accent["time"]))%2==0 else 1.0
 	cue_bolt.position = frame.origin + frame.basis.x*side*100.0
-	cue_bolt_mat.albedo_color = Color(0.55,0.82,1.0).lerp(Color(0.15,0.24,0.40),smoothstep(0.0,0.65,offset))
+	var remaining := 1.0-smoothstep(0.05,0.65,time-float(accent["time"]))
+	cue_bolt.scale = Vector3(0.65+remaining*0.35,1.0,0.65+remaining*0.35)
 	cue_bolt.show()
