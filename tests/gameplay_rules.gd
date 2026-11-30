@@ -1314,6 +1314,9 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	const Choreography = preload("res://scripts/song_choreography.gd")
 	const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 	var soundtrack: Node = game.get("song_level")
+	if AudioProfile.DATA.size() != 18 or AudioProfile.DATA.has(20):
+		_fail("Measured soundtrack coverage changed unexpectedly.")
+		return false
 	for id in range(6,25):
 		var entry: Dictionary = SongLevel.metadata_for(id-6)
 		var duration := float(entry["preview_seconds"])
@@ -1347,9 +1350,19 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		if absf(end-timeline)>0.001 or checkpoints<1 or kinds.size()<3:
 			_fail("Song %d lacks sufficient varied route or checkpoint coverage." % id)
 			return false
-		if AudioProfile.DATA.has(id) and not bool(soundtrack.call("has_recording",id-6)):
-			_fail("Uploaded recording missing from Godot import: "+str(entry["file"]))
-			return false
+		if AudioProfile.DATA.has(id):
+			if not bool(soundtrack.call("has_recording",id-6)):
+				_fail("Uploaded recording missing from Godot import: "+str(entry["file"]))
+				return false
+			soundtrack.call("prepare",id-6)
+			if absf(float(soundtrack.get("duration"))-duration)>2.0:
+				_fail("Recording duration differs from the measured catalog: "+str(entry["file"]))
+				return false
+			for section: Dictionary in sections:
+				var gate := Choreography.gate_time(id,section,cues)
+				if gate < float(section["start"]) or gate > float(section["end"]):
+					_fail("Rhythmic gate escaped its section.")
+					return false
 	# Exercise the actual retry path and stream forward into retained recipes.
 	course.set("showcase_layout",false)
 	game.set("mode",9)

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Arrangement-driven road phrases, separate from the Endless generator.
-## Thirteen cue charts contain measured audio transition candidates.
+## Eighteen cue charts contain measured audio transition candidates.
 ## Tempo estimates guide the gate placement, not a verified beat grid.
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 # Each hook has its own recognizable road, navigation phrase and silhouette.
@@ -28,6 +28,12 @@ const HOOKS := {
 }
 const TEMPO := {6:101.0,7:120.0,8:130.3,9:126.0,10:133.0,11:148.4,12:136.9,13:139.7,14:145.8,19:173.9,21:143.9,22:134.3,23:145.5}
 const MOTIFS := {
+	15:[["LONG DESCENT","CREST RUN","DESCENDING SWEEP"],["GRAND TURN","BANKED BOWL","WAVE RUN"],["DOUBLE BEND","CHICANE","CREST RUN"],["WIDE BASIN","BANKED TURN","LONG DESCENT"]],
+	16:[["CAMBER WAVE","CHICANE","DOUBLE BEND"],["BANKED DESCENT","WIDE SLALOM","GRAND TURN"],["CHICANE","WAVE RUN","BANKED BOWL"]],
+	17:[["WIDE BASIN","TURN","BANKED TURN"],["GRAND TURN","BANKED BOWL","CREST RUN"],["CHICANE","DOUBLE BEND","DESCENDING SWEEP"]],
+	18:[["LONG DESCENT","BANKED DESCENT","CREST RUN"],["DESCENDING SWEEP","DOUBLE BEND","GRAND TURN"],["CHICANE","WIDE SLALOM","BANKED TURN"]],
+	20:[["WAVE RUN","CAMBER WAVE","S CURVE"],["WIDE SLALOM","BANKED BOWL","WAVE RUN"],["DOUBLE BEND","S CURVE","BANKED TURN"]],
+	24:[["CHICANE","DOUBLE BEND","S CURVE"],["WIDE SLALOM","BANKED TURN","CHICANE"],["BANKED DESCENT","DESCENDING SWEEP","GRAND TURN"]],
 	6:[["WIDE BASIN","LONG DESCENT","TURN"],["CREST RUN","WAVE RUN","BANKED TURN"],["GRAND TURN","BANKED BOWL","CREST RUN"],["DESCENDING SWEEP","HILLS","S CURVE"]],
 	7:[["BANKED TURN","WAVE RUN","WIDE SLALOM"],["S CURVE","DOUBLE BEND","CHICANE"],["GRAND TURN","BANKED DESCENT","WAVE RUN"],["WIDE SLALOM","DOUBLE BEND","LONG DESCENT"]],
 	9:[["WIDE BASIN","TURN","S CURVE"],["CHICANE","DOUBLE BEND","CAMBER WAVE"],["BANKED TURN","WIDE SLALOM","CHICANE"],["DESCENDING SWEEP","S CURVE","BANKED BOWL"]],
@@ -107,9 +113,11 @@ static func rhythmic_time(mode: int, section: Dictionary, target: float, low: fl
 	var start := float(section["start"])
 	var finish := float(section["end"])
 	var pre_roll := float(section.get("pre_roll",0.0))
-	if AudioProfile.DATA.has(mode):
-		target = AudioProfile.nearest_beat(mode,maxf(0.0,target-pre_roll))+pre_roll
-	return clampf(target,lerpf(start,finish,low),lerpf(start,finish,high))
+	var earliest := lerpf(start,finish,low)
+	var latest := lerpf(start,finish,high)
+	if AudioProfile.DATA.has(mode) and target >= pre_roll:
+		return AudioProfile.beat_in_window(mode,target-pre_roll,maxf(0.0,earliest-pre_roll),latest-pre_roll)+pre_roll
+	return clampf(target,earliest,latest)
 
 static func hook_lane(mode: int, section: Dictionary, row: int, offset: float) -> float:
 	if not bool(section.get("chorus",false)) or not HOOKS.has(mode):

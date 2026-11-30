@@ -111,7 +111,7 @@ func prepare(index: int) -> void:
 	var fallback := float(metadata["preview_seconds"])
 	prepared_clip = _load_clip(str(metadata["file"]))
 	preview = prepared_clip == null or DisplayServer.get_name() == "headless"
-	duration = fallback if preview else prepared_clip.get_length()
+	duration = fallback if prepared_clip == null else prepared_clip.get_length()
 	if duration <= 0.0:
 		preview = true
 		duration = fallback

@@ -3,6 +3,11 @@ extends RefCounted
 ## Tempo and local 16-second phase estimates from the supplied masters.
 ## These are approximate rhythmic grids, not verified musical downbeats.
 const DATA := {
+	24: [108.11,"057657578898687866788895877677899967786768899677000",[0.474,0.45,0.159,0.301,0.197,0.413,0.449,0.536,0.281,0.2,0.512,0.316,0.218]],
+	18: [179.3,"21345788788888888888885888878888888881000025568898888899989998976678760",[0.171,0.105,0.08,0.088,0.156,0.086,0.097,0.149,0.201,0.157,0.052,0.124,0.266,0.253,0.282,0.275,0.062,0.21]],
+	17: [156.83,"1675122332249899986888768898776777776888888872000",[0.172,0.372,0.148,0.112,0.003,0.37,0.018,0.071,0.074,0.066,0.149,0.219,0]],
+	16: [133.71,"00001112334555556666666667767787777887775898778888887777898988899999997410",[0.128,0.149,0.198,0.264,0.303,0.326,0.364,0.429,0.05,0.107,0.304,0.343,0.366,0.215,0.09,0.358,0.433,0.264,0.405]],
+	15: [154.64,"0123421078777888877778878898896779887999998888962222100",[0.349,0.008,0.09,0.177,0.113,0.07,0.066,0.008,0.267,0.25,0.175,0.142,0.06,0.336]],
 	6: [100.8,"0000066657766067778666767676676641767777677787677787777776530000",[0.016,0.342,0.452,0.528,0.242,0.357,0.377,0.397,0.316,0.48,0.051,0.079,0.39,0.077,0.582,0.191]],
 	7: [119.77,"34767466517576766386666888878878687787784000",[0.358,0.469,0.124,0.063,0.327,0.286,0.205,0.25,0.303,0.379,0.421]],
 	8: [130.38,"03233356445364436655557667446555565336676666655675778677556757757675667876510000",[0.421,0.424,0.404,0.392,0.381,0.359,0.349,0.336,0.313,0.296,0.24,0.24,0.213,0.191,0.18,0.158,0.147,0.138,0.072,0.079]],
@@ -36,3 +41,18 @@ static func nearest_beat(mode: int, audio_time: float) -> float:
 	var period := 60.0/float(data[0])
 	var phase := float(phases[clampi(int(audio_time/16.0),0,phases.size()-1)])
 	return phase+roundf((audio_time-phase)/period)*period
+
+# Snap only to an estimated beat inside the available placement window.
+# When no beat fits, preserve the intended placement instead of clipping off-grid.
+static func beat_in_window(mode: int, target: float, low: float, high: float) -> float:
+	if not DATA.has(mode):
+		return clampf(target,low,high)
+	var data: Array = DATA[mode]
+	var phases: Array = data[2]
+	var period := 60.0/float(data[0])
+	var phase := float(phases[clampi(int(target/16.0),0,phases.size()-1)])
+	var first := ceili((low-phase)/period)
+	var last := floori((high-phase)/period)
+	if first > last:
+		return clampf(target,low,high)
+	return phase+float(clampi(roundi((target-phase)/period),first,last))*period
