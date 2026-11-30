@@ -2,12 +2,15 @@ extends Node
 ## One song per run. Music assets are supplied separately by the developer.
 const TUTORIAL := 0
 const CHALLENGE := 1
+const FAME := 2
 const LEVELS := [
 	{"title": "Starman", "artist": "David Bowie", "file": "starman", "seed": 19720728, "preview_seconds": 250.0},
-	{"title": "She's a Lady", "artist": "Tom Jones", "file": "shes_a_lady", "seed": 7391971, "preview_seconds": 165.0}
+	{"title": "She's a Lady", "artist": "Tom Jones", "file": "shes_a_lady", "seed": 7391971, "preview_seconds": 165.0},
+	{"title": "Fame", "artist": "Irene Cara", "file": "fame", "seed": 19800516, "preview_seconds": 315.0}
 ]
 const TUTORIAL_SPEED := 45.0
 const CHALLENGE_SPEED := 70.0
+const FAME_SPEED := 80.0
 var level_index := TUTORIAL
 var prepared_clip: AudioStream
 var slide_practiced := false
@@ -48,6 +51,8 @@ func _load_clip(stem: String) -> AudioStream:
 	return null
 
 static func speed_for(index: int) -> float:
+	if index == FAME:
+		return FAME_SPEED
 	return TUTORIAL_SPEED if index == TUTORIAL else CHALLENGE_SPEED
 
 func prepare(index: int) -> void:
