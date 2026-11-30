@@ -1358,6 +1358,18 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		var timeline := duration+pre_roll
 		var intro := pre_roll+float(entry.get("song_intro",0.0))
 		var cues: Array = Chart.resolve(id,str(entry["file"]),duration,pre_roll)
+		# Alternate edits retain all cue positions without piling up at the end.
+		var shortened := duration*0.60
+		var alternate: Array = Chart.resolve(id,"__regression_no_custom_chart__",shortened,pre_roll)
+		var reference: Array = Chart.resolve(id,"__regression_no_custom_chart__",duration,pre_roll)
+		if alternate.size()!=reference.size():
+			_fail("Alternate master lost musical cues.")
+			return false
+		for cue_index in range(alternate.size()):
+			var expected := pre_roll+(float(reference[cue_index]["time"])-pre_roll)*0.60
+			if absf(float(alternate[cue_index]["time"])-expected)>0.001:
+				_fail("Alternate master cue spacing collapsed: %d" % id)
+				return false
 		var mean: float = SongLevel.speed_for(id-6)*4.0
 		var plan: Dictionary = Pace.build(id,timeline,mean,cues,pre_roll)
 		var sections: Array = Choreography.build(id,timeline,intro,cues,entry.get("route",["LONG DESCENT","BANKED TURN","WAVE RUN"]),pre_roll)
