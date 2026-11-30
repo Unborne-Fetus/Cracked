@@ -39,6 +39,8 @@ var recovery_sections := 0
 var rejected_layouts := 0
 var fixed_daily_layout := false
 var song_layout := false
+var tutorial_layout := false
+const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
 const SONG_COURSE: Array[String] = ["LONG DESCENT", "BANKED TURN", "WIDE SLALOM", "SLIPSTREAM", "DOUBLE BEND", "BANKED DESCENT", "GRAND TURN", "WAVE RUN", "RECOVERY RUN", "S CURVE", "DESCENDING SWEEP", "SLIPSTREAM", "BANKED BOWL", "CHICANE", "LONG DESCENT", "WIDE SLALOM", "DOUBLE BEND", "GRAND TURN", "SLIPSTREAM", "BANKED DESCENT", "WAVE RUN", "CREST RUN", "DESCENDING SWEEP", "WIDE BASIN", "LONG DESCENT"]
 # Fixed sequence is a test fixture only, never the default live course.
@@ -156,6 +158,8 @@ func _showcase_kind(index: int) -> String:
 
 func _kind(index: int) -> String:
 	if song_layout:
+		if tutorial_layout:
+			return TUTORIAL_COURSE[index] if index < TUTORIAL_COURSE.size() else "WIDE BASIN"
 		# Safe runout after the authored sequence for very fast players.
 		return SONG_COURSE[index] if index < SONG_COURSE.size() else "RECOVERY RUN"
 	if not sustained_roll_queue.is_empty():
@@ -361,7 +365,7 @@ func _orientation(kind: String, u: float, start_yaw: float, target_yaw: float, b
 
 func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 	if song_layout:
-		planned_speed = 100.0 + minf(float(index) * 5.0, 100.0)
+		planned_speed = (65.0 + minf(float(index) * 3.0, 65.0)) if tutorial_layout else (100.0 + minf(float(index) * 5.0, 100.0))
 	elif fixed_daily_layout:
 		planned_speed = 65.0 + minf(float(index) * 2.0, 130.0)
 	var kind := _kind(index)
@@ -378,6 +382,8 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 			length = maxf(length,maxf(560.0,planned_speed*6.0))
 	var step_length := length / float(STEPS)
 	var strength := 1.0 if showcase_layout and index < 6 else rng.randf_range(0.72, 1.22)
+	if song_layout and tutorial_layout:
+		strength *= 0.7
 	var start_yaw := yaw
 	var target_yaw := yaw
 	var bank_sign := -1.0 if rng.randf() < 0.5 else 1.0
@@ -553,6 +559,15 @@ func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], 
 func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_length: float, planned_speed: float) -> Array[Dictionary]:
 	if song_layout:
 		var authored: Array[Dictionary] = []
+		if tutorial_layout:
+			# Open runway, then forgiving side obstacles with a wide central lane.
+			if index >= 6 and index < TUTORIAL_COURSE.size() and kind in ["WIDE BASIN", "TURN", "HILLS"]:
+				for row in range(2):
+					var at := 60.0 + float(row) * 74.0
+					var lane := 35.0 if (index + row) % 2 == 0 else -35.0
+					if absf(_ramp_lift(index, kind, at, lane)) < 0.05:
+						authored.append({"at": at, "lane": lane, "shape": (index + row) % 10})
+			return authored
 		if index == 0 or index >= SONG_COURSE.size() or kind in ["RECOVERY RUN", "SLIPSTREAM", "LONG DESCENT"]:
 			return authored
 		for row in range(3):
@@ -729,6 +744,8 @@ func track_color(distance: float, accent: float = 0.0, saturation: float = 0.84,
 	if song_layout:
 		# Warm gold, deep magenta and teal inspired by a vintage stage.
 		var stage_hues: Array[float] = [0.09, 0.94, 0.48, 0.79]
+		if tutorial_layout:
+			stage_hues.assign([0.58, 0.69, 0.79, 0.50])
 		var stage := int(floor(maxf(0.0, distance) / 1600.0))
 		return Color.from_hsv(fposmod(stage_hues[posmod(stage, stage_hues.size())] + accent, 1.0), saturation, value)
 	# Continuous transition between terrain palettes, with no seam flashes.
