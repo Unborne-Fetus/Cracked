@@ -22,7 +22,7 @@ const PROFILES := {
 	18: {"name":"HEARTBEAT", "hint":"Steering response pulses rhythmically.", "steering":"pulse"},
 	19: {"name":"FIREBALL SHOWER", "hint":"Dodge the marked falling fireballs.", "hazard":"meteor"},
 	20: {"name":"DISCO RHYTHM", "hint":"Three-step gate pattern: left, center, right.", "steering":"disco"},
-	21: {"name":"MARQUEE SLALOM", "hint":"Alternate between the outside lanes; center gates provide recovery.", "steering":"marquee"},
+	21: {"name":"JACKPOT TIME", "hint":"Thread narrow gaps through dense obstacles. Space / A / touch slows the song and forward speed to 25% for 5s, with double steering.", "steering":"marquee"},
 	22: {"name":"LIFELINE SLALOM", "hint":"Cross every green safe zone. The safe lane alternates left and right; staying in the middle will crash.", "hazard":"spotlight"},
 	23: {"name":"BASS PUSH", "hint":"A predictable side-to-side bass pulse pushes you across the road.", "steering":"bass"},
 	24: {"name":"CALL AND RESPONSE", "hint":"Read the announced lane pattern; sharp changes follow musical cues.", "steering":"call_response"}
