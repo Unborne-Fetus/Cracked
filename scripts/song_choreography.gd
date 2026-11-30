@@ -2,6 +2,30 @@ extends RefCounted
 ## Arrangement-driven road phrases, separate from the Endless generator.
 ## Thirteen cue charts contain measured audio transition candidates.
 ## Tempo estimates guide the gate placement, not a verified beat grid.
+const AudioProfile = preload("res://scripts/song_audio_profile.gd")
+# Each hook has its own recognizable road, navigation phrase and silhouette.
+# These recur with the hook but the intervening verses and solos use distinct motifs.
+const HOOKS := {
+	6: [["CREST RUN","BANKED BOWL","WAVE RUN","GRAND TURN"],["orbit","gate","pillars","weave"],[0.0,-0.55,0.0,0.55]],
+	7: [["WAVE RUN","WIDE SLALOM","S CURVE","DOUBLE BEND"],["weave","gate","offset","weave"],[-0.8,-0.25,0.5,0.8,0.25,-0.5]],
+	8: [["GRAND TURN","WIDE SLALOM","BANKED BOWL","CREST RUN"],["spotlight","gate","spotlight","weave"],[0.0,-0.75,0.75,0.0]],
+	9: [["S CURVE","CHICANE","DOUBLE BEND","CAMBER WAVE"],["gate","offset","gate","pillars"],[0.0,-0.9,0.9,0.0]],
+	10: [["CAMBER WAVE","BANKED BOWL","S CURVE","DESCENDING SWEEP"],["offset","weave","gate","offset"],[-0.8,0.0,0.8,0.0]],
+	11: [["CREST RUN","BANKED DESCENT","DESCENDING SWEEP","HILLS"],["pillars","heat","slalom","gate"],[-0.65,0.0,0.65,0.0]],
+	12: [["WAVE RUN","CAMBER WAVE","WIDE SLALOM","BANKED BOWL"],["weave","gate","orbit","weave"],[0.0,-0.6,0.0,0.6]],
+	13: [["CREST RUN","HILLS","GRAND TURN","BANKED TURN"],["orbit","slalom","pillars","gate"],[-0.7,-0.3,0.3,0.7]],
+	14: [["WIDE SLALOM","GRAND TURN","BANKED DESCENT","DOUBLE BEND"],["pillars","gate","weave","offset"],[-0.8,0.8,0.0,0.0]],
+	15: [["LONG DESCENT","DESCENDING SWEEP","CREST RUN","GRAND TURN"],["orbit","gate","slalom","pillars"],[0.0,0.65,0.0,-0.65]],
+	16: [["BANKED DESCENT","CHICANE","WIDE SLALOM","CAMBER WAVE"],["offset","pillars","gate","slalom"],[-0.8,0.0,0.8,0.0]],
+	17: [["GRAND TURN","CREST RUN","BANKED BOWL","CHICANE"],["gate","orbit","weave","pillars"],[0.0,-0.9,0.0,0.9]],
+	18: [["LONG DESCENT","DOUBLE BEND","CREST RUN","DESCENDING SWEEP"],["offset","gate","offset","weave"],[-0.65,0.65,-0.65,0.65]],
+	19: [["CHICANE","CREST RUN","DOUBLE BEND","BANKED DESCENT"],["pillars","slalom","gate","heat"],[0.0,-0.8,0.8,0.0]],
+	20: [["WAVE RUN","S CURVE","CAMBER WAVE","WIDE SLALOM"],["weave","offset","gate","weave"],[-0.8,0.0,0.8,0.0]],
+	21: [["WIDE SLALOM","CHICANE","GRAND TURN","DOUBLE BEND"],["gate","slalom","gate","offset"],[-0.9,0.0,0.9,0.0]],
+	22: [["CREST RUN","WAVE RUN","WIDE BASIN","BANKED BOWL"],["spotlight","orbit","spotlight","gate"],[0.0,0.7,0.0,-0.7]],
+	23: [["WIDE SLALOM","CAMBER WAVE","DOUBLE BEND","BANKED DESCENT"],["pillars","weave","gate","offset"],[-0.9,-0.3,0.3,0.9]],
+	24: [["CHICANE","DOUBLE BEND","S CURVE","GRAND TURN"],["gate","offset","gate","weave"],[-0.85,-0.85,0.85,0.85,0.0]]
+}
 const TEMPO := {6:101.0,7:120.0,8:130.3,9:126.0,10:133.0,11:148.4,12:136.9,13:139.7,14:145.8,19:173.9,21:143.9,22:134.3,23:145.5}
 const MOTIFS := {
 	6:[["WIDE BASIN","LONG DESCENT","TURN"],["CREST RUN","WAVE RUN","BANKED TURN"],["GRAND TURN","BANKED BOWL","CREST RUN"],["DESCENDING SWEEP","HILLS","S CURVE"]],
@@ -19,7 +43,7 @@ const MOTIFS := {
 	23:[["WAVE RUN","CAMBER WAVE","BANKED DESCENT"],["WIDE SLALOM","CHICANE","DOUBLE BEND"],["BANKED BOWL","DESCENDING SWEEP","GRAND TURN"]]
 }
 
-static func build(mode: int, duration: float, intro: float, cues: Array, route: Array) -> Array[Dictionary]:
+static func build(mode: int, duration: float, intro: float, cues: Array, route: Array, pre_roll: float = 0.0) -> Array[Dictionary]:
 	var anchors := PackedFloat64Array([0.0])
 	for cue: Dictionary in cues:
 		var t := float(cue.get("time",0.0))
@@ -32,12 +56,15 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 		var begin := anchors[phase]
 		var end := anchors[phase+1]
 		var span := end-begin
-		var count := maxi(1,ceili(span/(3.8 if mode == 6 else 3.5)))
+		var activity := AudioProfile.intensity(mode,maxf(0.0,(begin+end)*0.5-pre_roll))
+		var count := maxi(1,ceili(span/lerpf(4.5,2.8,activity)))
 		var cue: Dictionary = {}
 		for item: Dictionary in cues:
 			if absf(float(item.get("time",0.0))-begin) < 0.06:
 				cue = item
 				break
+		var chorus := bool(cue.get("checkpoint",false))
+		var hook: Array = HOOKS[mode] if HOOKS.has(mode) else []
 		for sub in range(count):
 			var start := lerpf(begin,end,float(sub)/float(count))
 			var finish := lerpf(begin,end,float(sub+1)/float(count))
@@ -47,6 +74,15 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				kind = str(phrase[posmod(sub+int(sub/3),phrase.size())])
 				if sub%4 == 3 and not route.is_empty():
 					kind = str(route[posmod(phase*7+sub*3,route.size())])
+			var energy := AudioProfile.intensity(mode,maxf(0.0,(start+finish)*0.5-pre_roll))
+			if chorus and not hook.is_empty():
+				var signature: Array = hook[0]
+				kind = str(signature[posmod(sub,signature.size())])
+			elif energy < 0.22 and sub%2 == 0:
+				kind = "LONG DESCENT" if mode != 6 else "WIDE BASIN"
+			elif energy > 0.80 and sub%3 == 2:
+				var surge: Array[String] = ["CREST RUN","GRAND TURN","DESCENDING SWEEP","DOUBLE BEND"]
+				kind = surge[posmod(mode+phase+sub,surge.size())]
 			if sub > 0 and kind == "360 BANK":
 				kind = "BANKED BOWL"
 			if sub > 0 and not sections.is_empty() and kind == str(sections[-1]["kind"]):
@@ -58,25 +94,29 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				kind = "WIDE BASIN" if mode == 6 else "LONG DESCENT"
 			if phase == anchors.size()-2 and sub == count-1:
 				kind = "LONG DESCENT"
-			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "chorus":bool(cue.get("checkpoint",false)), "checkpoint":sub == 0 and bool(cue.get("checkpoint",false))})
+			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "chorus":chorus, "checkpoint":sub == 0 and chorus, "energy":energy, "pre_roll":pre_roll, "label":str(cue.get("label","Opening"))})
 	return sections
 
 static func gate_time(mode: int, section: Dictionary, cues: Array) -> float:
 	var start := float(section["start"])
 	var finish := float(section["end"])
 	var target := lerpf(start,finish,0.52)
-	var bpm := float(TEMPO.get(mode,0.0))
-	if bpm > 0.0:
-		var anchor := start
-		for cue: Dictionary in cues:
-			var t := float(cue.get("time",0.0))
-			if t <= start+0.001:
-				anchor = t
-			else:
-				break
-		var beat := 60.0/bpm
-		target = anchor+roundf((target-anchor)/beat)*beat
-	return clampf(target,lerpf(start,finish,0.35),lerpf(start,finish,0.65))
+	return rhythmic_time(mode,section,target,0.35,0.65)
+
+static func rhythmic_time(mode: int, section: Dictionary, target: float, low: float, high: float) -> float:
+	var start := float(section["start"])
+	var finish := float(section["end"])
+	var pre_roll := float(section.get("pre_roll",0.0))
+	if AudioProfile.DATA.has(mode):
+		target = AudioProfile.nearest_beat(mode,maxf(0.0,target-pre_roll))+pre_roll
+	return clampf(target,lerpf(start,finish,low),lerpf(start,finish,high))
+
+static func hook_lane(mode: int, section: Dictionary, row: int, offset: float) -> float:
+	if not bool(section.get("chorus",false)) or not HOOKS.has(mode):
+		return lane_for(mode,int(section["phase"]),int(section["sub"]),int(section["sub"])+row,offset)
+	var hook: Array = HOOKS[mode]
+	var lanes: Array = hook[2]
+	return float(lanes[posmod(int(section["sub"])+row,lanes.size())])*offset
 
 static func lane_for(mode: int, phase: int, sub: int, index: int, offset: float) -> float:
 	var pattern: Array[float] = [-1.0,0.0,1.0,0.0]
@@ -92,6 +132,9 @@ static func lane_for(mode: int, phase: int, sub: int, index: int, offset: float)
 	return pattern[posmod(slot,pattern.size())]*offset
 
 static func challenge(mode: int, phase: int, sub: int, chorus: bool) -> String:
+	if chorus and HOOKS.has(mode):
+		var signature: Array = HOOKS[mode][1]
+		return str(signature[posmod(sub,signature.size())])
 	var patterns: Array[String] = ["slalom","gate","offset","pillars","gate","weave"]
 	match mode:
 		6: patterns.assign(["orbit","pillars","slalom","gate","orbit","weave"])
