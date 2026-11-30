@@ -12,7 +12,10 @@ const CHALLENGE_MODE := 7
 const FAME_MODE := 8
 const FINAL_MODE := 17
 const KICKSTART_MODE := 18
-const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 11, 12, 13, 8, 14, 15, 16, 18, 17]
+const FIRE_MODE := 19
+const SongModifiers = preload("res://scripts/song_modifiers.gd")
+var modifiers: Node3D
+const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 11, 12, 13, 8, 19, 14, 15, 16, 18, 17]
 var tutorial_label: Label
 var next_level_button: Button
 var song_level
@@ -39,7 +42,7 @@ var replay_speed_button: Button
 var watch_replay_button: Button
 var profile_replay_button: Button
 var cosmetic_picker: OptionButton
-const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady", "Level 08: Fame", "Level 03: Magic Party", "Level 04: More Spell on You", "Level 05: Burning Love", "Level 06: It's Raining Men", "Level 07: Move On Up", "Level 09: Rock and Roll All Nite", "Level 10: Don't Stop Me Now", "Level 11: Thunderstruck", "Level 13: King of Rock and Roll — Finale", "Level 12: Kickstart My Heart"]
+const MODES: Array[String] = ["Endless", "Daily seeded", "Grounded (legacy)", "First person", "Fast storm", "Practice", "Level 01: Starman — Tutorial", "Level 02: She’s a Lady", "Level 08: Fame", "Level 03: Magic Party", "Level 04: More Spell on You", "Level 05: Burning Love", "Level 06: It's Raining Men", "Level 07: Move On Up", "Level 10: Rock and Roll All Nite", "Level 11: Don't Stop Me Now", "Level 12: Thunderstruck", "Level 14: King of Rock and Roll — Finale", "Level 13: Kickstart My Heart", "Level 09: Great Balls of Fire"]
 var extras
 var effects
 var mode := 0
@@ -154,6 +157,8 @@ func _ready() -> void:
 	effects.make_trails()
 	song_level = SongLevelScript.new()
 	add_child(song_level)
+	modifiers = SongModifiers.new()
+	add_child(modifiers)
 	replay = ReplayScript.new()
 	add_child(replay)
 	replay.load_last()
@@ -171,7 +176,7 @@ func _ready() -> void:
 	_restart()
 
 func _is_song_mode() -> bool:
-	return mode >= TUTORIAL_MODE and mode <= KICKSTART_MODE
+	return mode >= TUTORIAL_MODE and mode <= FIRE_MODE
 
 func _next_song_level() -> void:
 	var index := CAMPAIGN_MODES.find(mode)
@@ -218,6 +223,8 @@ func _restart() -> void:
 	course.tutorial_layout = mode == TUTORIAL_MODE
 	course.fame_layout = mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(mode - TUTORIAL_MODE) if mode > FAME_MODE else {}
+	course.song_modifier = SongModifiers.for_mode(mode)
+	modifiers.reset(course.song_modifier)
 	course.fixed_daily_layout = mode == 1
 	course.reset_course(run_seed)
 	runner.reset_run(course)
@@ -258,7 +265,14 @@ func _physics_process(delta: float) -> void:
 	var was_grounded: bool = runner.is_grounded()
 	var previous_speed: float = runner.speed
 	if _is_song_mode():
-		runner.tick_song(delta, course, 8.0 + course.song_speed * run_time, course.song_speed)
+		var old_s: float = runner.distance
+		var old_lane: float = runner.lane
+		var active_modifier: Dictionary = course.song_modifier if not song_level.in_pre_roll() and not song_level.in_song_intro() else {}
+		runner.tick_song(delta, course, 8.0 + course.song_speed * run_time, course.song_speed, active_modifier, run_time)
+		var hazard_hits: int = modifiers.update(course,old_s,runner.distance,old_lane,runner.lane,run_time,course.song_speed)
+		if hazard_hits > 0:
+			runner.hits += hazard_hits
+			runner.hit_timer = 0.35
 	else:
 		runner.tick(delta, course)
 	if mode == TUTORIAL_MODE:
@@ -570,6 +584,11 @@ func _update_hud() -> void:
 			clock_label.text = "GET READY  %d" % ceili(song_level.pre_roll - song_level.pre_elapsed)
 		elif song_level.in_song_intro() and active:
 			record_label.text = "INTRO  •  OPEN COURSE  |  %d%%" % int(song_level.progress() * 100.0)
+		if active and not song_level.in_pre_roll() and not song_level.in_song_intro():
+			record_label.text += "  •  " + str(modifiers.current_status)
+			if mode != TUTORIAL_MODE and run_time < 8.0:
+				tutorial_label.show()
+				tutorial_label.text = str(course.song_modifier.get("name","")) + " • " + str(course.song_modifier.get("hint",""))
 		if song_level.preview:
 			record_label.text += "  •  SILENT PREVIEW"
 	if replay_active or not run_finished:
@@ -1338,6 +1357,9 @@ func _refresh_profile() -> void:
 	elif mode_picker.get_selected_id() > FAME_MODE:
 		var entry: Dictionary = SongLevelScript.metadata_for(mode_picker.get_selected_id() - TUTORIAL_MODE)
 		profile_label.text = "%s • %s\n%s" % [entry["title"], entry["artist"], entry["motif"]]
+	if mode_picker.get_selected_id() >= TUTORIAL_MODE:
+		var info := SongModifiers.for_mode(mode_picker.get_selected_id())
+		profile_label.text += "\n" + str(info.get("name","")) + ": " + str(info.get("hint",""))
 	if is_instance_valid(binding_label):
 		binding_label.text = ("Press a new " + binding_kind + " input for " + binding_action if not binding_action.is_empty() else "%s: key %s  /  pad %s" % [action, key_text if key_text != "[]" else "default", pad_text if pad_text != "[]" else "default"])
 
@@ -1471,10 +1493,14 @@ func _start_replay() -> void:
 	runner.set_first_person(false)
 	runner.apply_cosmetic(int(replay.archived.get("cosmetic", 0)))
 	var archived_mode := int(replay.archived.get("mode", 0))
-	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= KICKSTART_MODE
+	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= FIRE_MODE
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
 	course.fame_layout = archived_mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(archived_mode - TUTORIAL_MODE) if archived_mode > FAME_MODE else {}
+	course.song_modifier = SongModifiers.for_mode(archived_mode)
+	course.song_speed = SongLevelScript.speed_for(archived_mode-TUTORIAL_MODE) if course.song_layout else 0.0
+	course.song_intro_duration = float(course.extra_song.get("pre_roll",0.0))+float(course.extra_song.get("song_intro",0.0))
+	modifiers.reset(course.song_modifier)
 	mountain_mesh.visible = not course.song_layout
 	course.begin_replay_layout(replay.archived["recipes"])
 	stats_label.visible = false
@@ -1567,6 +1593,10 @@ func _seek_replay(value: float, snap_camera: bool = true) -> void:
 	runner.lane = float(course.call("guided_fork_lane",runner.distance,runner.lane,runner.lane,0.0))
 	runner.sync_pose(course)
 	runner.avatar.position = Vector3.ZERO
+	if str(course.song_modifier.get("steering","")) == "lunar":
+		runner.avatar.position.y = float(state.get("height",0.0))
+	if course.song_layout:
+		modifiers.update(course,runner.distance,runner.distance,runner.lane,runner.lane,replay_time,course.song_speed,false)
 	runner.avatar.scale.y = 0.55 if runner.is_sliding else 1.0
 	storm.front_s = float(state["storm_s"])
 	storm.speed = float(state["storm_speed"])
