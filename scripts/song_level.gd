@@ -217,3 +217,13 @@ func tutorial_hint() -> String:
 	if p < 0.94:
 		return "PUT IT TOGETHER • Look ahead and steer smoothly through the gates."
 	return "FINAL STRETCH • Ride until the song ends."
+
+# Resume the audio and timeline together at the saved musical boundary.
+func resume_at(timeline: float, music_enabled: bool) -> void:
+	start(level_index,music_enabled)
+	pre_elapsed = minf(pre_roll,timeline)
+	elapsed = clampf(timeline-pre_roll,0.0,duration)
+	if timeline >= pre_roll:
+		audio_started = true
+		if not preview:
+			player.play(elapsed)
