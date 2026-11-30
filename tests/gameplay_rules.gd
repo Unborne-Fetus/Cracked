@@ -1312,6 +1312,20 @@ func _run_tests() -> void:
 
 func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	const Steering = preload("res://scripts/song_modifiers.gd")
+	# Verify controls and announcements switch on the same measured beat,
+	# including campaign pre-roll and checkpoint restoration.
+	var mirror: Dictionary = Steering.for_mode(10)
+	mirror["pre_roll"] = 5.0
+	var flip := Steering.switch_boundary(mirror,14.0)+5.0
+	if Steering.steering(mirror,flip-0.02,1.0,0.0).x <= 0.0 or Steering.steering(mirror,flip+0.02,1.0,0.0).x >= 0.0 or Steering.status(mirror,flip+0.02)!="MIRRORED STEERING":
+		_fail("Mirror steering and its announcement lost beat synchronization.")
+		return false
+	var medley: Dictionary = Steering.for_mode(17)
+	medley["pre_roll"] = 5.0
+	var change := Steering.switch_boundary(medley,14.0)+5.0
+	if Steering.steering_kind(medley,change-0.02)!="" or Steering.steering_kind(medley,change+0.02)!="sway" or Steering.status(medley,change-0.5)!="NEXT: SWAY":
+		_fail("Medley steering switch and warning lost beat synchronization.")
+		return false
 	var normal_control := Steering.steering({},0.0,1.0,0.0)
 	var rain_control := Steering.steering(Steering.for_mode(12),0.0,1.0,0.0)
 	var mirrored_control := Steering.steering(Steering.for_mode(10),15.0,1.0,0.0)

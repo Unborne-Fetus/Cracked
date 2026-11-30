@@ -45,10 +45,35 @@ static func musical_pulse(p: Dictionary, time: float, beats: float, fallback_sec
 	var audio_time := maxf(0.0,time-float(p.get("pre_roll",0.0)))
 	return sin(TAU*AudioProfile.beat_cycles(int(p.get("profile_mode",p.get("mode",-1))),audio_time,beats,fallback_seconds))
 
+# Snap switch boundaries to nearby measured beats, not every simulation
+# frame. Both controls and the HUD use exactly the same boundary clock.
+static func switch_boundary(p: Dictionary, nominal: float) -> float:
+	if nominal <= 0.0:
+		return 0.0
+	return AudioProfile.beat_in_window(int(p.get("profile_mode",p.get("mode",-1))),nominal,maxf(0.0,nominal-0.40),nominal+0.40)
+
+static func switch_cycle(p: Dictionary, audio_time: float, interval: float) -> int:
+	var cycle := maxi(0,floori(audio_time/interval))
+	if audio_time < switch_boundary(p,float(cycle)*interval):
+		cycle = maxi(0,cycle-1)
+	elif audio_time >= switch_boundary(p,float(cycle+1)*interval):
+		cycle += 1
+	return cycle
+
+static func audio_clock(p: Dictionary, time: float) -> float:
+	return maxf(0.0,time-float(p.get("pre_roll",0.0)))
+
+static func mirror_phase(p: Dictionary, time: float) -> Vector2:
+	var clock := audio_clock(p,time)
+	var cycle := switch_cycle(p,clock,18.0)
+	var begin := switch_boundary(p,float(cycle)*18.0+14.0)
+	var finish := switch_boundary(p,float(cycle+1)*18.0)
+	return Vector2(begin-clock,finish-clock)
+
 static func steering_kind(p: Dictionary, time: float) -> String:
 	var kind := str(p.get("steering", ""))
 	if kind == "medley":
-		var cycle := posmod(int(time / 14.0), 4)
+		var cycle := posmod(switch_cycle(p,audio_clock(p,time),14.0),4)
 		return ["", "sway", "rain", "pulse"][cycle]
 	return kind
 
@@ -62,7 +87,7 @@ static func steering(p: Dictionary, time: float, input: float, bank: float) -> V
 		"sway":
 			target += musical_pulse(p,time,8.0,3.6) * 5.5
 		"mirror":
-			if fposmod(time, 18.0) >= 14.0:
+			if mirror_phase(p,time).x <= 0.0:
 				target = -target
 		"rain":
 			response = 125.0
@@ -77,13 +102,15 @@ static func steering(p: Dictionary, time: float, input: float, bank: float) -> V
 static func status(p: Dictionary, time: float) -> String:
 	var kind := steering_kind(p,time)
 	if kind == "mirror":
-		var phase := fposmod(time,18.0)
-		if phase >= 14.0:
+		var remaining := mirror_phase(p,time).x
+		if remaining <= 0.0:
 			return "MIRRORED STEERING"
-		if phase >= 11.0:
-			return "MIRROR IN %d" % ceili(14.0-phase)
+		if remaining <= 3.0:
+			return "MIRROR IN %d" % ceili(remaining)
 	if str(p.get("steering","")) == "medley":
-		var remaining := 14.0-fposmod(time,14.0)
+		var clock := audio_clock(p,time)
+		var cycle := switch_cycle(p,clock,14.0)
+		var remaining := switch_boundary(p,float(cycle+1)*14.0)-clock
 		if remaining <= 2.0:
 			var next_kind := steering_kind(p,time+remaining+0.01)
 			return "NEXT: " + ("NORMAL" if next_kind.is_empty() else next_kind.to_upper())
