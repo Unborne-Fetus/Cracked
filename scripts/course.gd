@@ -42,6 +42,7 @@ var song_layout := false
 var tutorial_layout := false
 var fame_layout := false
 var extra_song: Dictionary = {}
+var song_modifier: Dictionary = {}
 
 func _song_section_count() -> int:
 	if not extra_song.is_empty():
@@ -589,6 +590,8 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 		var count := _song_section_count()
 		if index >= count or index >= count - 1 or index < (3 if tutorial_layout else 1):
 			return authored
+		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
+			return authored
 		# Gate walls span the ordinary 120 m track. Do not put them in
 		# expanded basins, where the outer lane could bypass the wall.
 		if kind == "WIDE BASIN":
@@ -601,6 +604,8 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 				continue
 			var side := -1.0 if (index + row) % 2 == 0 else 1.0
 			var opening := side * float(extra_song.get("offset", 19.0 if tutorial_layout else 30.0))
+			if str(song_modifier.get("steering","")) == "magic":
+				opening = float([0.0, -27.0, 27.0, 0.0][posmod(index * 2 + row,4)])
 			var gap := float(extra_song.get("gap", 42.0 if tutorial_layout else (23.0 if fame_layout else 27.0)))
 			authored.append({"at": at, "lane": opening, "gap": gap, "gate": true})
 		return authored
@@ -2018,3 +2023,28 @@ func loop_world_near(a: Vector3,b: Vector3,radius: float) -> bool:
 			if query.intersects(box):
 				return true
 	return false
+
+# Dynamic hazards replace all scored gates in selected chunks, leaving a
+# clear escape lane. Used both during generation and during replay.
+func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
+	if not song_layout or index < 1 or index >= _song_section_count()-1 or index >= chunk_starts.size():
+		return {}
+	var kind := str(song_modifier.get("hazard",""))
+	if kind.is_empty():
+		return {}
+	var period := 2 if kind == "meteor" or kind == "medley" else 3
+	if index % period != 1:
+		return {}
+	var length := known_length
+	if length <= 0.0:
+		if index+1 >= chunk_starts.size():
+			return {}
+		length = chunk_starts[index+1]-chunk_starts[index]
+	var at := chunk_starts[index]+length*0.58
+	if at < 8.0 + song_speed*song_intro_duration:
+		return {}
+	if kind == "medley":
+		kind = ["meteor","wave","lightning","spotlight","heat","comet"][posmod(int(index/2.0),6)]
+	var center := float([-27.0, 0.0, 27.0][posmod(index*7,3)])
+	var radius := 17.0 if kind == "spotlight" else (13.0 if kind == "meteor" else 15.0)
+	return {"s":at,"lane":center,"radius":radius,"kind":kind}
