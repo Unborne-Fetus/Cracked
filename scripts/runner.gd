@@ -1,6 +1,7 @@
 extends Node3D
 ## Grounded lightcycle stays attached to the ribbon on every live tick.
 
+const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const START_SPEED := 22.0
 const MIN_SPEED := 7.0
 const RESTART_ACCEL := 12.0
@@ -1271,7 +1272,7 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	var alignment := frame.basis.x.dot(screen_right)
 	if absf(alignment) > 0.18:
 		screen_steer_sign = signf(alignment)
-	var control: Vector2 = preload("res://scripts/song_modifiers.gd").steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y)
+	var control: Vector2 = SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y)
 	lateral_speed = move_toward(lateral_speed, control.x, delta * control.y)
 	steering_heading = atan2(lateral_speed, fixed_speed)
 	var next_s := maxf(distance, target_s)
@@ -1284,9 +1285,9 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	if lunar:
 		# Modest automatic low-gravity hops over crests; the rider remains
 		# on the course coordinate and forward speed never changes.
-		var old_section: int = course.call("chunk_index_at",distance)
-		var new_section: int = course.call("chunk_index_at",next_s)
-		if new_section != old_section and height <= 0.01 and new_section > 1:
+		var next_frame: Transform3D = course.call("surface_frame",next_s,next_lane,1)
+		var crest := -frame.basis.z.y > 0.02 and -next_frame.basis.z.y <= 0.02
+		if crest and height <= 0.01 and vertical_speed <= 0.0:
 			vertical_speed = 3.8
 		if height > 0.0 or vertical_speed > 0.0:
 			vertical_speed -= 5.5*delta
