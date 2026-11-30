@@ -1,0 +1,78 @@
+extends RefCounted
+## Provisional authored arrangement charts. Fractions are design placeholders, not measured beats.
+const CHARTS := {
+	6: [{"fraction":0,"label":"Lunar arrival","hue":0.6,"geometry":"","accent":""},{"fraction":0.18,"label":"Open starlight","hue":0.69,"geometry":"WIDE BASIN","accent":""},{"fraction":0.38,"label":"Orbital sweep","hue":0.79,"geometry":"BANKED TURN","accent":""},{"fraction":0.61,"label":"Starlight crest","hue":0.53,"geometry":"CREST RUN","accent":""},{"fraction":0.85,"label":"Return to orbit","hue":0.62,"geometry":"LONG DESCENT","accent":""}],
+	7: [{"fraction":0,"label":"Stage entrance","hue":0.94,"geometry":"","accent":""},{"fraction":0.18,"label":"Dance floor","hue":0.09,"geometry":"WAVE RUN","accent":""},{"fraction":0.39,"label":"Disco sweep","hue":0.86,"geometry":"BANKED TURN","accent":""},{"fraction":0.62,"label":"Golden groove","hue":0.12,"geometry":"WIDE SLALOM","accent":""},{"fraction":0.86,"label":"Closing dance","hue":0.48,"geometry":"DESCENDING SWEEP","accent":""}],
+	8: [{"fraction":0,"label":"Stage opening","hue":0.78,"geometry":"","accent":""},{"fraction":0.2,"label":"Spotlight reveal","hue":0.11,"geometry":"GRAND TURN","accent":""},{"fraction":0.42,"label":"Stage break","hue":0.98,"geometry":"CHICANE","accent":""},{"fraction":0.63,"label":"Center stage","hue":0.78,"geometry":"BANKED BOWL","accent":""},{"fraction":0.83,"label":"Final spotlight","hue":0.15,"geometry":"DESCENDING SWEEP","accent":""},{"fraction":0.95,"label":"Curtain","hue":0.11,"geometry":"LONG DESCENT","accent":""}],
+	9: [{"fraction":0,"label":"Magic entrance","hue":0.78,"geometry":"","accent":""},{"fraction":0.19,"label":"The reveal","hue":0.91,"geometry":"S CURVE","accent":""},{"fraction":0.41,"label":"Card shuffle","hue":0.13,"geometry":"CHICANE","accent":""},{"fraction":0.66,"label":"Illusion","hue":0.53,"geometry":"DOUBLE BEND","accent":""},{"fraction":0.87,"label":"Final trick","hue":0.78,"geometry":"BANKED DESCENT","accent":""}],
+	10: [{"fraction":0,"label":"Enchantment","hue":0.73,"geometry":"","accent":""},{"fraction":0.21,"label":"Spiral","hue":0.83,"geometry":"CAMBER WAVE","accent":""},{"fraction":0.44,"label":"Spell break","hue":0.46,"geometry":"DOUBLE BEND","accent":""},{"fraction":0.68,"label":"Second enchantment","hue":0.6,"geometry":"BANKED BOWL","accent":""},{"fraction":0.87,"label":"Release","hue":0.73,"geometry":"LONG DESCENT","accent":""}],
+	11: [{"fraction":0,"label":"Warmup","hue":0.01,"geometry":"","accent":""},{"fraction":0.19,"label":"Ignition","hue":0.06,"geometry":"BANKED DESCENT","accent":""},{"fraction":0.39,"label":"Fireline","hue":0.12,"geometry":"CREST RUN","accent":""},{"fraction":0.63,"label":"Heat wave","hue":0.98,"geometry":"WAVE RUN","accent":""},{"fraction":0.87,"label":"Embers","hue":0.08,"geometry":"LONG DESCENT","accent":""}],
+	12: [{"fraction":0,"label":"Weather report","hue":0.63,"geometry":"","accent":""},{"fraction":0.07,"label":"Thunderclap I","hue":0.56,"geometry":"","accent":"lightning"},{"fraction":0.22,"label":"Thunderclap II","hue":0.78,"geometry":"BANKED DESCENT","accent":"lightning"},{"fraction":0.41,"label":"Thunderclap III","hue":0.88,"geometry":"360 BANK","accent":"lightning"},{"fraction":0.63,"label":"Thunderclap IV","hue":0.53,"geometry":"DESCENDING SWEEP","accent":"lightning"},{"fraction":0.84,"label":"Thunderclap finale","hue":0.68,"geometry":"BANKED BOWL","accent":"lightning"},{"fraction":0.95,"label":"Clearing skies","hue":0.6,"geometry":"LONG DESCENT","accent":""}],
+	13: [{"fraction":0,"label":"Sunrise","hue":0.1,"geometry":"","accent":""},{"fraction":0.18,"label":"Ascent","hue":0.15,"geometry":"HILLS","accent":""},{"fraction":0.37,"label":"Brass sweep","hue":0.35,"geometry":"GRAND TURN","accent":""},{"fraction":0.58,"label":"Higher groove","hue":0.49,"geometry":"CREST RUN","accent":""},{"fraction":0.79,"label":"Open horizon","hue":0.12,"geometry":"DESCENDING SWEEP","accent":""},{"fraction":0.93,"label":"Summit","hue":0.15,"geometry":"WIDE BASIN","accent":""}],
+	14: [{"fraction":0,"label":"Concert entrance","hue":0.77,"geometry":"","accent":""},{"fraction":0.19,"label":"Guitar surge","hue":0.01,"geometry":"GRAND TURN","accent":""},{"fraction":0.43,"label":"Stage break","hue":0.1,"geometry":"CHICANE","accent":""},{"fraction":0.66,"label":"Crowd sweep","hue":0.95,"geometry":"WIDE SLALOM","accent":""},{"fraction":0.86,"label":"Encore","hue":0.77,"geometry":"DESCENDING SWEEP","accent":""}],
+	15: [{"fraction":0,"label":"Launch","hue":0.58,"geometry":"","accent":""},{"fraction":0.19,"label":"Rocket boost","hue":0.79,"geometry":"LONG DESCENT","accent":"comet"},{"fraction":0.38,"label":"Orbital turn","hue":0.93,"geometry":"360 BANK","accent":""},{"fraction":0.62,"label":"Comet field","hue":0.12,"geometry":"DOUBLE BEND","accent":"comet"},{"fraction":0.83,"label":"Final orbit","hue":0.58,"geometry":"GRAND TURN","accent":""},{"fraction":0.95,"label":"Arrival","hue":0.79,"geometry":"LONG DESCENT","accent":""}],
+	16: [{"fraction":0,"label":"Electric intro","hue":0.64,"geometry":"","accent":""},{"fraction":0.17,"label":"First surge","hue":0.58,"geometry":"BANKED DESCENT","accent":"lightning"},{"fraction":0.35,"label":"Voltage rise","hue":0.15,"geometry":"WIDE SLALOM","accent":"lightning"},{"fraction":0.57,"label":"Power break","hue":0.08,"geometry":"360 BANK","accent":"lightning"},{"fraction":0.78,"label":"Final surge","hue":0.58,"geometry":"DESCENDING SWEEP","accent":"lightning"},{"fraction":0.93,"label":"Afterglow","hue":0.64,"geometry":"LONG DESCENT","accent":""}],
+	17: [{"fraction":0,"label":"Royal entrance","hue":0.1,"geometry":"","accent":""},{"fraction":0.18,"label":"The coronation","hue":0.14,"geometry":"GRAND TURN","accent":""},{"fraction":0.36,"label":"Piano break","hue":0.94,"geometry":"CHICANE","accent":"wave"},{"fraction":0.54,"label":"Royal roll","hue":0.78,"geometry":"360 BANK","accent":""},{"fraction":0.7,"label":"Medley climax","hue":0.1,"geometry":"DESCENDING SWEEP","accent":"lightning"},{"fraction":0.86,"label":"Crown finale","hue":0.14,"geometry":"BANKED BOWL","accent":"meteor"},{"fraction":0.96,"label":"Final bow","hue":0.94,"geometry":"LONG DESCENT","accent":""}],
+	18: [{"fraction":0,"label":"Ignition","hue":0.99,"geometry":"","accent":""},{"fraction":0.18,"label":"Pulse launch","hue":0.06,"geometry":"LONG DESCENT","accent":""},{"fraction":0.38,"label":"High gear","hue":0.12,"geometry":"WIDE SLALOM","accent":""},{"fraction":0.6,"label":"Redline","hue":0.55,"geometry":"360 BANK","accent":""},{"fraction":0.82,"label":"Final heartbeat","hue":0.99,"geometry":"GRAND TURN","accent":""},{"fraction":0.94,"label":"Finish","hue":0.06,"geometry":"LONG DESCENT","accent":""}],
+	19: [{"fraction":0,"label":"Piano entrance","hue":0.01,"geometry":"","accent":""},{"fraction":0.2,"label":"Fireball drop","hue":0.06,"geometry":"DESCENDING SWEEP","accent":"meteor"},{"fraction":0.42,"label":"Piano break","hue":0.12,"geometry":"CHICANE","accent":"meteor"},{"fraction":0.64,"label":"Meteor rush","hue":0.98,"geometry":"WIDE SLALOM","accent":"meteor"},{"fraction":0.84,"label":"Final fireball","hue":0.05,"geometry":"BANKED DESCENT","accent":"meteor"}]
+}
+
+const VALID_GEOMETRY := ["", "WIDE BASIN","TURN","BANKED TURN","LONG DESCENT","HILLS","S CURVE","CHICANE","CAMBER WAVE","BANKED DESCENT","GRAND TURN","DESCENDING SWEEP","DOUBLE BEND","WAVE RUN","CREST RUN","WIDE SLALOM","BANKED BOWL","360 BANK"]
+const VALID_ACCENTS := ["","lightning","meteor","comet","wave"]
+
+static func resolve(mode: int, stem: String, duration: float, pre_roll: float) -> Array[Dictionary]:
+	var raw: Array = CHARTS.get(mode, [])
+	# Optional manually measured cue chart, in seconds from the audio start.
+	# Use user:// for local masters; project JSON must be included in exports.
+	for path in ["user://"+stem+".cues.json", "res://audio/levels/"+stem+".cues.json"]:
+		if not FileAccess.file_exists(path):
+			continue
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Dictionary and parsed.get("cues",[]) is Array and not parsed.get("cues",[]).is_empty():
+			var candidate: Array = parsed["cues"]
+			var valid := true
+			for item in candidate:
+				if not item is Dictionary or not item.has("time") or not (item["time"] is float or item["time"] is int):
+					valid = false
+					break
+				if float(item["time"]) < 0.0 or float(item["time"]) > duration or not str(item.get("geometry","")) in VALID_GEOMETRY or not str(item.get("accent","")) in VALID_ACCENTS:
+					valid = false
+					break
+			if valid:
+				raw = candidate
+				break
+	var cues: Array[Dictionary] = []
+	for item: Dictionary in raw:
+		var seconds := clampf(float(item.get("time",float(item.get("fraction",0.0))*duration)),0.0,duration)
+		var cue := {"time":pre_roll+seconds,"label":str(item.get("label","MUSICAL CUE")),"hue":fposmod(float(item.get("hue",0.6)),1.0),"geometry":str(item.get("geometry","")),"accent":str(item.get("accent",""))}
+		cues.append(cue)
+	cues.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a["time"]) < float(b["time"]))
+	return cues
+
+static func phase_at(cues: Array, time: float) -> Dictionary:
+	var current: Dictionary = {}
+	for cue: Dictionary in cues:
+		if float(cue["time"]) > time:
+			break
+		current = cue
+	return current
+
+static func hue_at(cues: Array, time: float, fallback: float) -> float:
+	var prior := fallback
+	var current := fallback
+	var last := -100.0
+	for cue: Dictionary in cues:
+		if float(cue["time"]) > time:
+			break
+		prior = current
+		current = float(cue["hue"])
+		last = float(cue["time"])
+	var blend := smoothstep(0.0,0.65,time-last)
+	return fposmod(prior + wrapf(current-prior,-0.5,0.5)*blend,1.0)
+
+static func accent_near(cues: Array, time: float) -> Dictionary:
+	for cue: Dictionary in cues:
+		var offset := time-float(cue["time"])
+		if not str(cue.get("accent","")).is_empty() and offset >= -0.1 and offset <= 0.65:
+			return cue
+	return {}
