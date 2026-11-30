@@ -15,7 +15,12 @@ const PROFILES := {
 	16: {"name":"LIGHTNING", "hint":"Avoid the warned lightning strike.", "hazard":"lightning"},
 	17: {"name":"ROYAL MEDLEY", "hint":"Alternate between familiar hazards and steering effects.", "steering":"medley", "hazard":"medley"},
 	18: {"name":"HEARTBEAT", "hint":"Steering response pulses rhythmically.", "steering":"pulse"},
-	19: {"name":"FIREBALL SHOWER", "hint":"Dodge the marked falling fireballs.", "hazard":"meteor"}
+	19: {"name":"FIREBALL SHOWER", "hint":"Dodge the marked falling fireballs.", "hazard":"meteor"},
+	20: {"name":"DISCO RHYTHM", "hint":"Three-step gate pattern: left, center, right.", "steering":"disco"},
+	21: {"name":"MARQUEE SLALOM", "hint":"Alternate between the outside lanes; center gates provide recovery.", "steering":"marquee"},
+	22: {"name":"LIFELINE", "hint":"Follow green safe-zone markers; they count as navigation targets.", "hazard":"spotlight"},
+	23: {"name":"BASS PUSH", "hint":"A predictable side-to-side bass pulse pushes you across the road.", "steering":"bass"},
+	24: {"name":"CALL AND RESPONSE", "hint":"Read the announced lane pattern; sharp changes follow musical cues.", "steering":"call_response"}
 }
 var profile: Dictionary = {}
 var marker: MeshInstance3D
@@ -55,6 +60,8 @@ static func steering(p: Dictionary, time: float, input: float, bank: float) -> V
 			target -= bank * 15.0
 		"pulse":
 			response = 105.0 + 80.0 * (0.5 + 0.5*sin(time*TAU/1.7))
+		"bass":
+			target += sin(time*TAU/2.8)*9.0
 	return Vector2(clampf(target,-39.0,39.0), response)
 
 static func status(p: Dictionary, time: float) -> String:
