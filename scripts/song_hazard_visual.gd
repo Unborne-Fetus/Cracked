@@ -120,7 +120,7 @@ func _rebuild_body(kind: String) -> void:
 	body.scale = Vector3.ONE
 	if kind in ["meteor","comet"]:
 		_orb(body,2.6,Color(1.0,0.97,0.81) if kind=="meteor" else Color(0.87,1.0,1.0))
-		_orb(body,3.6,ink)
+		_orb(body,3.6,Color(ink.r,ink.g,ink.b,0.52),true)
 		_orb(body,5.0,Color(ink.r,ink.g,ink.b,0.19),true)
 		var tail_dir := Vector3(0.35,0.82,0.45).normalized()
 		if kind=="comet":
@@ -136,16 +136,27 @@ func _rebuild_body(kind: String) -> void:
 	elif kind=="lightning":
 		make_bolt(body,7919,105.0,ink)
 	elif kind=="wave":
-		var core := material(ink)
-		var glow := material(Color(ink.r,ink.g,ink.b,0.24),true)
-		for row in range(3):
-			var previous := Vector3(-1.0,1.0,float(row-1)*0.34)
-			for i in range(1,25):
-				var x := -1.0+2.0*float(i)/24.0
-				var next := Vector3(x,1.0+sin(x*TAU+float(row))*0.7,float(row-1)*0.34)
-				segment(body,previous,next,0.09,glow)
-				segment(body,previous,next,0.028,core)
-				previous = next
+		# Two batched surfaces instead of dozens of individual mesh instances.
+		var mesh := ImmediateMesh.new()
+		for layer in range(2):
+			var wave_mat := material(Color(ink.r,ink.g,ink.b,0.24),true) if layer==0 else material(Color(0.96,0.79,1.0))
+			var thickness := 0.10 if layer==0 else 0.025
+			mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,wave_mat)
+			for row in range(3):
+				var z := float(row-1)*0.34
+				for i in range(24):
+					var x0 := -1.0+2.0*float(i)/24.0
+					var x1 := -1.0+2.0*float(i+1)/24.0
+					var p0 := Vector3(x0,1.0+sin(x0*TAU+float(row))*0.7,z)
+					var p1 := Vector3(x1,1.0+sin(x1*TAU+float(row))*0.7,z)
+					var w := Vector3.UP*thickness
+					for vertex: Vector3 in [p0-w,p1-w,p1+w,p0-w,p1+w,p0+w]:
+						mesh.surface_add_vertex(vertex)
+			mesh.surface_end()
+		var ribbons := MeshInstance3D.new()
+		ribbons.mesh = mesh
+		ribbons.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(ribbons)
 	elif kind=="heat":
 		for i in range(7):
 			var flame := _orb(body,0.75,Color(1.0,0.48,0.08,0.62),true)
@@ -217,10 +228,21 @@ func _rebuild_footprint(course: Node3D, event: Dictionary, frame: Transform3D) -
 		var p3 := _road_point(course,frame,at,lane,a*0.93)
 		for point: Vector3 in [p0,p1,p2,p0,p2,p3]:
 			mesh.surface_add_vertex(point+Vector3.UP*0.08)
+	if kind == "spotlight":
+		# The central crossing line is the actual safe-zone scoring plane.
+		for i in range(16):
+			var x0 := lerpf(-radius,radius,float(i)/16.0)
+			var x1 := lerpf(-radius,radius,float(i+1)/16.0)
+			var p0 := _road_point(course,frame,at,lane,Vector2(x0,-0.8))
+			var p1 := _road_point(course,frame,at,lane,Vector2(x1,-0.8))
+			var p2 := _road_point(course,frame,at,lane,Vector2(x1,0.8))
+			var p3 := _road_point(course,frame,at,lane,Vector2(x0,0.8))
+			for vertex: Vector3 in [p0,p1,p2,p0,p2,p3]:
+				mesh.surface_add_vertex(vertex+Vector3.UP*0.1)
 	mesh.surface_end()
 	footprint.mesh = mesh
 
-func draw_event(course: Node3D, event: Dictionary, distance: float, seconds_left: float, time: float) -> void:
+func draw_event(course: Node3D, event: Dictionary, seconds_left: float, time: float) -> void:
 	var at := float(event["s"])
 	var kind := str(event["kind"])
 	var radius := float(event["radius"])
