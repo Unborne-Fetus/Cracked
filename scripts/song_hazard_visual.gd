@@ -240,6 +240,23 @@ func _rebuild_footprint(course: Node3D, event: Dictionary, frame: Transform3D) -
 			for vertex: Vector3 in [p0,p1,p2,p0,p2,p3]:
 				mesh.surface_add_vertex(vertex+Vector3.UP*0.1)
 	mesh.surface_end()
+	if bool(event.get("lifeline",false)):
+		# Red crossing bands mark the forbidden part of the exact scoring
+		# plane. They stop at the same safe-zone edges used by collision.
+		var red := material(Color(1.0,0.10,0.16,0.86),true)
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,red)
+		var half_width: float = course.call("half_width_at",at)
+		for span: Vector2 in [Vector2(-half_width-lane,-radius),Vector2(radius,half_width-lane)]:
+			for j in range(16):
+				var x0 := lerpf(span.x,span.y,float(j)/16.0)
+				var x1 := lerpf(span.x,span.y,float(j+1)/16.0)
+				var p0 := _road_point(course,frame,at,lane,Vector2(x0,-2.0))
+				var p1 := _road_point(course,frame,at,lane,Vector2(x1,-2.0))
+				var p2 := _road_point(course,frame,at,lane,Vector2(x1,2.0))
+				var p3 := _road_point(course,frame,at,lane,Vector2(x0,2.0))
+				for point: Vector3 in [p0,p1,p2,p0,p2,p3]:
+					mesh.surface_add_vertex(point+Vector3.UP*0.13)
+		mesh.surface_end()
 	footprint.mesh = mesh
 
 func draw_event(course: Node3D, event: Dictionary, seconds_left: float, time: float) -> void:
@@ -249,7 +266,7 @@ func draw_event(course: Node3D, event: Dictionary, seconds_left: float, time: fl
 	var depth := Bounds.half_length(kind)
 	var frame: Transform3D = course.call("surface_frame",at,float(event["lane"]),1)
 	global_transform = frame
-	var key := "%s:%0.3f:%0.3f:%0.3f" % [kind,at,float(event["lane"]),radius]
+	var key := "%s:%0.3f:%0.3f:%0.3f:%s" % [kind,at,float(event["lane"]),radius,event.get("lifeline",false)]
 	if key != last_key:
 		last_key = key
 		ink = _color(kind)
