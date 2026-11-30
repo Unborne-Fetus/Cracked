@@ -1298,12 +1298,21 @@ func _run_tests() -> void:
 	if (-sweep_start.z).angle_to(-sweep_basis.z)<1.8 or float(course.call("bank_length","GRAND TURN",180.0))<900.0:
 		_fail("Grand turns are not sufficiently wide.")
 		return
+	if not _test_song_routes(game,course,runner):
+		return
+	print("PASS: actual loop triangle sweeps, motorcycle, flight and chase distance")
+	print("PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm")
+	print("PASS: wide tessellated banks, continuous distance colors, ten obstacle shapes, seamless streaming")
+	game.queue_free()
+	quit(0)
+
+func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	# Verify every campaign arrangement independently of rendering and input.
-	var SongLevel = preload("res://scripts/song_level.gd")
-	var Chart = preload("res://scripts/song_cue_chart.gd")
-	var Pace = preload("res://scripts/song_pace.gd")
-	var Choreography = preload("res://scripts/song_choreography.gd")
-	var AudioProfile = preload("res://scripts/song_audio_profile.gd")
+	const SongLevel = preload("res://scripts/song_level.gd")
+	const Chart = preload("res://scripts/song_cue_chart.gd")
+	const Pace = preload("res://scripts/song_pace.gd")
+	const Choreography = preload("res://scripts/song_choreography.gd")
+	const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 	var soundtrack: Node = game.get("song_level")
 	for id in range(6,25):
 		var entry: Dictionary = SongLevel.metadata_for(id-6)
@@ -1317,7 +1326,7 @@ func _run_tests() -> void:
 		var sections: Array = Choreography.build(id,timeline,intro,cues,entry.get("route",["LONG DESCENT","BANKED TURN","WAVE RUN"]),pre_roll)
 		if absf(Pace.distance_at(plan,timeline)-mean*timeline)>0.01 or sections.is_empty():
 			_fail("Song %d changed its completion duration." % id)
-			return
+			return false
 		var end := 0.0
 		var checkpoints := 0
 		var kinds: Dictionary = {}
@@ -1326,7 +1335,7 @@ func _run_tests() -> void:
 			var finish := float(section["end"])
 			if absf(begin-end)>0.001 or finish<=begin:
 				_fail("Song %d has a route gap." % id)
-				return
+				return false
 			end = finish
 			kinds[str(section["kind"])] = true
 			if bool(section.get("checkpoint",false)):
@@ -1334,13 +1343,13 @@ func _run_tests() -> void:
 			var sample_time := (begin+finish)*0.5
 			if absf(Pace.time_at(plan,Pace.distance_at(plan,sample_time))-sample_time)>0.001 or Pace.speed_at(plan,sample_time)<=0.0:
 				_fail("Song %d audio/track inverse failed." % id)
-				return
+				return false
 		if absf(end-timeline)>0.001 or checkpoints<1 or kinds.size()<3:
 			_fail("Song %d lacks sufficient varied route or checkpoint coverage." % id)
-			return
+			return false
 		if AudioProfile.DATA.has(id) and not bool(soundtrack.call("has_recording",id-6)):
 			_fail("Uploaded recording missing from Godot import: "+str(entry["file"]))
-			return
+			return false
 	# Exercise the actual retry path and stream forward into retained recipes.
 	course.set("showcase_layout",false)
 	game.set("mode",9)
@@ -1352,7 +1361,7 @@ func _run_tests() -> void:
 			break
 	if checkpoint_time < 0.0:
 		_fail("Magic Party lacks a checkpoint.")
-		return
+		return false
 	var checkpoint_distance: float = course.call("song_distance_at",checkpoint_time)
 	course.call("stream",checkpoint_distance,288.0)
 	runner.set("distance",checkpoint_distance)
@@ -1366,18 +1375,14 @@ func _run_tests() -> void:
 	game.call("_retry_run")
 	if bool(game.get("run_finished")) or absf(float(game.get("run_time"))-checkpoint_time)>0.01 or absf(float(soundtrack.call("timeline_elapsed"))-checkpoint_time)>0.01 or absf(float(runner.get("distance"))-checkpoint_distance)>0.01 or int(runner.get("clean_gates"))!=3:
 		_fail("Chorus retry failed to restore audio, road and progress together.")
-		return
+		return false
 	var forward_distance: float = course.call("song_distance_at",checkpoint_time+15.0)
 	course.call("stream",forward_distance,288.0)
 	if not bool(course.call("has_distance",forward_distance)):
 		_fail("Chorus retry failed to restore forward streamed track.")
-		return
+		return false
 	print("PASS: 19 song routes, uploaded recordings, synchronized pace and chorus retry")
-	print("PASS: actual loop triangle sweeps, motorcycle, flight and chase distance")
-	print("PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm")
-	print("PASS: wide tessellated banks, continuous distance colors, ten obstacle shapes, seamless streaming")
-	game.queue_free()
-	quit(0)
+	return true
 
 func _fail(reason: String) -> void:
 	push_error("GAMEPLAY REGRESSION: " + reason)
