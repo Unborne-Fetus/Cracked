@@ -266,8 +266,8 @@ func _restart() -> void:
 	course.fame_layout = mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(mode - TUTORIAL_MODE) if mode > FAME_MODE else {}
 	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - TUTORIAL_MODE)["file"]), song_level.duration, song_level.pre_roll) if _is_song_mode() else []
-	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues) if _is_song_mode() else {}
-	course.configure_song_sections(mode)
+	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll) if _is_song_mode() else {}
+	course.configure_song_sections(mode,song_level.pre_roll)
 	course.song_modifier = SongModifiers.for_mode(mode)
 	modifiers.reset(course.song_modifier)
 	if mode == 0 and DisplayServer.get_name() != "headless":
