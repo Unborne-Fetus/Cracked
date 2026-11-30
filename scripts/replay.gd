@@ -103,3 +103,9 @@ func sample(t: float) -> Dictionary:
 		result["kickflip"] = flip_a if blend < 0.5 else flip_b
 	result["t"] = time
 	return result
+
+func rewind_recording(time: float) -> void:
+	while not frames.is_empty() and float(frames[-1]["t"]) >= time:
+		frames.pop_back()
+	elapsed_since_sample = 0.0
+	truncated = false
