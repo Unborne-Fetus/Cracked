@@ -23,7 +23,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 		var begin := anchors[phase]
 		var end := anchors[phase+1]
 		var span := end-begin
-		var count := maxi(1,ceili(span/(4.6 if mode == 6 else 4.0)))
+		var count := maxi(1,ceili(span/(3.8 if mode == 6 else 3.5)))
 		var cue: Dictionary = {}
 		for item: Dictionary in cues:
 			if absf(float(item.get("time",0.0))-begin) < 0.06:
@@ -35,14 +35,21 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 			var kind := str(route[posmod(phase*3+sub,route.size())]) if not route.is_empty() else "LONG DESCENT"
 			if not patterns.is_empty():
 				var phrase: Array = patterns[posmod(phase,patterns.size())]
-				kind = str(phrase[posmod(sub,phrase.size())])
+				kind = str(phrase[posmod(sub+int(sub/3),phrase.size())])
+				if sub%4 == 3 and not route.is_empty():
+					kind = str(route[posmod(phase*7+sub*3,route.size())])
+			if sub > 0 and kind == "360 BANK":
+				kind = "BANKED BOWL"
+			if sub > 0 and not sections.is_empty() and kind == str(sections[-1]["kind"]):
+				var alternate: Array[String] = ["WAVE RUN","DOUBLE BEND","BANKED DESCENT","CREST RUN","CHICANE"]
+				kind = alternate[posmod(mode+phase*3+sub,alternate.size())]
 			if sub == 0 and not str(cue.get("geometry","")).is_empty():
 				kind = str(cue["geometry"])
 			if finish <= intro or start < 1.8:
 				kind = "WIDE BASIN" if mode == 6 else "LONG DESCENT"
 			if phase == anchors.size()-2 and sub == count-1:
 				kind = "LONG DESCENT"
-			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else ""})
+			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "chorus":bool(cue.get("checkpoint",false)), "checkpoint":sub == 0 and bool(cue.get("checkpoint",false))})
 	return sections
 
 static func gate_time(mode: int, section: Dictionary, cues: Array) -> float:
@@ -74,3 +81,30 @@ static func lane_for(mode: int, phase: int, sub: int, index: int, offset: float)
 		24: pattern.assign([-1.0,-1.0,1.0,1.0,0.0])
 	var slot := sub+phase*2 if mode in [6,7,9,10,24] else index
 	return pattern[posmod(slot,pattern.size())]*offset
+
+static func challenge(mode: int, phase: int, sub: int, chorus: bool) -> String:
+	var patterns: Array[String] = ["slalom","gate","offset","pillars","gate","weave"]
+	match mode:
+		6: patterns.assign(["orbit","pillars","slalom","gate","orbit","weave"])
+		7: patterns.assign(["weave","gate","slalom","offset","weave","pillars"])
+		9: patterns.assign(["gate","offset","pillars","gate","weave","slalom"])
+		10: patterns.assign(["offset","weave","gate","pillars","slalom","gate"])
+		11,19: patterns.assign(["pillars","offset","slalom","gate","pillars","weave"])
+		12,16: patterns.assign(["weave","pillars","gate","slalom","offset","gate"])
+		13,22: patterns.assign(["orbit","slalom","gate","weave","pillars","offset"])
+		14,23: patterns.assign(["pillars","gate","offset","weave","gate","slalom"])
+		15,18: patterns.assign(["slalom","offset","gate","orbit","weave","gate"])
+		20,21: patterns.assign(["weave","slalom","gate","offset","pillars","gate"])
+		24: patterns.assign(["offset","gate","weave","gate","slalom","pillars"])
+	return patterns[posmod(sub+phase*2+(2 if chorus else 0),patterns.size())]
+
+static func obstacle_shape(mode: int, index: int) -> int:
+	var pool: Array[int] = [10,11,12,13,3,8,9]
+	match mode:
+		6: pool.assign([3,10,12,8])
+		7: pool.assign([8,11,13,1])
+		9: pool.assign([11,12,3,13])
+		10: pool.assign([12,10,13,3])
+		11,19: pool.assign([10,3,9,12])
+		14,23: pool.assign([11,13,8,10])
+	return pool[posmod(index,pool.size())]
