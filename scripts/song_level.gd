@@ -66,6 +66,15 @@ func _load_clip(stem: String) -> AudioStream:
 		return AudioStreamOggVorbis.load_from_file(ogg_path)
 	return null
 
+# Check availability without loading every recording into memory.
+func has_recording(index: int) -> bool:
+	var stem := str(metadata_for(index)["file"])
+	for extension: String in ["mp3","ogg","wav"]:
+		var path: String = "res://audio/levels/"+stem+"."+extension
+		if ResourceLoader.exists(path) or ResourceLoader.exists(path+"."+extension):
+			return true
+	return FileAccess.file_exists("user://"+stem+".mp3") or FileAccess.file_exists("user://"+stem+".ogg")
+
 static func speed_for(index: int) -> float:
 	if index >= LEVELS.size():
 		return float(metadata_for(index)["speed"])
