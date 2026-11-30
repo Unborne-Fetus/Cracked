@@ -558,7 +558,10 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		var frame := points[i].interpolate_with(points[i + 1], at - float(i))
 		if bool(item.get("gate", false)):
 			# Gate remains at the base road; the opening follows the marked shortcut.
-			_spawn_route_gate(node, hazards, frame, start_s + at * step_length, float(item["lane"]), float(item["gap"]))
+			if bool(item.get("vegas",false)):
+				_spawn_vegas_row(node,hazards,frame,start_s+at*step_length,item)
+			else:
+				_spawn_route_gate(node, hazards, frame, start_s + at * step_length, float(item["lane"]), float(item["gap"]))
 		else:
 			var lane: float = item["lane"]
 			frame.origin += frame.basis.y * _ramp_lift(index, kind, at, lane)
@@ -636,6 +639,8 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 		# randomly placed obstacles in the short approach/recovery gaps.
 		if song_mode_id == 22:
 			return authored
+		if song_mode_id == 21 and index < song_sections.size():
+			return _plan_vegas_rows(index,kind,step_length)
 		if is_extreme_bank(kind) or kind in ["SPLIT ROUTE","STACKED ROUTES","LOOP ROUTE"]:
 			return authored
 		if not song_sections.is_empty():
@@ -2369,3 +2374,54 @@ func _stage_materials(node: Node, enabled: bool) -> void:
 			visual.remove_meta("stage_original")
 	for child in node.get_children():
 		_stage_materials(child,enabled)
+
+# A global cadence keeps adjacent chunks on the same narrow serpentine path.
+# Blocks fill both sides of each opening, including wide basin shoulders.
+func _plan_vegas_rows(index: int, kind: String, step_length: float) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var section: Dictionary = song_sections[index]
+	var begin := float(section["start"])
+	var finish := float(section["end"])
+	var pre := float(section.get("pre_roll",0.0))
+	var lanes: Array[float] = [-29.0,-6.0,17.0,38.0,15.0,-9.0,-33.0,-11.0,12.0,35.0,11.0,-12.0]
+	var spacing := 0.70
+	var first := maxi(0,ceili((begin+0.15-pre-2.8)/spacing))
+	var last := floori((finish-0.31-pre-2.8)/spacing)
+	for row in range(first,last+1):
+		var time := pre+2.8+float(row)*spacing
+		if time < song_intro_duration or SongChoreography.checkpoint_clearance(time,song_duration,pre):
+			continue
+		var at := (song_distance_at(time)-chunk_starts[index])/step_length
+		if at < 2.0 or at > float(STEPS)-2.0:
+			continue
+		var opening := lanes[posmod(row,lanes.size())]
+		var half := width_for_kind(kind,at/float(STEPS))
+		var gap := lerpf(14.0,9.5,float(section.get("energy",0.58)))
+		result.append({"at":at,"lane":clampf(opening,-half+gap*0.5+2.0,half-gap*0.5-2.0),"gap":gap,"gate":true,"vegas":true,"half_width":half,"row":row})
+	return result
+
+func _spawn_vegas_row(node: Node3D, hazards: Array[Dictionary], frame: Transform3D, at: float, item: Dictionary) -> void:
+	var opening := float(item["lane"])
+	var gap := float(item["gap"])
+	var half := float(item["half_width"])
+	var row := int(item["row"])
+	var group := {"used":false,"rewarded":false,"shape":11,"gate":true,"opening":opening,"gap_width":gap}
+	var tint := _material(track_color(at,0.46,0.94,1.0))
+	var secondary := _material(track_color(at,0.63,0.70,1.0))
+	var marker := _material(Color(0.20,1.0,0.65))
+	for side in range(2):
+		var lo := -half-1.0 if side==0 else opening+gap*0.5
+		var hi := opening-gap*0.5 if side==0 else half+1.0
+		var count := maxi(1,ceili((hi-lo)/15.0))
+		var width := (hi-lo)/float(count)
+		for column in range(count):
+			var center := lo+(float(column)+0.5)*width
+			var tall := 7.0+float(posmod(row*3+column*5+side,5))*4.0
+			var depth := 8.0+float(posmod(row+column,3))*3.0
+			_part(node,frame,center,0.0,width,tall,depth,_box_mesh(Vector3(width,tall,depth)),tint if column%2==0 else secondary,hazards,at,group)
+	for edge: float in [opening-gap*0.5,opening+gap*0.5]:
+		var post := MeshInstance3D.new()
+		post.mesh = _box_mesh(Vector3(0.30,9.0,1.0))
+		post.material_override = marker
+		post.transform = Transform3D(frame.basis,frame.origin+frame.basis.x*edge+frame.basis.y*4.5)
+		node.add_child(post)
