@@ -64,6 +64,7 @@ var effects
 var mode := 0
 var run_day := ""
 var extras_page: VBoxContainer
+var menu_scroll: ScrollContainer
 var extras_button: Button
 var extra_items: Array[Control] = []
 var option_items: Array[Control] = []
@@ -813,15 +814,31 @@ func _pad_focus() -> void:
 	if not paused:
 		return
 	var items := _active_menu_items()
-	if not items.is_empty():
-		items[clampi(pad_menu_index, 0, items.size() - 1)].grab_focus()
+	if items.is_empty():
+		return
+	for offset in range(items.size()):
+		var index := posmod(pad_menu_index+offset,items.size())
+		var item: Control = items[index]
+		if item is BaseButton and item.disabled:
+			continue
+		pad_menu_index = index
+		item.grab_focus()
+		if is_instance_valid(menu_scroll):
+			menu_scroll.ensure_control_visible(item)
+		break
 
 func _pad_direction(x: int, y: int) -> void:
 	var items := _active_menu_items()
 	if items.is_empty():
 		return
 	if y != 0:
-		pad_menu_index = posmod(pad_menu_index + y, items.size())
+		for offset in range(1,items.size()+1):
+			var index := posmod(pad_menu_index+y*offset,items.size())
+			var item: Control = items[index]
+			if item is BaseButton and item.disabled:
+				continue
+			pad_menu_index = index
+			break
 		_pad_focus()
 	elif x != 0:
 		var selected := items[clampi(pad_menu_index, 0, items.size() - 1)]
@@ -831,7 +848,7 @@ func _pad_direction(x: int, y: int) -> void:
 			var picker := selected as OptionButton
 			for offset in range(1,picker.item_count+1):
 				var candidate:=posmod(picker.selected+x*offset,picker.item_count)
-				if not picker.is_item_disabled(candidate):
+				if not picker.is_item_disabled(candidate) and not picker.is_item_separator(candidate):
 					picker.select(candidate)
 					picker.item_selected.emit(candidate)
 					break
@@ -1217,13 +1234,15 @@ func _show_options(value: bool) -> void:
 		cosmetic_picker.select(extras.cosmetic)
 	binding_action = ""
 	pad_menu_index = 0
+	if is_instance_valid(menu_scroll):
+		menu_scroll.scroll_vertical = 0
 	_pad_focus()
 
 func _menu_button(label_text: String) -> Button:
 	var button := Button.new()
 	button.text = label_text
-	button.custom_minimum_size = Vector2(260, 52)
-	button.add_theme_font_size_override("font_size", 20)
+	button.custom_minimum_size = Vector2(260, 44)
+	button.add_theme_font_size_override("font_size", 18)
 	button.focus_mode = Control.FOCUS_ALL
 	return button
 
@@ -1249,15 +1268,27 @@ func _create_pause_menu() -> void:
 	style.border_color = Color(0.12, 0.77, 0.94)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(12)
-	style.content_margin_left = 32
-	style.content_margin_right = 32
-	style.content_margin_top = 28
-	style.content_margin_bottom = 28
+	style.content_margin_left = 24
+	style.content_margin_right = 24
+	style.content_margin_top = 18
+	style.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
+	var shell := VBoxContainer.new()
+	shell.add_theme_constant_override("separation",10)
+	panel.add_child(shell)
+	var brand := _label("VECTOR VELOCITY", 18, Color(0.68,0.83,0.94))
+	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shell.add_child(brand)
+	menu_scroll = ScrollContainer.new()
+	menu_scroll.custom_minimum_size = Vector2(570,480)
+	menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	menu_scroll.follow_focus = true
+	shell.add_child(menu_scroll)
 	var pages := VBoxContainer.new()
-	pages.add_theme_constant_override("separation", 12)
-	panel.add_child(pages)
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pages.add_theme_constant_override("separation", 10)
+	menu_scroll.add_child(pages)
 	pause_page = VBoxContainer.new()
 	pause_page.add_theme_constant_override("separation", 14)
 	pages.add_child(pause_page)
@@ -1272,7 +1303,7 @@ func _create_pause_menu() -> void:
 	pause_page.add_child(options_button)
 	options_button.pressed.connect(func() -> void: _show_options(true))
 	options_button.focus_entered.connect(func() -> void: pad_menu_index = 1)
-	extras_button = _menu_button("MODES / LEVELS")
+	extras_button = _menu_button("LEVEL SELECT")
 	pause_page.add_child(extras_button)
 	extras_button.pressed.connect(_show_extras)
 	extras_button.focus_entered.connect(func() -> void: pad_menu_index = 2)
@@ -1292,7 +1323,7 @@ func _create_pause_menu() -> void:
 	_add_option(units_picker)
 	var pad_hint := _label("STICK / D-PAD  ·  A SELECT  ·  B BACK", 14, Color(0.55, 0.84, 0.96))
 	pad_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pages.add_child(pad_hint)
+	shell.add_child(pad_hint)
 	_create_extras_page(pages)
 	_create_settings_pages(pages)
 	_show_options(false)
@@ -1302,18 +1333,30 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 	extras_page = VBoxContainer.new()
 	extras_page.add_theme_constant_override("separation", 5)
 	pages.add_child(extras_page)
-	extras_page.add_child(_label("LEVEL SELECT", 24, Color(0.1, 0.9, 1.0)))
+	extras_page.add_child(_label("SELECT YOUR LEVEL", 28, Color(0.1, 0.9, 1.0)))
+	extras_page.add_child(_label("CAMPAIGN & GAME MODES", 14, Color(0.55,0.75,0.88)))
 	mode_picker = OptionButton.new()
-	for id in CAMPAIGN_MODES + [0, 1, 2, 3, 4, 5]:
-		mode_picker.add_item(MODES[id], id)
-	mode_picker.set_item_disabled(mode_picker.get_item_index(2), true)
+	mode_picker.custom_minimum_size.y = 44
+	mode_picker.add_theme_font_size_override("font_size",18)
+	for id in CAMPAIGN_MODES:
+		mode_picker.add_item(MODES[id],id)
+	mode_picker.add_separator("OTHER MODES")
+	for id in [0,1,3,4,5]:
+		mode_picker.add_item(MODES[id],id)
+	mode_picker.get_popup().max_size = Vector2i(570,480)
 	mode_picker.item_selected.connect(func(_i: int) -> void: _refresh_profile())
 	_add_extra(mode_picker)
-	var start := _menu_button("START SELECTED RUN")
-	start.custom_minimum_size.y = 36
+	profile_label = _label("", 16, Color(0.76, 0.94, 1.0))
+	profile_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	profile_label.custom_minimum_size.y = 106
+	extras_page.add_child(profile_label)
+	var start := _menu_button("PLAY LEVEL")
+	start.custom_minimum_size.y = 48
+	start.add_theme_color_override("font_color",Color(0.30,1.0,0.84))
 	start.pressed.connect(func() -> void: mode = mode_picker.get_selected_id(); _restart())
 	_add_extra(start)
-	song_import_button = _menu_button("LOAD SONG MP3 (LOCAL)")
+	extras_page.add_child(_label("EXTRAS", 14, Color(0.55,0.75,0.88)))
+	song_import_button = _menu_button("IMPORT LOCAL SONG")
 	song_import_button.custom_minimum_size.y = 36
 	song_import_button.pressed.connect(_choose_song_mp3)
 	_add_extra(song_import_button)
@@ -1325,13 +1368,11 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 	changes.custom_minimum_size.y = 34
 	changes.pressed.connect(_show_changelog)
 	_add_extra(changes)
-	profile_replay_button = _menu_button("WATCH LAST REPLAY (NEW RUN ON EXIT)")
+	profile_replay_button = _menu_button("LAST REPLAY")
 	profile_replay_button.custom_minimum_size.y = 36
 	profile_replay_button.pressed.connect(_start_replay)
 	_add_extra(profile_replay_button)
-	profile_label = _label("", 14, Color(0.76, 0.94, 1.0))
-	extras_page.add_child(profile_label)
-	var back := _menu_button("BACK")
+	var back := _menu_button("MAIN MENU")
 	back.custom_minimum_size.y = 36
 	back.pressed.connect(func() -> void: _show_options(false))
 	_add_extra(back)
@@ -1427,6 +1468,7 @@ func _show_controls() -> void:
 	options_page.hide()
 	extras_page.hide()
 	controls_page.show()
+	menu_scroll.scroll_vertical = 0
 	pad_menu_index = 0
 	binding_action = ""
 	_refresh_profile()
@@ -1456,9 +1498,11 @@ func _show_extras() -> void:
 	pause_page.visible = false
 	options_page.visible = false
 	extras_page.visible = true
-	mode_picker.select(mode_picker.get_item_index(mode))
+	var selected := mode_picker.get_item_index(mode)
+	mode_picker.select(selected if selected >= 0 else 0)
 	controls_page.hide()
 	profile_replay_button.disabled = not replay.available()
+	menu_scroll.scroll_vertical = 0
 	pad_menu_index = 0
 	_refresh_profile()
 	_pad_focus()
@@ -1485,13 +1529,14 @@ func _refresh_profile() -> void:
 	elif mode_picker.get_selected_id() == CHALLENGE_MODE:
 		profile_label.text = "SHE’S A LADY • TOM JONES\nScripted accelerations and slowdowns. Navigate alternating gates and obstacles."
 	elif mode_picker.get_selected_id() == FAME_MODE:
-		profile_label.text = "FAME • IRENE CARA\nLong endurance route, tighter gates, stage lights."
+		profile_label.text = "FAME • IRENE CARA\nDark opening stage with continuously rising brightness."
 	elif mode_picker.get_selected_id() > FAME_MODE:
 		var entry: Dictionary = SongLevelScript.metadata_for(mode_picker.get_selected_id() - TUTORIAL_MODE)
 		profile_label.text = "%s • %s\n%s" % [entry["title"], entry["artist"], entry["motif"]]
 	if mode_picker.get_selected_id() >= TUTORIAL_MODE:
 		var info := SongModifiers.for_mode(mode_picker.get_selected_id())
 		profile_label.text += "\n" + str(info.get("name","")) + ": " + str(info.get("hint",""))
+		profile_label.text += "\n" + ("RECORDING AVAILABLE" if song_level.has_recording(mode_picker.get_selected_id()-TUTORIAL_MODE) else "SILENT PREVIEW • IMPORT A RECORDING")
 		if not song_import_status.is_empty():
 			profile_label.text += "\n" + song_import_status
 	if is_instance_valid(song_import_button):
@@ -1915,7 +1960,7 @@ func _store_song_mp3(bytes: PackedByteArray) -> void:
 		return
 	output.store_buffer(bytes)
 	output.close()
-	_finish_song_import("Loaded "+str(entry["title"])+" locally. Start Selected Run.")
+	_finish_song_import("Loaded "+str(entry["title"])+" locally. Select Play Level.")
 
 func _finish_song_import(status: String) -> void:
 	song_import_pending = false
