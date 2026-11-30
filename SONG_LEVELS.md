@@ -100,3 +100,6 @@ Pause → Modes / Levels → choose a song → LOAD SONG MP3 (LOCAL) → choose 
 
 ## Scripted double-speed campaign
 Each course uses a continuous piecewise-linear velocity profile with integrated distance normalized to twice its prior average speed. Chart cues, section boundaries, hazards and colors all share the same time-to-distance mapping. Starman has a stronger slow/build/fast/slow pattern. Playback rate and duration are unchanged. An obstacle or scored modifier hit immediately ends any run; the opening menu is Level Select. Replay saves the pace mapping for new runs.
+
+## High-intensity arrangement pass
+Average travel speed is now 4× the original (2× the previous double-speed version). Road phrase boundaries follow cue timestamps, with ~4-second subsections and more frequent navigation patterns. Starman, She's a Lady, Magic Party and More Spell on You use distinct phrase motifs and estimated tempo grids referenced to the measured transition candidates. Other songs use their individual authored route sequences and provisional cue charts. No claim of exact beat transcription. New replay recipes retain section timing. Any obstacle failure triggers a short neon vehicle-shatter effect.
