@@ -1309,6 +1309,17 @@ func _run_tests() -> void:
 	quit(0)
 
 func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
+	const Steering = preload("res://scripts/song_modifiers.gd")
+	var normal_control := Steering.steering({},0.0,1.0,0.0)
+	var rain_control := Steering.steering(Steering.for_mode(12),0.0,1.0,0.0)
+	var mirrored_control := Steering.steering(Steering.for_mode(10),15.0,1.0,0.0)
+	if normal_control.x < 50.0 or normal_control.y < 280.0 or rain_control.y < 100.0 or rain_control.y >= normal_control.y or mirrored_control.x >= 0.0:
+		_fail("Steering responsiveness or signature modifiers regressed.")
+		return false
+	if absf(float(runner.call("pad_axis",0.1))) > 0.001 or float(runner.call("pad_axis",0.15)) <= 0.0:
+		_fail("Controller deadzone responsiveness regressed.")
+		return false
+
 	# Verify every campaign arrangement independently of rendering and input.
 	const SongLevel = preload("res://scripts/song_level.gd")
 	const Chart = preload("res://scripts/song_cue_chart.gd")
