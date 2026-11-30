@@ -46,6 +46,7 @@ var audio_started := false
 var preview := true
 var complete := false
 var running := false
+var playback_rate := 1.0
 var _clock_last_reading := -1.0
 var _clock_reading_age := 0.0
 var _clock_consistent_seconds := 0.0
@@ -187,9 +188,18 @@ func timeline_elapsed() -> float:
 func timeline_duration() -> float:
 	return pre_roll + duration
 
+func set_playback_rate(rate: float) -> void:
+	var next := clampf(rate,0.25,1.0)
+	if absf(playback_rate-next)>0.00001:
+		_reset_clock_observation()
+	playback_rate = next
+	if is_instance_valid(player):
+		player.pitch_scale = playback_rate
+
 func tick(delta: float, music_enabled: bool) -> void:
 	if not running or complete:
 		return
+	delta *= playback_rate
 	if not audio_started:
 		var remaining := maxf(0.0, pre_roll - pre_elapsed)
 		var consumed := minf(delta, remaining)
@@ -209,7 +219,7 @@ func tick(delta: float, music_enabled: bool) -> void:
 		if player.playing:
 			var reading := player.get_playback_position()
 			var confirmed := observe_audio_clock(reading,delta)
-			elapsed = clampf(synchronized_position(elapsed,reading,AudioServer.get_time_since_last_mix(),AudioServer.get_output_latency(),delta,confirmed),0.0,duration)
+			elapsed = clampf(synchronized_position(elapsed,reading,AudioServer.get_time_since_last_mix()*playback_rate,AudioServer.get_output_latency()*playback_rate,delta,confirmed),0.0,duration)
 			complete = elapsed >= duration
 		elif not player.stream_paused:
 			_reset_clock_observation()
@@ -286,6 +296,8 @@ func stop() -> void:
 	if is_instance_valid(player):
 		player.stop()
 		player.stream_paused = false
+		player.pitch_scale = 1.0
+	playback_rate = 1.0
 
 func progress() -> float:
 	return clampf(elapsed / maxf(duration, 0.01), 0.0, 1.0)
