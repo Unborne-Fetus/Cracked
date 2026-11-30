@@ -1302,6 +1302,8 @@ func _run_tests() -> void:
 		return
 	if not _test_song_hazards(game,course,runner):
 		return
+	if not _test_fame_blackout(game,course):
+		return
 	print("PASS: actual loop triangle sweeps, motorcycle, flight and chase distance")
 	print("PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm")
 	print("PASS: wide tessellated banks, continuous distance colors, ten obstacle shapes, seamless streaming")
@@ -1551,6 +1553,44 @@ func _test_song_hazards(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		return false
 	fx.queue_free()
 	print("PASS: swept hazard hitboxes, safe-zone scoring and aligned effect meshes")
+	return true
+
+func _test_fame_blackout(game: Node3D, course: Node3D) -> bool:
+	const Modifiers = preload("res://scripts/song_modifiers.gd")
+	if Modifiers.for_mode(8).has("hazard") or str(Modifiers.for_mode(22).get("hazard","")) != "spotlight":
+		_fail("Fame blackout replaced the wrong spotlight modifier.")
+		return false
+	game.set("mode",8)
+	game.call("_restart")
+	var beam: MeshInstance3D = game.get("fame_beam")
+	var sky: ShaderMaterial = game.get("reactive_sky")
+	if not bool(course.get("dark_stage")) or not beam.visible or float(sky.get_shader_parameter("blackout"))<0.99:
+		_fail("Fame blackout did not activate.")
+		return false
+	var chunks: Dictionary = course.get("chunks")
+	var tested_mesh: MeshInstance3D
+	for data: Dictionary in chunks.values():
+		var chunk: Node3D = data["node"]
+		for child in chunk.get_children():
+			if child is MeshInstance3D and child.has_meta("stage_original"):
+				tested_mesh = child
+				break
+		if is_instance_valid(tested_mesh):
+			break
+	if not is_instance_valid(tested_mesh) or not tested_mesh.material_override is ShaderMaterial:
+		_fail("Dark stage failed to replace track materials.")
+		return false
+	var original: Dictionary = tested_mesh.get_meta("stage_original")
+	course.call("set_dark_stage",false)
+	if tested_mesh.has_meta("stage_original") or tested_mesh.material_override != original["material"]:
+		_fail("Normal materials were not restored after blackout.")
+		return false
+	game.set("mode",9)
+	game.call("_restart")
+	if bool(course.get("dark_stage")) or beam.visible or float(sky.get_shader_parameter("blackout"))>0.01:
+		_fail("Fame lighting leaked into another song.")
+		return false
+	print("PASS: Fame blackout, spotlight mesh and lighting restoration")
 	return true
 
 func _fail(reason: String) -> void:
