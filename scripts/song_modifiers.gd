@@ -23,7 +23,6 @@ var rain: MultiMeshInstance3D
 var marker_mat: StandardMaterial3D
 var projectile_mat: StandardMaterial3D
 var current_status := ""
-var event_nodes: Array[MeshInstance3D] = []
 
 static func for_mode(mode: int) -> Dictionary:
 	return PROFILES.get(mode, {})
@@ -64,6 +63,10 @@ static func status(p: Dictionary, time: float) -> String:
 		if phase >= 11.0:
 			return "MIRROR IN %d" % ceili(14.0-phase)
 	if str(p.get("steering","")) == "medley":
+		var remaining := 14.0-fposmod(time,14.0)
+		if remaining <= 2.0:
+			var next_kind := steering_kind(p,time+remaining+0.01)
+			return "NEXT: " + ("NORMAL" if next_kind.is_empty() else next_kind.to_upper())
 		return "MEDLEY: " + ("NORMAL" if kind.is_empty() else kind.to_upper())
 	return str(p.get("name",""))
 
