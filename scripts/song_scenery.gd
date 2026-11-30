@@ -43,12 +43,14 @@ static func _dancer(mirror: float) -> Array[PackedVector2Array]:
 		p[i] = Vector2(p[i].x * mirror, p[i].y + 42.0)
 	return [p]
 
-static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, theme: int) -> void:
+static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, theme: int, variant: int, size: float, offset: float, elevation: float, mat: StandardMaterial3D) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lines: Array[PackedVector2Array] = []
 	var ink := Color(1.0, 0.16, 0.67)
-	if theme >= 3:
+	if variant != 0:
+		ink = _alternate_sign(lines,theme,variant,index)
+	elif theme >= 3:
 		ink = _extra_sign(lines, theme, index)
 	elif theme == 2:
 		ink = Color(1.0, 0.70, 0.22) if index % 2 == 0 else Color(0.75, 0.32, 1.0)
@@ -87,26 +89,42 @@ static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, t
 		_stroke(tool, line, 1.7, ink, -0.035)
 	var sign := MeshInstance3D.new()
 	sign.mesh = tool.commit()
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.vertex_color_use_as_albedo = true
 	sign.material_override = mat
 	sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var forward := -frame.basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
 	var right := forward.cross(Vector3.UP).normalized()
-	var pos := frame.origin + right * side * 165.0 + Vector3.UP * 7.0
-	sign.transform = Transform3D(Basis(right, Vector3.UP, -forward), pos)
+	if right.length_squared() < 0.01:
+		right = Vector3.RIGHT
+		forward = Vector3.FORWARD
+	var pos := frame.origin + right * side * offset + Vector3.UP * elevation
+	var orientation := Basis(right,Vector3.UP,-forward).rotated(Vector3.UP,deg_to_rad(float(posmod(index*19+theme*7,35)-17)))
+	sign.transform = Transform3D(orientation.scaled(Vector3.ONE*size),pos)
 	parent.add_child(sign)
 
 static func decorate(parent: Node3D, points: Array[Transform3D], index: int, theme: int) -> void:
 	if points.size() < 2:
 		return
-	for side: float in [-1.0, 1.0]:
-		var i := int(float(points.size()-1) * (0.37 if side < 0.0 else 0.73))
-		_sign(parent, points[i], side, index + (1 if side > 0.0 else 0), theme)
+	# Use a separate deterministic RNG so visual variety never changes the track.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7919*(index+1)+104729*(theme+1)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	var flip := -1.0 if rng.randf() < 0.5 else 1.0
+	for slot in range(2):
+		var side: float = flip if slot == 0 else -flip
+		var fraction := rng.randf_range(0.17,0.44) if slot == 0 else rng.randf_range(0.56,0.87)
+		var i := int(float(points.size()-1)*fraction)
+		var variant := posmod(index*2+slot+theme,3)
+		var size := rng.randf_range(0.72,1.27)
+		# Even large silhouettes stay well beyond the maximum track width.
+		_sign(parent,points[i],side,index*3+slot,theme,variant,size,rng.randf_range(235.0,345.0),rng.randf_range(0.0,65.0),mat)
+	if posmod(index+theme,4) == 1:
+		var i := int(float(points.size()-1)*rng.randf_range(0.28,0.72))
+		_sign(parent,points[i],flip,index*3+2,theme,posmod(index+1,2)+1,rng.randf_range(1.25,1.65),rng.randf_range(470.0,660.0),rng.randf_range(90.0,180.0),mat)
 
 static func _extra_sign(lines: Array[PackedVector2Array], theme: int, index: int) -> Color:
 	var color := Color(1.0, 0.7, 0.2)
@@ -230,3 +248,145 @@ static func _extra_sign(lines: Array[PackedVector2Array], theme: int, index: int
 			lines.append(PackedVector2Array([Vector2(-72,110),Vector2(-91,92),Vector2(-72,74)]))
 			lines.append(PackedVector2Array([Vector2(72,110),Vector2(91,92),Vector2(72,74)]))
 	return color
+
+static func _polygon(center: Vector2, radius: Vector2, sides: int, phase: float = 0.0) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	for j in range(sides+1):
+		var t := TAU*float(j)/float(sides)+phase
+		result.append(center+Vector2(cos(t)*radius.x,sin(t)*radius.y))
+	return result
+
+static func _wave(center: Vector2, width: float, height: float, cycles: float) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	for j in range(41):
+		var t := float(j)/40.0
+		result.append(center+Vector2((t-0.5)*width,sin(t*TAU*cycles)*height))
+	return result
+
+static func _note(lines: Array[PackedVector2Array], center: Vector2, size: float) -> void:
+	lines.append(_ring(center,Vector2(12,8)*size,-0.35))
+	lines.append(PackedVector2Array([center+Vector2(11,1)*size,center+Vector2(11,53)*size,center+Vector2(32,42)*size,center+Vector2(30,28)*size]))
+
+# Two new distinct silhouettes for every soundtrack theme. Original icons
+# remain in the rotation rather than being replaced by generic decoration.
+static func _alternate_sign(lines: Array[PackedVector2Array], theme: int, variant: int, index: int) -> Color:
+	var colors: Array[Color] = [Color(0.34,0.77,1.0),Color(1.0,0.28,0.72),Color(1.0,0.74,0.32),Color(0.84,0.36,1.0),Color(0.28,1.0,0.73),Color(1.0,0.32,0.18),Color(0.40,0.75,1.0),Color(1.0,0.79,0.27),Color(1.0,0.22,0.4),Color(0.42,0.76,1.0),Color(0.68,0.83,1.0),Color(1.0,0.76,0.25),Color(1.0,0.30,0.24),Color(1.0,0.48,0.13),Color(0.88,0.42,1.0),Color(1.0,0.76,0.25),Color(0.25,1.0,0.59),Color(0.68,0.35,1.0),Color(1.0,0.44,0.24)]
+	var ink := colors[posmod(theme,colors.size())]
+	if posmod(index,3) == 1:
+		ink = ink.lerp(Color(0.66,0.84,1.0),0.22)
+	match theme:
+		0: # Starman: satellite or constellation/comet
+			if variant == 1:
+				lines.append(_polygon(Vector2(0,70),Vector2(23,23),6))
+				lines.append(_polygon(Vector2(-47,70),Vector2(24,14),4,PI*0.25))
+				lines.append(_polygon(Vector2(47,70),Vector2(24,14),4,PI*0.25))
+				lines.append(PackedVector2Array([Vector2(-29,70),Vector2(-23,70),Vector2(23,70),Vector2(29,70)]))
+				lines.append(PackedVector2Array([Vector2(0,93),Vector2(0,118),Vector2(19,127)]))
+				lines.append(_ring(Vector2(0,70),Vector2(72,27),0.65))
+			else:
+				var stars := PackedVector2Array([Vector2(-63,35),Vector2(-34,80),Vector2(0,52),Vector2(31,114),Vector2(65,92)])
+				lines.append(stars)
+				for point: Vector2 in stars:
+					lines.append(_star(point,7.0))
+				lines.append(_star(Vector2(-35,124),16.0))
+				lines.append(PackedVector2Array([Vector2(-50,113),Vector2(-88,87)]))
+		1, 14: # Dance floor: vinyl, turntable, or equalizer/notes
+			if variant == 1:
+				for radius: float in [49.0,36.0,23.0,7.0]:
+					lines.append(_ring(Vector2(0,72),Vector2(radius,radius)))
+				lines.append(PackedVector2Array([Vector2(64,111),Vector2(64,68),Vector2(25,50)]))
+				lines.append(_polygon(Vector2(64,111),Vector2(7,7),4))
+			else:
+				for j in range(7):
+					var x := float(j-3)*18.0
+					var height := 22.0+float(posmod(index+j*3,6))*13.0
+					lines.append(_polygon(Vector2(x,19+height*0.5),Vector2(6,height*0.5),4,PI*0.25))
+				_note(lines,Vector2(-29,104),0.7)
+				_note(lines,Vector2(29,123),0.7)
+		2, 8, 11, 17: # Stage and rock: microphone or stacked amplifier
+			if variant == 1:
+				lines.append(_ring(Vector2(0,108),Vector2(17,25),-0.25))
+				lines.append(PackedVector2Array([Vector2(-12,91),Vector2(-12,42),Vector2(12,42),Vector2(12,91)]))
+				lines.append(PackedVector2Array([Vector2(0,42),Vector2(0,12),Vector2(-36,12),Vector2(36,12)]))
+				_note(lines,Vector2(47,83),0.8)
+			else:
+				lines.append(PackedVector2Array([Vector2(-55,15),Vector2(55,15),Vector2(55,120),Vector2(-55,120),Vector2(-55,15)]))
+				lines.append(_ring(Vector2(0,48),Vector2(27,27)))
+				lines.append(_ring(Vector2(0,96),Vector2(14,14)))
+				lines.append(_wave(Vector2(0,137),110.0,9.0,3.0))
+		3: # Magic Party: top hat with stars or floating dice/cards
+			if variant == 1:
+				lines.append(PackedVector2Array([Vector2(-59,35),Vector2(59,35),Vector2(59,46),Vector2(-59,46),Vector2(-59,35),Vector2(-34,46),Vector2(-46,105),Vector2(46,105),Vector2(34,46)]))
+				for j in range(3):
+					lines.append(_star(Vector2(float(j-1)*39,121+float(j%2)*18),12.0))
+			else:
+				for j in range(2):
+					var center := Vector2(float(j*2-1)*33,63+float(j)*32)
+					lines.append(_polygon(center,Vector2(32,32),4,PI*0.25))
+					lines.append(_polygon(center,Vector2(14,22),4,0.0))
+				lines.append(_star(Vector2(0,137),16.0))
+		4: # More Spell on You: hourglass or spell circles
+			if variant == 1:
+				lines.append(PackedVector2Array([Vector2(-45,120),Vector2(45,120),Vector2(30,97),Vector2(0,67),Vector2(30,37),Vector2(45,14),Vector2(-45,14),Vector2(-30,37),Vector2(0,67),Vector2(-30,97),Vector2(-45,120)]))
+				lines.append(PackedVector2Array([Vector2(-29,31),Vector2(29,31),Vector2(0,53),Vector2(-29,31)]))
+			else:
+				for j in range(3):
+					lines.append(_ring(Vector2(0,74),Vector2(28+float(j)*13,28+float(j)*13),0.0))
+				lines.append(_polygon(Vector2(0,74),Vector2(45,45),6,PI*0.5))
+				for j in range(6):
+					var t := TAU*float(j)/6.0
+					lines.append(_star(Vector2(0,74)+Vector2(cos(t),sin(t))*48.0,7.0))
+		5, 13: # Fire: solar flare or meteor trail
+			if variant == 1:
+				lines.append(_ring(Vector2(0,66),Vector2(36,36)))
+				for j in range(9):
+					var t := TAU*float(j)/9.0
+					var dir := Vector2(cos(t),sin(t))
+					lines.append(PackedVector2Array([Vector2(0,66)+dir*42,Vector2(0,66)+dir.rotated(0.15)*65,Vector2(0,66)+dir.rotated(0.30)*44]))
+			else:
+				lines.append(_ring(Vector2(30,40),Vector2(24,24)))
+				for j in range(3):
+					var start := Vector2(12+float(j)*14,50+float(j)*5)
+					lines.append(PackedVector2Array([start,start+Vector2(-50,64),start+Vector2(-71,90)]))
+		6, 10: # Weather: storm cloud, raindrops or transmission tower
+			if variant == 1:
+				lines.append(PackedVector2Array([Vector2(-61,82),Vector2(-50,106),Vector2(-25,106),Vector2(-12,126),Vector2(21,126),Vector2(39,104),Vector2(62,101),Vector2(67,82),Vector2(-61,82)]))
+				for j in range(5):
+					var x := float(j-2)*23
+					lines.append(PackedVector2Array([Vector2(x,69),Vector2(x-12,42),Vector2(x+1,35),Vector2(x+10,48),Vector2(x,69)]))
+			else:
+				lines.append(PackedVector2Array([Vector2(-39,12),Vector2(0,135),Vector2(39,12),Vector2(-39,12),Vector2(24,55),Vector2(-24,55),Vector2(13,94),Vector2(-13,94),Vector2(39,12)]))
+				lines.append(PackedVector2Array([Vector2(-53,93),Vector2(53,93)]))
+				lines.append(PackedVector2Array([Vector2(-40,65),Vector2(40,65)]))
+		7, 12, 16, 18: # Motion: layered directional arrows or pulse/radar
+			if variant == 1:
+				for j in range(3):
+					var y := 30.0+float(j)*40.0
+					lines.append(PackedVector2Array([Vector2(-53,y),Vector2(0,y+28),Vector2(53,y),Vector2(30,y),Vector2(0,y+15),Vector2(-30,y),Vector2(-53,y)]))
+			else:
+				lines.append(_ring(Vector2(0,74),Vector2(53,53)))
+				lines.append(_ring(Vector2(0,74),Vector2(38,38)))
+				lines.append(_wave(Vector2(0,74),100.0,16.0,2.0))
+				lines.append(PackedVector2Array([Vector2(0,74),Vector2(35,106)]))
+		9: # Rocket trail: satellite dish or orbital rings
+			if variant == 1:
+				lines.append(_ring(Vector2(0,74),Vector2(52,52)))
+				lines.append(_ring(Vector2(0,74),Vector2(78,17),0.45))
+				lines.append(_star(Vector2(49,127),16.0))
+			else:
+				lines.append(PackedVector2Array([Vector2(-45,105),Vector2(-30,68),Vector2(0,52),Vector2(30,68),Vector2(45,105),Vector2(0,72),Vector2(-45,105)]))
+				lines.append(PackedVector2Array([Vector2(0,52),Vector2(0,15),Vector2(-30,15),Vector2(30,15)]))
+				lines.append(_ring(Vector2(0,106),Vector2(8,8)))
+		15: # Vegas: dice or neon skyline
+			if variant == 1:
+				lines.append(_polygon(Vector2(-31,58),Vector2(41,41),4,PI*0.25))
+				lines.append(_polygon(Vector2(32,94),Vector2(41,41),4,PI*0.25))
+				for point: Vector2 in [Vector2(-43,46),Vector2(-20,70),Vector2(32,94),Vector2(18,80),Vector2(46,108)]:
+					lines.append(_ring(point,Vector2(4,4)))
+			else:
+				lines.append(PackedVector2Array([Vector2(-70,15),Vector2(-70,63),Vector2(-46,63),Vector2(-46,99),Vector2(-16,99),Vector2(-16,42),Vector2(10,42),Vector2(10,124),Vector2(35,124),Vector2(35,77),Vector2(64,77),Vector2(64,15),Vector2(-70,15)]))
+				lines.append(_star(Vector2(10,143),12.0))
+		_:
+			lines.append(_polygon(Vector2(0,70),Vector2(55,55),6))
+			lines.append(_star(Vector2(0,70),30.0))
+	return ink
