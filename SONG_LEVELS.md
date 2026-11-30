@@ -53,18 +53,23 @@ The order below is provisional except the tutorial, second level, and Little Ric
 | 2 | She’s a Lady | Tom Jones | 70 | 25 | Neon dancers | shes_a_lady.mp3 |
 | 3 | Magic Party | Eddie Johns | 72 | 23 | Magic show / floating neon cards and wands | magic_party.mp3 |
 | 4 | More Spell on You | Eddie Johns | 74 | 24 | Mystical groove / luminous eyes and spirals | more_spell_on_you.mp3 |
-| 5 | Burning Love | Elvis Presley | 76 | 21 | Flaming hearts and red-orange neon | burning_love.mp3 |
-| 6 | It's Raining Men | The Weather Girls | 77 | 30 | Neon rain, clouds and umbrellas | its_raining_men.mp3 |
-| 7 | Move On Up | Curtis Mayfield | 80 | 36 | Sunrise, upward arrows and brass-inspired motifs | move_on_up.mp3 |
-| 8 | Fame | Irene Cara | 80 | 36 | Theatrical microphones and stage lights | fame.mp3 |
-| 9 | Great Balls of Fire | Jerry Lee Lewis | 82 | 16 | Falling fireballs and fiery piano | great_balls_of_fire.mp3 |
-| 10 | Rock and Roll All Nite | KISS | 85 | 23 | Concert guitars and neon stage towers | rock_and_roll_all_nite.mp3 |
-| 11 | Don't Stop Me Now | Queen | 90 | 23 | Rocket ships, comets and racing stars | dont_stop_me_now.mp3 |
-| 12 | Thunderstruck | AC/DC | 95 | 29 | Electric lightning bolts and high-voltage pylons | thunderstruck.mp3 |
-| 13 | Kickstart My Heart | Mötley Crüe | 98 | 33 | Neon tachometers, racing chevrons and electric hearts | kickstart_my_heart.mp3 |
-| 14 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
+| 5 | Can't Stop the Music | Village People | 75 | 22 | Disco records, rainbow dance tiles and moving rhythm gates | cant_stop_the_music.mp3 |
+| 6 | Viva Las Vegas | Elvis Presley | 76 | 17 | Neon marquees, starbursts and signposted zigzag lanes | viva_las_vegas.mp3 |
+| 7 | Burning Love | Elvis Presley | 76 | 21 | Flaming hearts and red-orange neon | burning_love.mp3 |
+| 8 | It's Raining Men | The Weather Girls | 77 | 30 | Neon rain, clouds and umbrellas | its_raining_men.mp3 |
+| 9 | Move On Up | Curtis Mayfield | 80 | 36 | Sunrise, upward arrows and brass-inspired motifs | move_on_up.mp3 |
+| 10 | Fame | Irene Cara | 80 | 36 | Theatrical microphones and stage lights | fame.mp3 |
+| 11 | Great Balls of Fire | Jerry Lee Lewis | 82 | 16 | Falling fireballs and fiery piano | great_balls_of_fire.mp3 |
+| 12 | Keep Yourself Alive | Queen | 84 | 24 | Neon life rings, recovery lanes and electric green signal lights | keep_yourself_alive.mp3 |
+| 13 | Rock and Roll All Nite | KISS | 85 | 23 | Concert guitars and neon stage towers | rock_and_roll_all_nite.mp3 |
+| 14 | Cum On Feel the Noize | Quiet Riot | 88 | 25 | Neon loudspeakers, equalizers and directional bass pushes | cum_on_feel_the_noize.mp3 |
+| 15 | Don't Stop Me Now | Queen | 90 | 23 | Rocket ships, comets and racing stars | dont_stop_me_now.mp3 |
+| 16 | Thunderstruck | AC/DC | 95 | 29 | Electric lightning bolts and high-voltage pylons | thunderstruck.mp3 |
+| 17 | Kickstart My Heart | Mötley Crüe | 98 | 33 | Neon tachometers, racing chevrons and electric hearts | kickstart_my_heart.mp3 |
+| 18 | War | Edwin Starr | 99 | 26 | Abstract warning chevrons, stark red/amber signage and abrupt stop-start patterns | war.mp3 |
+| 19 | King of Rock and Roll | Little Richard | 100 | 31 | Royal crowns, piano keys and concert lights | king_of_rock_and_roll.mp3 |
 
-Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the full fourteen-song campaign. Stable mode IDs preserve existing records and replays even when the display order changes. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
+Each new route uses an authored ordered sequence, individual fixed speed, gate width, side offset, palette and neon geometry. Next Level follows the full nineteen-song campaign. Stable mode IDs preserve existing records and replays even when the display order changes. Preview durations are placeholders and actual audio controls the final course length. Runtime and exact beat synchronization remain unverified.
 
 ## Cinematic openings
 
@@ -82,4 +87,7 @@ These are authored gameplay timing defaults, not claims about exact musical time
 Each level has its own profile; song-only steering changes and deterministic hazards never alter forward distance. Starman uses modest automatic low-gravity hops; She's a Lady rhythmic sway; Magic Party irregular center/side gate openings; More Spell on You short warned mirror-steering windows; Burning Love heated patches; It's Raining Men visual rain and reduced lateral traction; Move On Up bank-induced lateral drift; Fame green spotlight targets; Great Balls of Fire falling meteors; Rock and Roll All Nite soundwave lanes; Don't Stop Me Now comet crossings; Thunderstruck lightning; Kickstart My Heart pulsed steering response; King of Rock and Roll a medley of previously encountered mechanics. Hazards reserve whole chunks instead of overlapping gates; colored markers telegraph targets up to four seconds before contact. Scored impacts cost a collision, not speed. Pre-song and song intro buffers remain clear. Preview durations, hazards and tuning need runtime verification. Audio is not included.
 
 ## Musical arrangement charts
-Each of the fourteen songs now has its own provisional cue chart in scripts/song_cue_chart.gd. The audio clock controls cue labels, smooth track/sky colors, and exact-distance accents. The chunk containing a geometry cue uses the authored centerpiece (sweeps, hills, 360-degree banked rolls, etc.). This is a roll of the ribbon, not a vertical loop. Rain retains its traction modifier; thunderclaps add lightning, palette changes and a rolling centerpiece. Cinematic intro lightning is decorative; after the intro cue hazards reserve the corresponding chunk to avoid competing gates. No full-screen strobes. The cue fractions are **not measured recording timestamps**. Supply exact cues from your authorized master in user://<stem>.cues.json or audio/levels/<stem>.cues.json (include JSON in export filter). Example format: {"cues":[{"time":0,"label":"Opening","hue":0.63,"geometry":"","accent":""},{"time":24.5,"label":"Thunderclap","hue":0.78,"geometry":"360 BANK","accent":"lightning"}]}. Example seconds are illustrative only. Replay snapshots resolved cues. Runtime validation and audio-specific chart authoring remain outstanding.
+Each of the nineteen songs now has its own provisional cue chart in scripts/song_cue_chart.gd. The audio clock controls cue labels, smooth track/sky colors, and exact-distance accents. The chunk containing a geometry cue uses the authored centerpiece (sweeps, hills, 360-degree banked rolls, etc.). This is a roll of the ribbon, not a vertical loop. Rain retains its traction modifier; thunderclaps add lightning, palette changes and a rolling centerpiece. Cinematic intro lightning is decorative; after the intro cue hazards reserve the corresponding chunk to avoid competing gates. No full-screen strobes. The cue fractions are **not measured recording timestamps**. Supply exact cues from your authorized master in user://<stem>.cues.json or audio/levels/<stem>.cues.json (include JSON in export filter). Example format: {"cues":[{"time":0,"label":"Opening","hue":0.63,"geometry":"","accent":""},{"time":24.5,"label":"Thunderclap","hue":0.78,"geometry":"360 BANK","accent":"lightning"}]}. Example seconds are illustrative only. Replay snapshots resolved cues. Runtime validation and audio-specific chart authoring remain outstanding.
+
+## Five additional permission-confirmed songs
+The user's title War is provisionally interpreted as Edwin Starr's recording. Confirm the recording before timing the final chart. All five use separate fixed-speed routes, modifiers, neon motifs and provisional arrangement charts. War uses cue-dependent call-and-response gate patterns and contrasting geometry, not an abrupt forward-speed change. The warning scenery is abstract. Exact chart times and preview lengths are not verified recording durations. No audio is included.
