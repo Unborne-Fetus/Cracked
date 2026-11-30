@@ -103,7 +103,41 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				kind = "LONG DESCENT"
 			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "chorus":chorus, "checkpoint":false, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})
 	_place_checkpoints(sections,duration,pre_roll)
+	if mode == 22:
+		_place_lifelines(sections,duration,intro,pre_roll)
 	return sections
+
+# Keep Yourself Alive: mandatory off-center safe zones on a reachable
+# musical cadence. Reserve the approach, not just the crossing plane.
+static func _place_lifelines(sections: Array[Dictionary], duration: float, intro: float, pre_roll: float) -> void:
+	var previous := -10.0
+	var count := 0
+	var lanes: Array[float] = [-32.0,30.0,-35.0,34.0,-28.0,36.0,-33.0,29.0]
+	for index in range(1,sections.size()-1):
+		var section: Dictionary = sections[index]
+		if bool(section.get("checkpoint",false)) or str(section["kind"]) in ["360 BANK","180 BANK","LOOP ROUTE","NARROW BRIDGE","SPLIT ROUTE","STACKED ROUTES"]:
+			continue
+		var begin := float(section["start"])
+		var end := float(section["end"])
+		if end-begin<1.30:
+			continue
+		var earliest := maxf(maxf(begin+0.35,previous+2.10),intro+3.0)
+		for at: float in checkpoint_times(duration,pre_roll):
+			if earliest>=at-0.25 and earliest<at+1.35:
+				earliest=at+1.35
+		var latest := end-0.35
+		if latest<earliest:
+			continue
+		var span := end-begin
+		var target := clampf(lerpf(begin,end,0.58),earliest,latest)
+		var when := rhythmic_time(22,section,target,(earliest-begin)/span,(latest-begin)/span)
+		when = clampf(when,earliest,latest)
+		if checkpoint_clearance(when,duration,pre_roll):
+			continue
+		var radius := lerpf(16.0,12.5,float(section.get("energy",0.58)))
+		section["lifeline"] = {"time":when,"lane":lanes[posmod(count,lanes.size())],"radius":radius}
+		previous=when
+		count+=1
 
 # Checkpoints use recording progress, not world distance or estimated chorus cues.
 static func checkpoint_times(timeline_duration: float, pre_roll: float = 0.0) -> Array[float]:
