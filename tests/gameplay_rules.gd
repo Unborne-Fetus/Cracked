@@ -54,6 +54,27 @@ func _run_tests() -> void:
 	if visible_stats != 3 or (game.get("vegas_power_label") as Label).visible or (game.get("minimap") as Control).visible or not (game.get("record_label") as Label).text.begins_with("BEST"):
 		_fail("Normal run HUD contains extra stats.")
 		return
+	# Losing application focus must stop a live campaign's simulation and
+	# decoder together, and returning focus must not auto-resume.
+	var original_mode: int = game.get("mode")
+	game.set("mode",21)
+	game.call("_restart")
+	var focus_song: Node = game.get("song_level")
+	var focus_elapsed: float = focus_song.call("timeline_elapsed")
+	game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	if not bool(game.get("paused")) or not (game.get("pause_overlay") as Control).visible:
+		_fail("Focus loss did not pause the campaign.")
+		return
+	game.call("_physics_process",1.0)
+	if absf(float(focus_song.call("timeline_elapsed"))-focus_elapsed)>0.000001:
+		_fail("Backgrounded campaign timeline advanced.")
+		return
+	game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	if not bool(game.get("paused")):
+		_fail("Campaign auto-resumed on focus return.")
+		return
+	game.set("mode",original_mode)
+	game.call("_restart")
 	# The avatar is articulated geometry, with a separate curved deck.
 	var model: Node3D = runner.get("rider_model")
 	var flip_board: Node3D = runner.get("board_pivot")

@@ -151,3 +151,5 @@ The playback clock now confirms a sequence of advancing decoder readings before 
 Measured pacing, beat snapping and rhythmic steering are now gated by the SHA-256 of the exact analyzed MP3 (including locally imported copies). Unrecognized or re-encoded recordings retain provisional arrangement cues and song identity but do not inherit master-specific timing measurements. Custom cue charts remain supported.
 
 Vegas's dense serpentine obstacle rows follow the measured two-beat phase instead of an independent 0.70-second timer. The regression checks beat alignment, density, gap width and consecutive opening reachability. Unknown recordings retain the provisional fixed cadence.
+
+Campaign and soundtrack-enabled endless runs pause on application focus loss to avoid tab-switch audio/physics drift. Returning focus requires explicit resume. Headless regression simulates the notification; browser-specific focus behavior remains a manual verification item.

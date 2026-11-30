@@ -217,6 +217,16 @@ func _ready() -> void:
 		_show_extras()
 		_update_camera(1.0)
 
+# A backgrounded browser or unfocused window can suspend physics without
+# suspending the audio backend. Pause both clocks; resume is always explicit.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_FOCUS_OUT:
+		return
+	if not is_node_ready() or paused or run_finished or replay_active:
+		return
+	if _is_song_mode() or (mode == 0 and endless_song_mode >= 0):
+		_set_paused(true)
+
 func _is_song_mode() -> bool:
 	return mode >= TUTORIAL_MODE and mode <= LAST_SONG_MODE
 
