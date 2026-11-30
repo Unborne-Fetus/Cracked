@@ -209,7 +209,7 @@ func tutorial_hint() -> String:
 	if p < 0.40:
 		return "GATES • Aim for the glowing opening, not the wall."
 	if p < 0.55:
-		return "FIXED SPEED • Turns and slopes never change your forward pace."
+		return "SCRIPTED SPEED • The music sets your pace; steer early as it accelerates."
 	if p < 0.70:
 		return "NAVIGATION • Move early to reach the next opening. Avoid obstacles."
 	if p < 0.83:
