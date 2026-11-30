@@ -5,6 +5,7 @@ uniform float mountain_phase = 0.0;
 uniform vec4 song_tint : source_color = vec4(0.2,0.35,0.55,1.0);
 uniform float song_mix : hint_range(0.0,1.0) = 0.0;
 uniform float sky_variant = 0.0;
+uniform float blackout : hint_range(0.0,1.0) = 0.0;
 float hash31(vec3 p) {
 	p=fract(p*0.1031);
 	p+=dot(p,p.yzx+33.33);
@@ -95,5 +96,5 @@ void sky(){
 	color += sky_objects(d,sky_variant,song_tint.rgb)*(1.0-disc);
 	// Smooth chromatic transitions, not full-screen flashes.
 	color=mix(color,color*0.65+song_tint.rgb*0.35,song_mix);
-	COLOR=color;
+	COLOR=mix(color,vec3(0.001,0.001,0.002),blackout);
 }
