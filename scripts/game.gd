@@ -1316,6 +1316,10 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 	credits_button.custom_minimum_size.y = 36
 	credits_button.pressed.connect(_show_music_credits)
 	_add_extra(credits_button)
+	var changes := _menu_button("WHAT'S NEW")
+	changes.custom_minimum_size.y = 34
+	changes.pressed.connect(_show_changelog)
+	_add_extra(changes)
 	profile_replay_button = _menu_button("WATCH LAST REPLAY (NEW RUN ON EXIT)")
 	profile_replay_button.custom_minimum_size.y = 36
 	profile_replay_button.pressed.connect(_start_replay)
@@ -1366,7 +1370,7 @@ func _create_settings_pages(pages: VBoxContainer) -> void:
 	_add_option(control_button)
 	var changelog_button := _menu_button("CHANGELOG")
 	changelog_button.custom_minimum_size.y = 34
-	changelog_button.pressed.connect(func() -> void: OS.shell_open("https://unborne-fetus.github.io/Cracked/changelog.html"))
+	changelog_button.pressed.connect(_show_changelog)
 	_add_option(changelog_button)
 	back_button = _menu_button("BACK")
 	back_button.custom_minimum_size.y = 36
@@ -2023,3 +2027,28 @@ func _retry_run() -> void:
 	checkpoint_notice_until = at+2.5
 	_update_camera(1.0)
 	_update_hud()
+
+func _show_changelog() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "Vector Velocity — What's New"
+	dialog.dialog_text = """NOVEMBER 30, 2026 • CAMPAIGN & CONTROLS
+
+• Faster, more responsive steering and smaller controller deadzone.
+• Campaign travel speed follows musical intensity.
+• Individual song routes, rhythmic hazards and chorus checkpoints.
+• Higher lunar jumps in Starman.
+• Improved comet, lightning and meteor visuals.
+• Swept impact zones, immediate crashes and neon shatter effects.
+• Level Select opens first; Endless shuffles available songs.
+• Expanded song-specific scenery and skybox objects.
+
+Full history is available in the online changelog."""
+	dialog.add_button("Full changelog",true,"history")
+	dialog.custom_action.connect(func(action: StringName) -> void:
+		if action == &"history":
+			OS.shell_open("https://unborne-fetus.github.io/Cracked/changelog.html"))
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(720,440))
