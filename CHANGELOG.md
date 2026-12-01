@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## Browser movement reliability
+- Guarantee forward progress for an active song even when browser audio position samples stall or jitter; bound clock corrections and continue through asynchronous audio seeks. Quarter-speed slowdown retains its own clock rate.
+- Clear acknowledged browser focus-loss events on explicit resume, and avoid rewriting unchanged audio pitch every physics frame.
+
 ## 2026-11-30 — Viva Las Vegas: Jackpot Time
 - Fill the course with tightly packed obstacle rows and narrow shifting openings. A deterministic serpentine line keeps the route navigable without slow motion for expert players.
 - Space / controller A / touch activates five seconds of quarter-speed recording and forward movement with double lateral speed and acceleration. A ten-second recharge prevents constant slow motion; pause and checkpoint resets are supported.
