@@ -20,6 +20,7 @@ func _audit() -> void:
 	var unique_themes: Dictionary = {}
 	var unique_catalog_routes: Dictionary = {}
 	var unique_generated_routes: Dictionary = {}
+	var unique_landmarks: Dictionary = {}
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = SkyShader
 	var applied_variant := SongSky.apply(sky_material,3.0,-1.0,0.17,0.65)
@@ -176,6 +177,15 @@ func _audit() -> void:
 		var chorus_vertices: PackedVector3Array = chorus_arrays[Mesh.ARRAY_VERTEX]
 		var verse_colors: PackedColorArray = verse_arrays[Mesh.ARRAY_COLOR]
 		var chorus_colors: PackedColorArray = chorus_arrays[Mesh.ARRAY_COLOR]
+		var landmark_fingerprint := ""
+		for vertex: Vector3 in verse_vertices:
+			landmark_fingerprint += "%.3f,%.3f,%.3f;" % [vertex.x,vertex.y,vertex.z]
+		if unique_landmarks.has(landmark_fingerprint):
+			fail("modes %d and %d share the same primary roadside landmark geometry" % [int(unique_landmarks[landmark_fingerprint]),mode])
+			verse_node.free()
+			chorus_node.free()
+			return
+		unique_landmarks[landmark_fingerprint] = mode
 		if chorus_vertices.size()<=verse_vertices.size() or verse_colors.is_empty() or chorus_colors.is_empty() or verse_colors[0].is_equal_approx(chorus_colors[0]):
 			fail("mode %d scenery does not respond to its cue accent and section hue" % mode)
 			verse_node.free()
@@ -192,7 +202,7 @@ func _audit() -> void:
 		if geometries.size() < 3:
 			fail("mode %d generated a visually repetitive route" % mode)
 			return
-	if unique_themes.size()!=19 or unique_catalog_routes.size()!=16 or unique_generated_routes.size()!=19:
+	if unique_themes.size()!=19 or unique_catalog_routes.size()!=16 or unique_generated_routes.size()!=19 or unique_landmarks.size()!=19:
 		fail("expected 19 scenery themes and 16 distinct catalog routes")
 		return
 	print("SONG IDENTITY PASS: 19 unique authored track signatures")
