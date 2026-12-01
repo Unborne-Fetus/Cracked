@@ -250,6 +250,52 @@ static func _place_checkpoints(sections: Array[Dictionary], duration: float, pre
 			sections.insert(i+1,continuation)
 			break
 
+# The obstacle rows have different rhythmic phrases rather than the same
+# equally spaced three-row pattern. Fractions are snapped to the estimated
+# recording grid by rhythmic_time; the special Vegas and lifeline planners
+# keep their separate rules.
+const ROW_PHRASES := {
+	6: [0.25,0.5,0.75],
+	7: [0.22,0.47,0.74],
+	8: [0.27,0.52,0.78],
+	9: [0.2,0.44,0.73],
+	10: [0.26,0.56,0.8],
+	11: [0.19,0.49,0.72],
+	12: [0.24,0.54,0.78],
+	13: [0.21,0.46,0.81],
+	14: [0.28,0.55,0.79],
+	15: [0.2,0.51,0.8],
+	16: [0.23,0.48,0.77],
+	17: [0.25,0.53,0.82],
+	18: [0.18,0.45,0.76],
+	19: [0.24,0.5,0.81],
+	20: [0.22,0.54,0.76],
+	21: [0.25,0.5,0.75],
+	22: [0.25,0.5,0.75],
+	23: [0.19,0.47,0.79],
+	24: [0.21,0.55,0.77]
+}
+
+static func row_fraction(mode: int, row: int, count: int) -> float:
+	var phrase: Array = ROW_PHRASES.get(mode,[0.25,0.5,0.75])
+	if count == 1:
+		return float(phrase[1])
+	if count == 2:
+		return float(phrase[0] if row == 0 else phrase[2])
+	return float(phrase[clampi(row,0,2)])
+
+static func row_lane(mode: int, section: Dictionary, index: int, row: int, count: int, offset: float) -> float:
+	if bool(section.get("chorus",false)):
+		return hook_lane(mode,section,row,offset)
+	var phase := int(section.get("phase",0))
+	var sub := int(section.get("sub",0))
+	var base := lane_for(mode,phase,sub,index,offset)
+	var next := lane_for(mode,phase,sub+1,index+1,offset)
+	# Follow the song's lane motif through the phrase, with a bounded
+	# movement budget so dense rhythmic rows remain readable.
+	var blend := 0.0 if count <= 1 else float(row)/float(count-1)
+	return base+clampf((next-base)*blend,-12.0,12.0)
+
 static func gate_time(mode: int, section: Dictionary, cues: Array) -> float:
 	var start := float(section["start"])
 	var finish := float(section["end"])

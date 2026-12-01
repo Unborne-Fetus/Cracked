@@ -16,6 +16,25 @@ func fail(message: String) -> void:
 	quit(1)
 
 func _audit() -> void:
+	var row_signatures: Dictionary = {}
+	for id in range(6,25):
+		if id in [21,22]:
+			continue
+		var previous := 0.0
+		var pattern: Array[float] = []
+		for row in range(3):
+			var f := Choreography.row_fraction(id,row,3)
+			if f<0.16 or f>0.84 or f-previous<0.16:
+				fail("mode %d has invalid obstacle row timing" % id)
+				return
+			previous=f
+			pattern.append(f)
+		var key := JSON.stringify(pattern)
+		if row_signatures.has(key):
+			fail("mode %d duplicates another rhythmic obstacle phrase" % id)
+			return
+		row_signatures[key]=id
+
 	# Measured recordings use a song-specific phrase cadence, with a safe
 	# fallback for missing or alternate masters.
 	var cadence_signatures: Dictionary = {}
