@@ -18,6 +18,20 @@ func fail(message: String) -> void:
 	quit(1)
 
 func _audit() -> void:
+	# Recurrence candidates from the supplied masters, not assumed choruses.
+	if SongChart.CHORUS_CUES[6] != [2,4] or not SongChart.CHORUS_CUES[7].is_empty() or SongChart.CHORUS_CUES[9] != [4,5]:
+		fail("unsupported recurring phrases returned to legacy cue charts")
+		return
+	var spell_chart: Array = SongChart.CHARTS[10]
+	if int(spell_chart[4].get("hook_variant",0))!=1 or int(spell_chart[8].get("hook_variant",0))!=1 or Choreography.hook_for(10,0)==Choreography.hook_for(10,1):
+		fail("More Spell on You has lost its two recurring motif families")
+		return
+	var spell_a := {"chorus":true,"hook_variant":0,"phase":2,"sub":0}
+	var spell_b := {"chorus":true,"hook_variant":1,"phase":4,"sub":0}
+	if is_equal_approx(Choreography.hook_lane(10,spell_a,0,30.0),Choreography.hook_lane(10,spell_b,0,30.0)) or Choreography.challenge(10,2,0,true,0)==Choreography.challenge(10,4,0,true,1):
+		fail("alternate hook does not affect actual obstacle choreography")
+		return
+
 	var edge_signatures: Dictionary = {}
 	for mode in range(6,25):
 		var shape: Array = SongEdgeArt.shape_for(mode)

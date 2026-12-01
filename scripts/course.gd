@@ -652,7 +652,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			var end := float(section["end"])
 			var span := end-begin
 			var chorus := bool(section.get("chorus",false))
-			var pattern := SongChoreography.challenge(song_mode_id,int(section["phase"]),int(section["sub"]),chorus)
+			var pattern := SongChoreography.challenge(song_mode_id,int(section["phase"]),int(section["sub"]),chorus,int(section.get("hook_variant",0)))
 			var lane_offset := float(extra_song.get("offset",22.0 if tutorial_layout else 30.0))
 			var gap := maxf(38.0,float(extra_song.get("gap",44.0 if tutorial_layout else 38.0)))
 			var energy := float(section.get("energy",0.58))

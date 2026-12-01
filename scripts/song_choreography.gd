@@ -51,6 +51,15 @@ const HOOKS := {
 	23: [["WIDE SLALOM","CAMBER WAVE","DOUBLE BEND","BANKED DESCENT"],["pillars","weave","gate","offset"],[-0.9,-0.3,0.3,0.9]],
 	24: [["CHICANE","DOUBLE BEND","S CURVE","GRAND TURN"],["gate","offset","gate","weave"],[-0.85,-0.85,0.85,0.85,0.0]]
 }
+# More Spell on You has two acoustically recurring phrase families.
+# Alternate hook uses a distinct road shape, challenge order and lane phrase.
+const ALTERNATE_HOOKS := {10: [["GRAND TURN","WAVE RUN","BANKED TURN","DOUBLE BEND"],["gate","pillars","weave","offset"],[0.0,0.65,-0.65,0.0]]}
+
+static func hook_for(mode: int, variant: int = 0) -> Array:
+	if variant == 1 and ALTERNATE_HOOKS.has(mode):
+		return ALTERNATE_HOOKS[mode]
+	return HOOKS.get(mode,[])
+
 const TEMPO := {6:101.0,7:120.0,8:130.3,9:126.0,10:133.0,11:148.4,12:136.9,13:139.7,14:145.8,19:173.9,21:143.9,22:134.3,23:145.5}
 const MOTIFS := {
 	15:[["LONG DESCENT","CREST RUN","DESCENDING SWEEP"],["GRAND TURN","BANKED BOWL","WAVE RUN"],["DOUBLE BEND","CHICANE","CREST RUN"],["WIDE BASIN","BANKED TURN","LONG DESCENT"]],
@@ -118,7 +127,8 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				cue = item
 				break
 		var chorus := bool(cue.get("checkpoint",false))
-		var hook: Array = HOOKS[mode] if HOOKS.has(mode) else []
+		var hook_variant := int(cue.get("hook_variant",0))
+		var hook: Array = hook_for(mode,hook_variant)
 		# Internal terrain changes land on the same estimated beats as
 		# gates and steering. Never move the authored phrase endpoints.
 		var seams := PackedFloat64Array([begin])
@@ -164,7 +174,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				kind = "WIDE BASIN" if mode == 6 else "LONG DESCENT"
 			if phase == anchors.size()-2 and sub == count-1:
 				kind = "LONG DESCENT"
-			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "hue":float(cue.get("hue",0.60)), "chorus":chorus, "checkpoint":false, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})
+			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "hue":float(cue.get("hue",0.60)), "chorus":chorus, "hook_variant":hook_variant, "checkpoint":false, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})
 	_place_checkpoints(sections,duration,pre_roll)
 	if mode == 22:
 		_place_lifelines(sections,duration,intro,pre_roll)
@@ -316,7 +326,7 @@ static func rhythmic_time(mode: int, section: Dictionary, target: float, low: fl
 static func hook_lane(mode: int, section: Dictionary, row: int, offset: float) -> float:
 	if not bool(section.get("chorus",false)) or not HOOKS.has(mode):
 		return lane_for(mode,int(section["phase"]),int(section["sub"]),int(section["sub"])+row,offset)
-	var hook: Array = HOOKS[mode]
+	var hook: Array = hook_for(mode,int(section.get("hook_variant",0)))
 	var lanes: Array = hook[2]
 	return float(lanes[posmod(int(section["sub"])+row,lanes.size())])*offset
 
@@ -329,9 +339,9 @@ static func lane_for(mode: int, phase: int, sub: int, index: int, offset: float)
 	var slot := sub+phase*2
 	return float(pattern[posmod(slot,pattern.size())])*offset
 
-static func challenge(mode: int, phase: int, sub: int, chorus: bool) -> String:
+static func challenge(mode: int, phase: int, sub: int, chorus: bool, hook_variant: int = 0) -> String:
 	if chorus and HOOKS.has(mode):
-		var signature: Array = HOOKS[mode][1]
+		var signature: Array = hook_for(mode,hook_variant)[1]
 		return str(signature[posmod(sub,signature.size())])
 	var track: Dictionary = SIGNATURES.get(mode,{})
 	var patterns: Array = track.get("challenges",["slalom","gate","offset","pillars","gate","weave"])
