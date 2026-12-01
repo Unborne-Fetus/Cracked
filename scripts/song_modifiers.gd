@@ -1,6 +1,7 @@
 extends Node3D
 ## Deterministic song-only gameplay modifiers; physics progression stays on the audio clock.
 const SongChart = preload("res://scripts/song_cue_chart.gd")
+const SongReactivity = preload("res://scripts/song_reactivity.gd")
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 const HazardBounds = preload("res://scripts/song_hazard_bounds.gd")
 const HazardVisual = preload("res://scripts/song_hazard_visual.gd")
@@ -242,12 +243,16 @@ func _update_rain(course: Node3D, distance: float, time: float) -> void:
 func _update_cue_accent(course: Node3D, distance: float, time: float) -> void:
 	cue_bolt.hide()
 	var cues: Array = course.get("song_cues")
-	var accent := SongChart.accent_near(cues,time)
-	if str(accent.get("accent","")) != "lightning":
+	var mode := int(profile.get("mode",course.get("song_mode_id")))
+	var event := SongReactivity.lightning_event(mode,cues,time)
+	if event.is_empty():
 		return
-	var frame: Transform3D = course.call("sample",distance+80.0)
-	var side := -1.0 if int(float(accent["time"]))%2==0 else 1.0
-	cue_bolt.position = frame.origin + frame.basis.x*side*100.0
-	var remaining := 1.0-smoothstep(0.05,0.65,time-float(accent["time"]))
-	cue_bolt.scale = Vector3(0.65+remaining*0.35,1.0,0.65+remaining*0.35)
+	var event_s := distance
+	if bool(course.get("song_layout")):
+		event_s = float(course.call("song_distance_at",float(event["time"])))
+	var frame: Transform3D = course.call("sample",event_s+110.0)
+	var side := float(event.get("side",1))
+	cue_bolt.position = frame.origin + frame.basis.x*side*145.0+Vector3.UP*25.0
+	var remaining := float(event["strength"])
+	cue_bolt.scale = Vector3(0.45+remaining*0.55,0.9+remaining*0.1,0.45+remaining*0.55)
 	cue_bolt.show()

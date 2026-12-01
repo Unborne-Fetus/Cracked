@@ -219,6 +219,7 @@ jobs:
           PY
           printf 'V. %s\n' "$VERSION" > build/web/version.txt
           cp CHANGELOG.md build/web/CHANGELOG.md
+          cp tools/thunder_cue_editor.html build/web/thunder-cue-editor.html
           python3 - <<'PY'
           from pathlib import Path
           from html import escape

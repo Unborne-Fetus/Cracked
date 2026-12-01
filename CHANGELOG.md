@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## Thunderclap cue precision
+
+- Added separate master-bound visual event charts, immediate onset-synchronized lightning, fixed-world bolt placement and a listening-based cue editor. Weather Girls' thunderclap visuals no longer create collision hazards. Existing candidate timestamps remain unverified until replaced by a listening-marked chart.
+
 ## Detailed road scores and foreground installations
 
 - Composed cue-by-cue terrain sequences for every song; ordinary campaign routes now use the authored sequences instead of amplitude-selected terrain, while special gate-heavy modes keep their established layout planners.

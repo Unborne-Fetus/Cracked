@@ -101,15 +101,29 @@ static func visual(mode: int, cues: Array, time: float, duration: float) -> Vect
 		register = clampf(0.5+grade(mode,cues,time,duration)*1.7,0.0,1.0)
 	return Vector3(energy,color,register)
 
+# Return the actual event and its envelope. All renderers use this single
+# timing source: no pre-flash and no accumulating missed events after seek.
+static func lightning_event(mode: int, cues: Array, time: float) -> Dictionary:
+	if mode not in [12,16] or cues.is_empty():
+		return {}
+	var events: Array = []
+	if cues[0].has("visual_events"):
+		events = cues[0]["visual_events"]
+	else:
+		# Legacy estimates remain explicitly provisional until a listening
+		# pass replaces them with a separate master-bound event chart.
+		for cue: Dictionary in cues:
+			if str(cue.get("accent",""))=="lightning" and str(cue.get("timing_source",""))!="provisional":
+				events.append({"time":float(cue["time"]),"duration":0.85,"side":-1 if int(float(cue["time"]))%2==0 else 1,"effect":"lightning","verified":false})
+	for event: Dictionary in events:
+		var age := time-float(event["time"])
+		var duration := float(event.get("duration",0.85))
+		if age>=0.0 and age<duration:
+			var strength := 1.0-smoothstep(0.05,duration,age)
+			var result := event.duplicate()
+			result["strength"] = strength
+			return result
+	return {}
+
 static func lightning(mode: int, cues: Array, time: float) -> float:
-	if not mode in [12,16]:
-		return 0.0
-	# Only explicitly charted accents. No bass/kick heuristic, no repeated
-	# flashes during pauses, and no full-screen strobe.
-	for cue: Dictionary in cues:
-		if str(cue.get("accent","")) != "lightning" or str(cue.get("timing_source","")) == "provisional":
-			continue
-		var age := time-float(cue["time"])
-		if age >= 0.0 and age < 1.0:
-			return smoothstep(0.0,0.12,age)*(1.0-smoothstep(0.22,1.0,age))
-	return 0.0
+	return float(lightning_event(mode,cues,time).get("strength",0.0))

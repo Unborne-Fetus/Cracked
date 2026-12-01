@@ -135,6 +135,19 @@ func _initialize() -> void:
 		push_error("AUTHORED MUSIC: lightning timing regression")
 		quit(1)
 		return
+	# Synthetic timestamps are not a transcription of the recording.
+	# A verified event track overrides all legacy candidates, preserves
+	# arrangement cue count and pre-roll, and never fires before onset.
+	var cue_count := rain.size()
+	var marked: Array = [{"time":1.234,"effect":"lightning","duration":0.85,"side":-1},{"time":12.345,"effect":"lightning","duration":0.6,"side":1}]
+	if not Chart.attach_visual_events(rain,marked,325.464,2.0) or rain.size()!=cue_count or Score.lightning(12,rain,3.233)>0.0 or Score.lightning(12,rain,3.234)<0.99 or Score.lightning(12,rain,4.1)>0.0 or Score.lightning(12,rain,97.30)>0.0 or Score.lightning(12,rain,14.345)<0.99:
+		push_error("AUTHORED MUSIC: separate exact lightning event track regression")
+		quit(1)
+		return
+	if Chart.valid_visual_events([{"time":1.0,"effect":"lightning"},{"time":1.2,"effect":"lightning"}],20.0):
+		push_error("AUTHORED MUSIC: lightning spacing validation failed")
+		quit(1)
+		return
 	var custom := [{"time":0.0,"gesture":"vocal","grade_keys":[0.0,0.20,-0.20,0.0]}]
 	if not Chart.valid_custom_chart(custom,10.0) or Score.grade(9,custom,10.0/3.0,10.0)<0.19:
 		push_error("AUTHORED MUSIC: custom grade key regression")

@@ -2285,6 +2285,10 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 	for cue: Dictionary in song_cues:
 		var cue_s := song_distance_at(float(cue["time"]))
 		var accent := str(cue.get("accent",""))
+		# Weather Girls' thunderclaps are scenic effects, not surprise
+		# collision hazards. Thunderstruck retains its marked modifier.
+		if song_mode_id==12 and accent=="lightning":
+			continue
 		if not accent.is_empty() and cue_s >= chunk_starts[index]-0.0001 and cue_s < chunk_starts[index]+length-0.0001 and cue_s >= song_distance_at(song_intro_duration):
 			# A roll is itself the challenge; the cue still has a visual accent.
 			if _song_centerpiece(index) == "360 BANK":

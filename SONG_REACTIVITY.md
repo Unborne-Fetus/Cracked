@@ -37,3 +37,7 @@ CI validates authored cue counts, bounded slopes, alternate-recording isolation,
 ## Road score and foreground scenery
 
 `SongRoadScore.SCORES` provides an explicit terrain progression per cue. Most campaign levels use it between exact cue entrances and reserved set pieces. Starman, Vegas, lifeline and YMCA keep their existing specialized layout planners for now to preserve mandatory gates and hazard density; the tutorial uses a limited safe vocabulary. `SongInstallations` creates solid faceted foreground objects for each song using one batched mesh per section, with a shared shader controlled by the playback clock. The test suite checks score coverage, vocabulary, and foreground clearance in a straight-road fixture. Exact audible cue timing and final in-game visual judgment still require listening playtests.
+
+## Exact thunderclap effects
+
+The independent `its_raining_men.visuals.json` chart contains the shipped MP3 SHA-256 and sorted events with recording-relative time (milliseconds supported), duration, side and effect. It overrides legacy lightning candidates without changing road seams. `tools/thunder_cue_editor.html` is published as `thunder-cue-editor.html` and lets a listener mark actual thunderclaps in the exact local recording, check the hash, refine times, and export JSON. Both the sky and fixed-world bolt use the same immediate-onset envelope, with no pre-flash and no hazard on It's Raining Men. Existing 97.11/221.33 cues are provisional, not verified thunder. No final exact event file is supplied until a listening pass confirms it.

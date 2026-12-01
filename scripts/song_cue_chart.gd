@@ -69,6 +69,36 @@ static func valid_custom_chart(candidate: Array, duration: float) -> bool:
 				return false
 	return true
 
+# A separate, master-bound effects track never adds terrain seams or
+# changes checkpoint positions. Times are seconds from the recording start.
+static func valid_visual_events(events: Array, duration: float) -> bool:
+	var previous := -3.0
+	for item: Variant in events:
+		if not item is Dictionary or str(item.get("effect",""))!="lightning":
+			return false
+		var at: Variant = item.get("time",-1.0)
+		var length: Variant = item.get("duration",0.85)
+		if not (at is float or at is int) or not (length is float or length is int):
+			return false
+		if not is_finite(float(at)) or not is_finite(float(length)) or float(at)<0.0 or float(at)>=duration or float(at)-previous<1.5 or float(length)<0.25 or float(length)>1.2:
+			return false
+		if not int(item.get("side",1)) in [-1,1]:
+			return false
+		previous = float(at)
+	return true
+
+static func attach_visual_events(cues: Array[Dictionary], events: Array, duration: float, pre_roll: float) -> bool:
+	if cues.is_empty() or not valid_visual_events(events,duration):
+		return false
+	var shifted: Array[Dictionary] = []
+	for event: Dictionary in events:
+		var copy := event.duplicate(true)
+		copy["time"] = float(copy["time"])+pre_roll
+		shifted.append(copy)
+	# Store in existing archived cue array so replays restore exact effects.
+	cues[0]["visual_events"] = shifted
+	return true
+
 static func resolve(mode: int, stem: String, duration: float, pre_roll: float, master_matches: bool = true) -> Array[Dictionary]:
 	var raw: Array = CHARTS.get(mode, [])
 	if mode >= 25 and mode <= 27:
@@ -122,6 +152,14 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float, m
 			cue["grade_keys"] = item["grade_keys"]
 		cues.append(cue)
 	cues.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a["time"]) < float(b["time"]))
+	if master_matches and SongLevel.MASTER_SHA256.has(mode):
+		for path in ["user://"+stem+".visuals.json","res://audio/levels/"+stem+".visuals.json"]:
+			if not FileAccess.file_exists(path):
+				continue
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if parsed is Dictionary and str(parsed.get("sha256",""))==str(SongLevel.MASTER_SHA256[mode]) and parsed.get("events",null) is Array:
+				if attach_visual_events(cues,parsed["events"],duration,pre_roll):
+					break
 	return cues
 
 static func phase_at(cues: Array, time: float) -> Dictionary:
