@@ -1431,6 +1431,20 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 			if Modifiers.steering(classics,time,input_value,0.25) != Modifiers.steering({},time,input_value,0.25):
 				_fail("The Classics changed baseline steering.")
 				return false
+	var groove := Modifiers.for_mode(26)
+	var formation := Modifiers.for_mode(27)
+	if Modifiers.steering_kind(groove,0.0)!="groove" or Modifiers.steering_kind(formation,0.0)!="formation":
+		_fail("New song modifiers missing their distinct identities.")
+		return false
+	for direction: float in [-1.0,1.0]:
+		var fine := Modifiers.steering(groove,0.0,direction*0.5,0.0)
+		var full := Modifiers.steering(groove,0.0,direction,0.0)
+		if absf(fine.x)>=Modifiers.STEER_SPEED*0.5 or not is_equal_approx(full.x,direction*Modifiers.STEER_SPEED) or full.y<=fine.y:
+			_fail("Groove steering must provide precise center and full-range response.")
+			return false
+	if Modifiers.steering(groove,0.0,0.0,0.0).x!=0.0:
+		_fail("Groove steering must not introduce neutral drift.")
+		return false
 	# A malformed custom chart must never replace a valid bundled chart.
 	for invalid: Array in [
 		[{"time":10,"hue":{"bad":true}}],
@@ -1680,6 +1694,10 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 	var rows := 0
 	var events := 0
 	var center_hits := 0
+	var orbital_gates := 0
+	var orbital_sides: Dictionary = {}
+	var formation_gates := 0
+	var formation_lanes: Dictionary = {}
 	var previous_lifeline := -1.0
 	var previous_lane := 0.0
 	var vegas_previous_time := -1.0
@@ -1731,6 +1749,20 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 			if bool(section.get("checkpoint",false)) and actual_time<float(section["start"])+1.249:
 				problem = "obstacle precedes checkpoint reaction window"
 				break
+			if id==27 and bool(item.get("formation",false)):
+				if not bool(item.get("gate",false)) or not is_equal_approx(float(item["gap"]),36.0):
+					problem = "formation gate invalid"
+					break
+				formation_gates+=1
+				formation_lanes[float(item["lane"])]=true
+			if id==6 and bool(item.get("orbital",false)):
+				var gate_lane := float(item["lane"])
+				var gap_width := float(item["gap"])
+				if not bool(item.get("gate",false)) or absf(gate_lane)<=gap_width*0.5+1.0 or gap_width<30.0 or gap_width>34.0:
+					problem = "Starman orbital gate is not a readable mandatory lane change"
+					break
+				orbital_gates+=1
+				orbital_sides[signf(gate_lane)]=true
 			if id==21:
 				var measured_profile := int(section.get("profile_mode",-1))
 				if measured_profile>=0:
@@ -1759,6 +1791,14 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 		if events<ceili(timeline/6.0) or center_hits!=events or max_lifeline_gap>13.0:
 			problem = "lifeline slalom has too few mandatory crossings or excessive recovery gaps"
 		print("LIFELINE AUDIT: %d mandatory off-center crossings, maximum interval %.2f seconds" % [events,max_lifeline_gap])
+	if id==27 and problem.is_empty():
+		print("FORMATION AUDIT: %d gates, %d lane positions" % [formation_gates,formation_lanes.size()])
+		if formation_gates<6 or formation_lanes.size()!=3:
+			problem = "formation route does not use all three marked lanes"
+	if id==6 and problem.is_empty():
+		print("STARMAN AUDIT: %d mandatory off-center orbital gates" % orbital_gates)
+		if orbital_gates<8 or orbital_sides.size()!=2:
+			problem = "Starman lacks enough mandatory two-sided orbital gates"
 	if id==21 and rows<floori(timeline*0.85):
 		problem = "Vegas obstacle density too low"
 	planner.free()

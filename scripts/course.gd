@@ -651,6 +651,26 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			var begin := float(section["start"])
 			var end := float(section["end"])
 			var span := end-begin
+			# Late-campaign Starman: readable but mandatory orbital lane changes.
+			# Reserve the entire phrase for one gate, not competing obstacles.
+			if song_mode_id == 6 and index%4 == 2 and kind != "WIDE BASIN" and span>=2.4:
+				var gate_time := SongChoreography.rhythmic_time(song_mode_id,section,lerpf(begin,end,0.52),0.35,0.65)
+				if gate_time>=maxf(song_intro_duration,8.0) and not SongChoreography.checkpoint_clearance(gate_time,song_duration,float(section.get("pre_roll",0.0))):
+					var gate_at := (song_distance_at(gate_time)-chunk_starts[index])/step_length
+					if gate_at>=10.0 and gate_at<=float(STEPS)-10.0 and width_for_kind(kind,gate_at/float(STEPS))>=43.0:
+						var gate_lane := -26.0 if posmod(index/4,2)==0 else 26.0
+						authored.append({"at":gate_at,"lane":gate_lane,"gap":32.0,"gate":true,"orbital":true})
+						return authored
+			# Four-position formations have their own visible navigation phrase.
+			# Until a recording is supplied, the chart is explicitly provisional.
+			if song_mode_id == 27 and index%3 == 1 and kind != "WIDE BASIN" and span>=2.4:
+				var formation_time := SongChoreography.rhythmic_time(song_mode_id,section,lerpf(begin,end,0.55),0.38,0.70)
+				if formation_time>=maxf(song_intro_duration,8.0) and not SongChoreography.checkpoint_clearance(formation_time,song_duration,float(section.get("pre_roll",0.0))):
+					var formation_at := (song_distance_at(formation_time)-chunk_starts[index])/step_length
+					if formation_at>=10.0 and formation_at<=float(STEPS)-10.0 and width_for_kind(kind,formation_at/float(STEPS))>=43.0:
+						var formation_lane := float([-25.0,0.0,25.0,0.0][posmod(index/3,4)])
+						authored.append({"at":formation_at,"lane":formation_lane,"gap":36.0,"gate":true,"formation":true})
+						return authored
 			var chorus := bool(section.get("chorus",false))
 			var pattern := SongChoreography.challenge(song_mode_id,int(section["phase"]),int(section["sub"]),chorus,int(section.get("hook_variant",0)))
 			var lane_offset := float(extra_song.get("offset",22.0 if tutorial_layout else 30.0))

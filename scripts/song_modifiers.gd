@@ -27,8 +27,8 @@ const PROFILES := {
 	23: {"name":"BASS PUSH", "hint":"A predictable side-to-side bass pulse pushes you across the road.", "steering":"bass"},
 	24: {"name":"CALL AND RESPONSE", "hint":"Read the announced lane pattern; sharp changes follow musical cues.", "steering":"call_response"},
 	25: {"name":"The Classics", "hint":"Standard controls and physics. No special effects."},
-	26: {"name":"STANDARD", "hint":"Provisional course; custom modifier pending."},
-	27: {"name":"STANDARD", "hint":"Provisional course; custom modifier pending."}
+	26: {"name":"GROOVE CONTROL", "hint":"Small steering inputs give precise movement; stronger inputs sweep across the road.", "steering":"groove"},
+	27: {"name":"FORMATION", "hint":"Follow the repeating four-position formation gates.", "steering":"formation"}
 }
 var profile: Dictionary = {}
 var hazard_visual: Node3D
@@ -100,6 +100,11 @@ static func steering(p: Dictionary, time: float, input: float, bank: float) -> V
 			response = 215.0 + 150.0 * (0.5 + 0.5*musical_pulse(p,time,5.0,1.7))
 		"bass":
 			target += musical_pulse(p,time,8.0,2.8)*9.0
+		"groove":
+			# Fine control near neutral, full baseline steering at the edge.
+			var magnitude := absf(input)
+			target = signf(input)*STEER_SPEED*(0.45*magnitude+0.55*magnitude*magnitude)
+			response = lerpf(190.0,340.0,magnitude)
 	return Vector2(clampf(target,-62.0,62.0), response)
 
 static func status(p: Dictionary, time: float) -> String:
