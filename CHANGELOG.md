@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## Fullscreen and widescreen display
+- Add F11 and fullscreen controls in gameplay and Options. Expand the canvas to fit wide and ultrawide windows instead of enforcing a 16:9 letterbox; preserve vertical camera framing and anchor HUD elements to the viewport.
+- Correct a duplicate variable in the Endless focus regression test.
+
 ## Browser simulation reliability
 - Remove synchronous JavaScript polling from the physics loop. Browser tab visibility events now queue a single engine-side pause; canvas focus changes no longer pause a visible game. Explicit resume and restart clear pending events.
 - Verify the Endless rider, pursuit storm and run timer advance together after a queued browser pause event is acknowledged.
