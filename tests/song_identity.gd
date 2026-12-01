@@ -28,18 +28,14 @@ func _audit() -> void:
 	var hook_tint: Color = sky_material.get_shader_parameter("song_tint")
 	if opening_tint.is_equal_approx(hook_tint):
 		fail("sky tint does not react to later cues when the song theme stays unchanged")
-		sky_material.free()
 		return
 	if not is_equal_approx(float(sky_material.get_shader_parameter("sky_variant")),3.0) or not is_equal_approx(float(sky_material.get_shader_parameter("song_mix")),0.65):
 		fail("song sky identity or mix was not applied correctly")
-		sky_material.free()
 		return
 	applied_variant = SongSky.apply(sky_material,3.0,applied_variant,0.41,0.0)
 	if not is_equal_approx(float(sky_material.get_shader_parameter("song_mix")),0.0):
 		fail("song sky did not disable its tint mix outside an active song phase")
-		sky_material.free()
 		return
-	sky_material.free()
 	var valid_challenges := ["orbit","pillars","slalom","gate","weave","offset","spotlight","heat"]
 	for mode in range(6,25):
 		var profile: Dictionary = Choreography.profile(mode)
