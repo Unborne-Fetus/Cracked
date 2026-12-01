@@ -44,6 +44,8 @@ var song_import_dialog: FileDialog
 var song_import_button: Button
 var _web_focus_callback: JavaScriptObject
 var _web_pause_pending := false
+var fullscreen_button: Button
+var fullscreen_option: Button
 var touch_buttons: Array[Button] = []
 var touch_ui_active := false
 var reactive_sky: ShaderMaterial
@@ -181,6 +183,7 @@ func _ready() -> void:
 	view_camera = Camera3D.new()
 	view_camera.current = true
 	view_camera.fov = 82.0
+	view_camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	view_camera.near = 0.075
 	view_camera.far = 5200.0
 	add_child(view_camera)
@@ -736,6 +739,9 @@ func _distance_display(meters: float) -> String:
 
 func _update_hud() -> void:
 	var active: bool = not replay_active and not run_finished and not paused
+	if is_instance_valid(fullscreen_button):
+		fullscreen_button.visible = not paused
+		fullscreen_button.text = "EXIT FULLSCREEN" if _is_fullscreen() else "FULLSCREEN"
 	for touch_button in touch_buttons:
 		touch_button.visible = touch_ui_active and active
 	if is_instance_valid(vegas_power_label):
@@ -1063,6 +1069,10 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if not key.pressed or key.echo:
 		return
+	if key.keycode == KEY_F11:
+		_toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
 	if replay_active:
 		match key.keycode:
 			KEY_ESCAPE:
@@ -1152,6 +1162,16 @@ func _create_hud() -> void:
 	layer.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fullscreen_button = Button.new()
+	fullscreen_button.text = "FULLSCREEN"
+	fullscreen_button.focus_mode = Control.FOCUS_NONE
+	root.add_child(fullscreen_button)
+	fullscreen_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fullscreen_button.offset_left = -156.0
+	fullscreen_button.offset_right = -16.0
+	fullscreen_button.offset_top = 12.0
+	fullscreen_button.offset_bottom = 42.0
+	fullscreen_button.pressed.connect(_toggle_fullscreen)
 	var stack := VBoxContainer.new()
 	stack.position = Vector2(22, 18)
 	stack.add_theme_constant_override("separation", 2)
@@ -1297,6 +1317,8 @@ func _set_paused(value: bool) -> void:
 	if choosing_initial_level and not value:
 		return
 	paused = value
+	if is_instance_valid(fullscreen_button):
+		fullscreen_button.visible = not value
 	if not value:
 		_web_pause_pending = false
 	if value:
@@ -1477,6 +1499,10 @@ func _create_extras_page(pages: VBoxContainer) -> void:
 
 func _create_settings_pages(pages: VBoxContainer) -> void:
 	options_page.add_theme_constant_override("separation", 7)
+	options_page.add_child(_label("DISPLAY", 16, Color(0.75, 0.9, 1.0)))
+	fullscreen_option = _menu_button("TOGGLE FULLSCREEN (F11)")
+	fullscreen_option.pressed.connect(_toggle_fullscreen)
+	_add_option(fullscreen_option)
 	options_page.add_child(_label("APPEARANCE", 16, Color(0.75, 0.9, 1.0)))
 	cosmetic_picker=OptionButton.new()
 	for palette_name in ["Original // White & Cyan","Amber // 1 km","Violet // 100 m/s","Emerald // 5 km"]:
@@ -2263,3 +2289,14 @@ func _vegas_power_text() -> String:
 	if vegas_recharge_left>0.0:
 		return "SLOW TIME  •  RECHARGING %.1fs" % vegas_recharge_left
 	return "SLOW TIME READY  •  SPACE / A / TOUCH"
+
+func _is_fullscreen() -> bool:
+	var current := DisplayServer.window_get_mode()
+	return current == DisplayServer.WINDOW_MODE_FULLSCREEN or current == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+func _toggle_fullscreen() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	# Invoke directly from the button/key gesture, as browsers require.
+	# Godot's Web DisplayServer owns the canvas fullscreen state.
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if _is_fullscreen() else DisplayServer.WINDOW_MODE_FULLSCREEN)
