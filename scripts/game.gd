@@ -1290,6 +1290,10 @@ func _set_paused(value: bool) -> void:
 	if choosing_initial_level and not value:
 		return
 	paused = value
+	if not value and OS.has_feature("web") and _web_focus_callback != null:
+		# A click on Resume acknowledges the last blur. Otherwise a latched
+		# event from the suspended tab can immediately pause the run again.
+		JavaScriptBridge.eval("window.velocityFocusLost = false;",true)
 	if value:
 		orbit_drag = false
 	effects.set_paused(value)
