@@ -11,6 +11,8 @@ uniform float hero_elevation = 0.19;
 uniform float hero_stripes = 10.0;
 uniform vec4 hero_low : source_color = vec4(0.98,0.055,0.40,1.0);
 uniform vec4 hero_high : source_color = vec4(1.0,0.86,0.14,1.0);
+uniform float song_clock = 0.0;
+uniform float world_progress = 0.0;
 uniform float audio_energy = 0.0;
 uniform float audio_treble = 0.0;
 uniform float audio_pitch = 0.5;
@@ -63,6 +65,44 @@ vec3 sky_objects(vec3 d, float variant, vec3 tint) {
 		}
 		vec3 ink = mix(vec3(0.38,0.53,0.82),tint*1.3,0.56);
 		result += ink * mask * facing * 0.36;
+	}
+	return result;
+}
+// The atmosphere changes with the authored world, not just the hue.
+// Animation is sampled from the song clock so pause/seek remain deterministic.
+vec3 world_atmosphere(vec3 d, float az, float y, float variant, float clock, float progress, vec3 tint) {
+	float high = smoothstep(0.04,0.35,y);
+	float ground = 1.0-smoothstep(0.02,0.40,abs(y));
+	float wave = sin(az*4.0+clock*0.24);
+	float chapter = smoothstep(0.15,0.85,progress);
+	vec3 result = vec3(0.0);
+	if (variant == 1.0 || variant == 10.0) {
+		float orbit = abs(y-0.36-0.13*sin(az*3.0+clock*0.08));
+		result = tint*(1.0-smoothstep(0.008,0.045,orbit))*0.25;
+	} else if (variant == 4.0 || variant == 5.0) {
+		float ribbon = abs(y-0.35-0.14*sin(az*5.0+clock*0.22)-0.06*sin(az*11.0));
+		result = mix(tint,vec3(0.24,0.08,0.42),0.5)*(1.0-smoothstep(0.012,0.075,ribbon))*(0.5+chapter*0.25);
+	} else if (variant == 7.0) {
+		float cloud = sin(az*7.0+clock*0.045)+sin(az*13.0-y*9.0)+0.6*cos(y*23.0+az*4.0);
+		result = mix(vec3(0.018,0.025,0.065),vec3(0.12,0.17,0.30),smoothstep(-0.2,1.3,cloud))*high*(0.65+audio_energy*0.3);
+		float rain = abs(fract(az*31.0+y*4.0+clock*0.035)-0.5);
+		result += vec3(0.10,0.20,0.35)*(1.0-smoothstep(0.025,0.065,rain))*ground*0.19;
+	} else if (variant == 6.0 || variant == 14.0) {
+		float ember = smoothstep(0.90,0.99,sin(az*17.0+y*21.0+clock*0.45)*sin(y*18.0-clock*0.33));
+		result = vec3(0.52,0.13,0.025)*ground*(0.32+audio_energy*0.28)+vec3(0.75,0.23,0.05)*ember*0.17;
+	} else if (variant == 11.0) {
+		float wire = abs(y-0.22-0.07*sin(az*19.0));
+		result = vec3(0.12,0.26,0.55)*(1.0-smoothstep(0.009,0.035,wire))*(0.45+audio_energy*0.5);
+	} else if (variant == 2.0 || variant == 15.0 || variant == 21.0 || variant == 22.0) {
+		float beam = pow(max(0.0,cos(az*(variant==22.0?6.0:9.0)+y*5.0+clock*0.17)),18.0);
+		result = tint*beam*high*(0.23+audio_energy*0.26);
+	} else if (variant == 3.0 || variant == 9.0 || variant == 12.0 || variant == 18.0) {
+		float beam = pow(max(0.0,cos(az*5.0-y*4.0+clock*0.13)),12.0);
+		result = mix(tint,vec3(0.55,0.31,0.11),0.35)*beam*high*(0.14+chapter*0.38);
+	} else if (variant == 8.0 || variant == 13.0 || variant == 16.0 || variant == 17.0 || variant == 19.0 || variant == 20.0) {
+		float tower = smoothstep(0.12,0.20,fract(az*(8.0+mod(variant,5.0))))*(1.0-smoothstep(0.75,0.87,fract(az*(8.0+mod(variant,5.0)))));
+		float height = 0.07+0.13*(0.5+0.5*sin(floor(az*11.0)*variant));
+		result = tint*tower*(1.0-smoothstep(height,height+0.05,y))*ground*(0.25+0.12*wave);
 	}
 	return result;
 }
@@ -151,6 +191,7 @@ void sky(){
 	float bright = (1.0-smoothstep(0.025,0.16,length(fract(far_grid)-0.5)))*step(0.994,seed)*smoothstep(0.13,0.35,y);
 	color += bright*vec3(0.78,0.64,1.0)*0.55*(1.0-clamp(mask,0.0,1.0));
 	color += sky_objects(d,sky_variant,song_tint.rgb)*(1.0-clamp(mask,0.0,1.0));
+	color += world_atmosphere(d,a,y,sky_variant,song_clock,world_progress,song_tint.rgb);
 	// Smooth chromatic transitions, not full-screen flashes.
 	color=mix(color,color*0.65+song_tint.rgb*0.35,song_mix);
 	// Local cloud/bolt illumination, not a full-screen white strobe.

@@ -4,6 +4,7 @@ const Chart = preload("res://scripts/song_cue_chart.gd")
 const Level = preload("res://scripts/song_level.gd")
 const Choreography = preload("res://scripts/song_choreography.gd")
 const Course = preload("res://scripts/course.gd")
+const SongWorld = preload("res://scripts/song_world.gd")
 
 func _initialize() -> void:
 	for mode in range(6,28):
@@ -27,6 +28,30 @@ func _initialize() -> void:
 				push_error("AUTHORED MUSIC: invalid sampled chart")
 				quit(1)
 				return
+	# All worlds need distinct, real nonempty geometry, not just names.
+	var motifs: Dictionary = {}
+	var fixture: Array[Transform3D] = [Transform3D.IDENTITY,Transform3D(Basis.IDENTITY,Vector3(0,0,-240))]
+	for mode in range(6,28):
+		var world := SongWorld.profile(mode)
+		if world.size()!=7 or motifs.has(world[1]):
+			push_error("AUTHORED MUSIC: duplicate or missing environment")
+			quit(1)
+			return
+		motifs[world[1]]=true
+		var node := Node3D.new()
+		SongWorld.decorate(node,fixture,mode,{"start":10.0,"chorus":true},200.0)
+		if node.get_child_count()!=1 or not node.get_child(0) is MeshInstance3D:
+			node.free()
+			push_error("AUTHORED MUSIC: missing world mesh")
+			quit(1)
+			return
+		var instance := node.get_child(0) as MeshInstance3D
+		if instance.mesh==null or instance.mesh.get_surface_count()!=1 or instance.mesh.surface_get_array_len(0)<16:
+			node.free()
+			push_error("AUTHORED MUSIC: empty world geometry")
+			quit(1)
+			return
+		node.free()
 	# Check actual authored set piece placement, not just configuration.
 	var loops := 0
 	for mode in range(6,28):

@@ -1,5 +1,10 @@
 # Vector Velocity changelog
 
+## Individual song worlds
+
+- Added 22 distinct architectural environments with handcrafted world meshes, stage lighting and music-clock-driven atmosphere; hooks expand landmarks rather than simply recoloring them.
+- Fixed invalid maxf call in musical set-piece placement that blocked the prior build.
+
 ## Musical set pieces
 
 - Authored physical vertical loops with alternate bypasses, corkscrew tunnels, halfpipes, split/stacked roads and full bank rolls at selected musical phrases.

@@ -25,3 +25,7 @@ CI validates authored cue counts, bounded slopes, alternate-recording isolation,
 ## Musical attractions
 
 `SET_PIECES` in `scripts/song_choreography.gd` selects named physical attractions by cue and position inside its phrase. The placement pass reserves a sufficiently long section outside checkpoint approaches and accent hazards. Vertical loops offer a left loop and right bypass, with campaign fork guidance preserving the audio clock; complex geometry does not change the existing speed schedule. Tutorial, low-gravity, Vegas and lifeline keep their specialized gameplay. Custom charts may specify `set_piece` on a cue; this selects an eligible section within that cue rather than an exact verified musical instant. All placements use the existing provisional cue candidates until reviewed by ear.
+
+## Individual worlds
+
+`SongWorld.WORLDS` defines one distinct architectural environment per campaign song. All 22 motifs build different batched, noncolliding 3D geometry outside the riding corridor. The sky shader now uses world-specific atmospheric families, driven by the song clock and authored phrase intensity. Landmarks grow during hooks and retain their world identity. These are creative environments, not recreations of music videos; cue synchronization still requires listening QA.

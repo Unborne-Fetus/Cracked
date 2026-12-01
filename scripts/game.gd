@@ -533,6 +533,8 @@ func _process(delta: float) -> void:
 		reactive_sky.set_shader_parameter("audio_treble",treble)
 		reactive_sky.set_shader_parameter("audio_pitch",pitch)
 		reactive_sky.set_shader_parameter("audio_lightning",strike)
+		reactive_sky.set_shader_parameter("song_clock",maxf(0.0,cue_time))
+		reactive_sky.set_shader_parameter("world_progress",clampf(cue_time/maxf(visual_duration,0.01),0.0,1.0) if profile_id>=0 else 0.0)
 		if is_instance_valid(course.line_mat):
 			var accent := Color.from_hsv(hue,0.24,1.0)
 			course.line_mat.albedo_color = Color.WHITE.lerp(accent,(energy*0.22+strike*0.28) if not course.fame_layout else 0.0)

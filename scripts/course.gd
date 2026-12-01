@@ -71,6 +71,7 @@ var song_speed := 0.0
 var song_duration := 0.0
 var song_intro_duration := 0.0
 const SongScenery = preload("res://scripts/song_scenery.gd")
+const SongWorld = preload("res://scripts/song_world.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -555,6 +556,7 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
 		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
 		if not phrase.is_empty():
+			SongWorld.decorate(node,points,song_mode_id,phrase,song_duration)
 			_decorate_song_phrase(node,points,phrase,kind,start_s)
 			if not str(phrase.get("set_piece","")).is_empty():
 				_decorate_set_piece(node,points,kind,str(phrase["set_piece"]))

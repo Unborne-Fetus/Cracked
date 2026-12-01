@@ -175,7 +175,7 @@ static func _place_set_pieces(mode: int, sections: Array[Dictionary], cues: Arra
 			var section := sections[i]
 			var a := float(section["start"])
 			var b := float(section["end"])
-			if a < maxf(start,intro+1.0,pre_roll+4.0)-0.001 or b > finish+0.001 or b-a < (2.8 if kind in COMPLEX_PIECES else 1.8):
+			if a < maxf(start,maxf(intro+1.0,pre_roll+4.0))-0.001 or b > finish+0.001 or b-a < (2.8 if kind in COMPLEX_PIECES else 1.8):
 				continue
 			if bool(section.get("checkpoint",false)) or not str(section.get("cue_accent","")).is_empty():
 				continue
