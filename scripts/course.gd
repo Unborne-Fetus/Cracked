@@ -55,6 +55,7 @@ const SongChart = preload("res://scripts/song_cue_chart.gd")
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
 const SongAudioProfile = preload("res://scripts/song_audio_profile.gd")
+const SongReactivity = preload("res://scripts/song_reactivity.gd")
 var song_sections: Array[Dictionary] = []
 var song_mode_id := -1
 var song_pace: Dictionary = {}
@@ -462,7 +463,7 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 	# Plan terrain and obstacle groups before instantiating the mesh. The
 	# preview uses the same grades, slide acceleration and storm equations
 	# as gameplay, with conservative lateral reach and obstacle bounds.
-	var points := _make_points(kind, start_yaw, target_yaw, bank_sign, strength, step_length)
+	var points := _make_points(kind, start_yaw, target_yaw, bank_sign, strength, step_length, index, start_s)
 	var layout := _plan_obstacles(index, kind, points, step_length, planned_speed)
 	var forecast := _validate_routes(index, kind, points, step_length, layout, route_forecast)
 	if not song_layout and (not showcase_layout or index >= 29) and not is_extreme_bank(kind) and kind != "RECOVERY RUN" and (not bool(forecast["valid"]) or float(forecast["min_gap"]) < 14.0):
@@ -573,17 +574,37 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		_stage_materials(node,true)
 	chunks[index] = {"node": node, "points": points, "kind": kind, "hazards": hazards, "layout": layout, "forecast": forecast, "endless_style": style.duplicate(true)}
 
-func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: float, strength: float, step_length: float) -> Array[Transform3D]:
+func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: float, strength: float, step_length: float, index: int = -1, start_s: float = 0.0) -> Array[Transform3D]:
+	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
+	var profile_id := int(section.get("profile_mode",-1))
+	var data := SongReactivity.profile(profile_id) if profile_id >= 0 else {}
+	# Keep unusual banks, checkpoint approaches and opening practice intact.
+	if bool(section.get("checkpoint",false)) or float(section.get("start",0.0)) < song_intro_duration or is_extreme_bank(kind) or kind in SPECIAL_TRACKS or is_sustained_roll(kind):
+		data = {}
 	var points: Array[Transform3D] = []
 	var p := Vector3.ZERO
 	for i in range(STEPS + 1):
 		var u := float(i) / float(STEPS)
 		var basis := _orientation(kind, u, start_yaw, target_yaw, bank_sign, strength)
+		basis = _music_basis(basis,data,profile_id,section,u,start_s+float(i)*step_length)
 		points.append(Transform3D(basis, p))
 		if i < STEPS:
 			var mid := _orientation(kind, (float(i) + 0.5) / float(STEPS), start_yaw, target_yaw, bank_sign, strength)
+			mid = _music_basis(mid,data,profile_id,section,(float(i)+0.5)/float(STEPS),start_s+(float(i)+0.5)*step_length)
 			p += -mid.z * step_length
 	return points
+
+func _music_basis(basis: Basis, data: Dictionary, profile_id: int, section: Dictionary, u: float, distance: float) -> Basis:
+	if data.is_empty():
+		return basis
+	var t := song_time_at(distance)-float(section.get("pre_roll",0.0))
+	# Smooth seam envelope preserves adjacent road tangents and collision.
+	var envelope := smoothstep(0.0,0.12,u)*(1.0-smoothstep(0.88,1.0,u))
+	var existing := asin(clampf(-basis.z.y,-1.0,1.0))
+	var change := SongReactivity.grade(data,profile_id,t)
+	if profile_id in [9,10]:
+		change -= existing*0.58
+	return basis.rotated(basis.x,change*envelope).orthonormalized()
 
 func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], step_length: float, planned_speed: float) -> Array[Dictionary]:
 	var layout: Array[Dictionary] = []

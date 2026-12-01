@@ -11,6 +11,10 @@ uniform float hero_elevation = 0.19;
 uniform float hero_stripes = 10.0;
 uniform vec4 hero_low : source_color = vec4(0.98,0.055,0.40,1.0);
 uniform vec4 hero_high : source_color = vec4(1.0,0.86,0.14,1.0);
+uniform float audio_energy = 0.0;
+uniform float audio_treble = 0.0;
+uniform float audio_pitch = 0.5;
+uniform float audio_lightning = 0.0;
 uniform float blackout : hint_range(0.0,1.0) = 0.0;
 float hash31(vec3 p) {
 	p=fract(p*0.1031);
@@ -75,7 +79,7 @@ void sky(){
 	// The campaign uses a different large, world-fixed silhouette for
 	// every track. Endless retains its original striped sunset.
 	vec3 sun_dir=normalize(vec3(1.0,hero_elevation,0.0));
-	float radius=hero_radius+power*0.075;
+	float radius=hero_radius+power*0.075+audio_energy*0.035;
 	float cosdist=dot(d,sun_dir);
 	float disc=smoothstep(cos(radius+0.002),cos(radius-0.002),cosdist);
 	float h=clamp((y-sun_dir.y+radius)/(2.0*radius),0.0,1.0);
@@ -149,5 +153,17 @@ void sky(){
 	color += sky_objects(d,sky_variant,song_tint.rgb)*(1.0-clamp(mask,0.0,1.0));
 	// Smooth chromatic transitions, not full-screen flashes.
 	color=mix(color,color*0.65+song_tint.rgb*0.35,song_mix);
+	// Local cloud/bolt illumination, not a full-screen white strobe.
+	color += song_tint.rgb * audio_energy * (0.06+audio_treble*0.12) * smoothstep(0.0,0.45,y);
+	if (sky_variant == 4.0 || sky_variant == 5.0) {
+		float arc = abs(y-(0.28+0.28*audio_pitch+0.08*sin(a*3.0)));
+		color += hero_high.rgb * (1.0-smoothstep(0.005,0.045,arc))*0.20*audio_energy;
+	}
+	if (audio_lightning > 0.0) {
+		float bolt = abs(a-0.30-0.08*sin(y*29.0)-0.035*sin(y*71.0));
+		float silhouette = (1.0-smoothstep(0.008,0.026,bolt))*smoothstep(0.12,0.22,y)*(1.0-smoothstep(0.63,0.80,y));
+		float glow = exp(-bolt*bolt*6.0)*smoothstep(0.0,0.4,y);
+		color += vec3(0.40,0.52,0.78)*audio_lightning*(0.16*glow+0.55*silhouette);
+	}
 	COLOR=mix(color,vec3(0.001,0.001,0.002),blackout);
 }

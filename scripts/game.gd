@@ -27,6 +27,7 @@ const LAST_SONG_MODE := 27
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const SongSky = preload("res://scripts/song_sky.gd")
+const SongReactivity = preload("res://scripts/song_reactivity.gd")
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
 var choosing_initial_level := false
@@ -518,6 +519,25 @@ func _process(delta: float) -> void:
 		var song_mix := 0.65 if (course.song_layout or (mode == 0 and endless_song_mode >= 0 and not replay_active)) and not phase.is_empty() else 0.0
 		# Theme identity changes once per run; cue tint follows every later phrase.
 		last_sky_variant = SongSky.apply(reactive_sky,sky_variant,last_sky_variant,hue,song_mix)
+		var profile_id := -1
+		var audio_time := cue_time
+		if course.song_layout and not course.song_sections.is_empty():
+			profile_id = int(course.song_sections[0].get("profile_mode",-1))
+			audio_time -= float(course.song_sections[0].get("pre_roll",0.0))
+		elif mode == 0 and endless_song_mode >= 0 and song_level.master_matches and not replay_active:
+			profile_id = endless_song_mode
+		var reaction := SongReactivity.profile(profile_id) if profile_id >= 0 else {}
+		var energy := SongReactivity.sample(reaction,"energy",audio_time)
+		var treble := SongReactivity.sample(reaction,"treble",audio_time)
+		var pitch := SongReactivity.sample(reaction,"pitch",audio_time,0.5)
+		var strike := SongReactivity.lightning(reaction,profile_id,audio_time)
+		reactive_sky.set_shader_parameter("audio_energy",energy)
+		reactive_sky.set_shader_parameter("audio_treble",treble)
+		reactive_sky.set_shader_parameter("audio_pitch",pitch)
+		reactive_sky.set_shader_parameter("audio_lightning",strike)
+		if is_instance_valid(course.line_mat):
+			var accent := Color.from_hsv(hue,0.24,1.0)
+			course.line_mat.albedo_color = Color.WHITE.lerp(accent,(energy*0.22+strike*0.28) if not course.fame_layout else 0.0)
 	if not paused and (not run_finished or replay_active):
 		_poll_camera_stick(delta)
 	if replay_active:
