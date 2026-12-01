@@ -1,5 +1,10 @@
 # Vector Velocity changelog
 
+## Song-authored choreography
+
+- Added individual arrangements for all 22 campaign songs, with voice-led terrain, explicit storm accents, and editable phrase keyframes.
+- Removed experimental automatic audio analysis from the required build; existing timing candidates remain subject to listening verification.
+
 ## Fullscreen and widescreen display
 - Add F11 and fullscreen controls in gameplay and Options. Expand the canvas to fit wide and ultrawide windows instead of enforcing a 16:9 letterbox; preserve vertical camera framing and anchor HUD elements to the viewport.
 - Correct a duplicate variable in the Endless focus regression test.

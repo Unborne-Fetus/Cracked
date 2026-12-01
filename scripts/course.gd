@@ -576,34 +576,37 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 
 func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: float, strength: float, step_length: float, index: int = -1, start_s: float = 0.0) -> Array[Transform3D]:
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
-	var profile_id := int(section.get("profile_mode",-1))
-	var data := SongReactivity.profile(profile_id) if profile_id >= 0 else {}
+	var authored := not section.is_empty() and not song_cues.is_empty()
 	# Keep unusual banks, checkpoint approaches and opening practice intact.
 	if bool(section.get("checkpoint",false)) or float(section.get("start",0.0)) < song_intro_duration or is_extreme_bank(kind) or kind in SPECIAL_TRACKS or is_sustained_roll(kind):
-		data = {}
+		authored = false
 	var points: Array[Transform3D] = []
 	var p := Vector3.ZERO
 	for i in range(STEPS + 1):
 		var u := float(i) / float(STEPS)
 		var basis := _orientation(kind, u, start_yaw, target_yaw, bank_sign, strength)
-		basis = _music_basis(basis,data,profile_id,section,u,start_s+float(i)*step_length)
+		basis = _music_basis(basis,authored,u,start_s+float(i)*step_length)
 		points.append(Transform3D(basis, p))
 		if i < STEPS:
 			var mid := _orientation(kind, (float(i) + 0.5) / float(STEPS), start_yaw, target_yaw, bank_sign, strength)
-			mid = _music_basis(mid,data,profile_id,section,(float(i)+0.5)/float(STEPS),start_s+(float(i)+0.5)*step_length)
+			mid = _music_basis(mid,authored,(float(i)+0.5)/float(STEPS),start_s+(float(i)+0.5)*step_length)
 			p += -mid.z * step_length
 	return points
 
-func _music_basis(basis: Basis, data: Dictionary, profile_id: int, section: Dictionary, u: float, distance: float) -> Basis:
-	if data.is_empty():
+func _music_basis(basis: Basis, authored: bool, u: float, distance: float) -> Basis:
+	if not authored:
 		return basis
-	var t := song_time_at(distance)-float(section.get("pre_roll",0.0))
+	var t := song_time_at(distance)
+	if t < float(song_cues[0]["time"]):
+		return basis
 	# Smooth seam envelope preserves adjacent road tangents and collision.
 	var envelope := smoothstep(0.0,0.12,u)*(1.0-smoothstep(0.88,1.0,u))
 	var existing := asin(clampf(-basis.z.y,-1.0,1.0))
-	var change := SongReactivity.grade(data,profile_id,t)
-	if profile_id in [9,10]:
-		change -= existing*0.58
+	var change := SongReactivity.grade(song_mode_id,song_cues,t,song_duration)
+	if song_mode_id in [9,10]:
+		# Voice-led songs favor the explicitly arranged rise/fall over
+		# stock rollercoaster profiles, while keeping original banking.
+		change -= existing*0.66
 	return basis.rotated(basis.x,change*envelope).orthonormalized()
 
 func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], step_length: float, planned_speed: float) -> Array[Dictionary]:

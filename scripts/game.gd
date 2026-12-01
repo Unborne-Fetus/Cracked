@@ -519,18 +519,16 @@ func _process(delta: float) -> void:
 		var song_mix := 0.65 if (course.song_layout or (mode == 0 and endless_song_mode >= 0 and not replay_active)) and not phase.is_empty() else 0.0
 		# Theme identity changes once per run; cue tint follows every later phrase.
 		last_sky_variant = SongSky.apply(reactive_sky,sky_variant,last_sky_variant,hue,song_mix)
-		var profile_id := -1
-		var audio_time := cue_time
-		if course.song_layout and not course.song_sections.is_empty():
-			profile_id = int(course.song_sections[0].get("profile_mode",-1))
-			audio_time -= float(course.song_sections[0].get("pre_roll",0.0))
-		elif mode == 0 and endless_song_mode >= 0 and song_level.master_matches and not replay_active:
+		var profile_id: int = int(course.song_mode_id) if course.song_layout else -1
+		var visual_duration: float = float(course.song_duration)
+		if mode == 0 and endless_song_mode >= 0 and not replay_active:
 			profile_id = endless_song_mode
-		var reaction := SongReactivity.profile(profile_id) if profile_id >= 0 else {}
-		var energy := SongReactivity.sample(reaction,"energy",audio_time)
-		var treble := SongReactivity.sample(reaction,"treble",audio_time)
-		var pitch := SongReactivity.sample(reaction,"pitch",audio_time,0.5)
-		var strike := SongReactivity.lightning(reaction,profile_id,audio_time)
+			visual_duration = float(song_level.duration)
+		var visual := SongReactivity.visual(profile_id,cues,cue_time,visual_duration)
+		var energy := visual.x
+		var treble := visual.y
+		var pitch := visual.z
+		var strike := SongReactivity.lightning(profile_id,cues,cue_time)
 		reactive_sky.set_shader_parameter("audio_energy",energy)
 		reactive_sky.set_shader_parameter("audio_treble",treble)
 		reactive_sky.set_shader_parameter("audio_pitch",pitch)

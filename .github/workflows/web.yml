@@ -69,22 +69,6 @@ jobs:
           fi
           test -s audio/generated/soundtrack.ogg
           test -s audio/generated/soundtrack_intensity.ogg
-      - name: Analyze exact campaign recordings
-        timeout-minutes: 5
-        run: |
-          set -euo pipefail
-          if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y ffmpeg
-          fi
-          if python3 -c 'import numpy' 2>/dev/null; then
-            python3 tools/analyze_song_reactivity.py
-          else
-            python3 -m venv /tmp/velocity-reactivity-venv
-            /tmp/velocity-reactivity-venv/bin/pip install 'numpy>=1.26,<3'
-            /tmp/velocity-reactivity-venv/bin/python tools/analyze_song_reactivity.py
-          fi
-          test -s audio/generated/song_reactivity.json
       - name: Import and validate project
         run: |
           set -euo pipefail
@@ -93,6 +77,12 @@ jobs:
             echo "::error::Godot import or GDScript parser failed"
             exit 1
           fi
+      - name: Validate authored musical choreography
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script res://tests/authored_music.gd 2>&1 | tee /tmp/godot-authored-music.log
+          grep -F 'AUTHORED MUSIC PASS: 22 song scores and exact cue effects' /tmp/godot-authored-music.log
       - name: Headless game startup smoke test
         run: |
           set -euo pipefail

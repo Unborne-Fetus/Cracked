@@ -29,6 +29,7 @@ const CHORUS_CUES := {6:[2,4],7:[],8:[1,3,4],9:[4,5],10:[2,4,6,8],11:[1,3],12:[2
 
 const VALID_GEOMETRY := ["", "WIDE BASIN","TURN","BANKED TURN","LONG DESCENT","HILLS","S CURVE","CHICANE","CAMBER WAVE","BANKED DESCENT","GRAND TURN","DESCENDING SWEEP","DOUBLE BEND","WAVE RUN","CREST RUN","WIDE SLALOM","BANKED BOWL","360 BANK"]
 const VALID_ACCENTS := ["","lightning","meteor","comet","wave"]
+const SongReactivity = preload("res://scripts/song_reactivity.gd")
 
 # Reject invalid charts as a unit rather than creating a partial arrangement.
 # Unsorted valid entries are supported; identical times would be ambiguous.
@@ -50,6 +51,14 @@ static func valid_custom_chart(candidate: Array, duration: float) -> bool:
 			return false
 		if not item.get("geometry","") in VALID_GEOMETRY or not item.get("accent","") in VALID_ACCENTS:
 			return false
+		if item.has("gesture") and (not item["gesture"] is String or not SongReactivity.GESTURES.has(item["gesture"])):
+			return false
+		if item.has("grade_keys"):
+			if not item["grade_keys"] is Array or item["grade_keys"].size() < 2 or item["grade_keys"].size() > 128:
+				return false
+			for value: Variant in item["grade_keys"]:
+				if not (value is int or value is float) or not is_finite(float(value)) or absf(float(value)) > 0.25:
+					return false
 		if item.has("checkpoint") and not item["checkpoint"] is bool:
 			return false
 		if item.has("hook_variant"):
@@ -103,6 +112,10 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float, m
 			cue["label"] = "Provisional stage %02d" % (index+1)
 		cue["checkpoint"] = chorus and seconds > 3.0 and seconds < duration-5.0
 		cue["hook_variant"] = int(item.get("hook_variant",0)) if cue["checkpoint"] else 0
+		if item.has("gesture"):
+			cue["gesture"] = item["gesture"]
+		if item.has("grade_keys"):
+			cue["grade_keys"] = item["grade_keys"]
 		cues.append(cue)
 	cues.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a["time"]) < float(b["time"]))
 	return cues

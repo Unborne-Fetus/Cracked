@@ -1,10 +1,23 @@
-# Recording-specific track and sky choreography
+# Song-authored choreography
 
-Run `python3 tools/analyze_song_reactivity.py` with NumPy and ffmpeg before running or exporting a local copy. The Web pipeline does this automatically. The generated JSON contains quantized control curves only, not audio. It is matched against the exact shipped master hashes; alternate recordings and missing profiles retain their authored track.
+The campaign uses a designer-authored score, not automatic waveform-to-terrain conversion. The optional experimental Python analyzer is no longer a build prerequisite or a runtime input.
 
-- Each recording contributes a smoothed harmonic lead-pitch estimate, energy, treble and spectral onset curves sampled every quarter second. The two Eddie Johns tracks weight the lead-pitch contour most strongly. This is not isolated vocal transcription: instruments and octave ambiguity may affect the estimate.
-- Campaign terrain is generated ahead of the rider using the existing distance/time mapping; render geometry, physics and replay retain the same points. Terrain grade is bounded and eased at chunk seams, and opening practice, checkpoint sections and special banks are preserved.
-- Sky and lane colors follow the recording clock, with a local cloud/bolt effect for unusually bass-dominant transients in It's Raining Men. Candidates are heuristic, not verified thunder timestamps; they require listening QA. No full-screen white strobe.
-- Existing hazards, level modifiers, checkpoint timestamps and music playback rate are unchanged. Endless receives reactive sky and line colors when a known master plays, not campaign-shaped terrain.
+- Each of the 22 modes has its own arrangement in scripts/song_reactivity.gd, aligned with the existing song cue chart. Each named gesture controls road slope, sky intensity, color richness and sky register.
+- Magic Party and More Spell on You use vocal/answer gestures with prominent rising and falling contours. These are composed design gestures, not an isolated vocal transcription. Each phrase can be refined with exact recording timestamps and explicit grade keys.
+- It's Raining Men uses calm opening, gathering storm, rolling storm and release sections; localized lightning is triggered ONLY by explicit lightning accents. The existing 97.11s and 221.33s candidates are not confirmed thunder timestamps. Thunderstruck also uses charted electric accents.
+- Other levels use individual arrangements with piano, guitar riff, disco groove, spotlight, call/response, or drive gestures as appropriate. Tutorial grade is capped at 0.045 rad. Special banks, opening practice, and checkpoint terrain retain the original safeguards.
+- Geometry uses the same deterministic points for physics, rendering and replays. Visuals sample the recording clock, so pausing/seeking does not accumulate missed flashes.
+- Alternate recordings use provisional arrangement shapes and no old-master lightning. For exact effects on another recording, provide a custom cue chart.
+- Existing speed, hazards, checkpoint positions and level modifiers remain in place.
 
-Acceptance: run the existing Godot regression suite, then listen/play through Magic Party and It's Raining Men; verify audible note-to-grade correlation and validate the candidate thunder cues against the recording.
+## Refining by listening
+
+Use user://<stem>.cues.json (local) or audio/levels/<stem>.cues.json (bundled). The existing custom chart resolver accepts cue seconds, hue, geometry, accent, checkpoint, and hook_variant; it now also accepts an optional gesture name and grade_keys array. The latter contains 2–128 signed grade values in radians between -0.25 and 0.25, interpolated over that cue's interval. Example (illustrative timing only):
+
+```json
+{"cues":[{"time":0,"gesture":"coast"},{"time":8,"gesture":"vocal","grade_keys":[0,0.18,-0.12,0]},{"time":16,"gesture":"storm","accent":"lightning"},{"time":20,"gesture":"fall"}]}
+```
+
+Custom charts replace the arrangement chart, so retain the other relevant cue entries. Record exact audible vocal rises/falls, sustained high notes, thunder, and instrumental breaks while playing the exact master. Add corresponding cues or keyframes. No audio or lyrics need to be stored in the chart.
+
+CI validates authored cue counts, bounded slopes, alternate-recording isolation, lightning windows, and custom grade keys, then runs the existing gameplay and checkpoint tests. Listening QA is still required before any cue is called note-accurate.
