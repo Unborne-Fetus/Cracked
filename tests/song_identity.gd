@@ -297,9 +297,9 @@ func _audit() -> void:
 		var course: Node3D = Course.new()
 		course.set("song_mode_id",mode)
 		course.set("extra_song",metadata)
-		course.set("tutorial_layout",mode==6)
+		course.set("tutorial_layout",mode==25)
 		course.set("song_sections",sections)
-		var lane_offset := float(metadata.get("offset",22.0 if mode==6 else 30.0))
+		var lane_offset := float(metadata.get("offset",22.0 if mode==25 else 30.0))
 		for section_index in range(sections.size()):
 			var section: Dictionary = sections[section_index]
 			for row in range(2):

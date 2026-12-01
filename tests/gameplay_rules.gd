@@ -1415,6 +1415,22 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 	const Modifiers = preload("res://scripts/song_modifiers.gd")
 	var soundtrack: Node = game.get("song_level")
+	# New slots must retain stable IDs and transfer only the tutorial role.
+	if SongLevel.TUTORIAL != 19 or SongLevel.metadata_for(0).get("file") != "starman" or SongLevel.metadata_for(19).get("file") != "old_time_rock_and_roll" or SongLevel.metadata_for(20).get("file") != "sexbomb" or SongLevel.metadata_for(21).get("file") != "ymca":
+		_fail("Song IDs or tutorial identity changed.")
+		return false
+	if SongLevel.speed_for(0) <= SongLevel.speed_for(19):
+		_fail("Starman is not faster than the tutorial.")
+		return false
+	var classics := Modifiers.for_mode(25)
+	if classics.get("name") != "The Classics" or not str(classics.get("hazard","")).is_empty() or Modifiers.steering_kind(classics,0.0) != "":
+		_fail("The Classics must use unmodified gameplay.")
+		return false
+	for time: float in [0.0,17.0,77.0]:
+		for input_value: float in [-1.0,0.0,1.0]:
+			if Modifiers.steering(classics,time,input_value,0.25) != Modifiers.steering({},time,input_value,0.25):
+				_fail("The Classics changed baseline steering.")
+				return false
 	# A malformed custom chart must never replace a valid bundled chart.
 	for invalid: Array in [
 		[{"time":10,"hue":{"bad":true}}],

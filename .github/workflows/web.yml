@@ -116,7 +116,7 @@ jobs:
           fi
           test "$(grep -cE '^(AUDIO|PREVIEW) CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -eq 22
           test "$(grep -c '^AUDIO CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -ge 18
-      - name: Verify all 19 songs have distinct route fingerprints
+      - name: Verify 19 established songs have distinct route fingerprints
         timeout-minutes: 2
         run: |
           set -euo pipefail
@@ -135,7 +135,7 @@ jobs:
             echo "::error::Campaign checkpoint restoration failed"
             exit 1
           fi
-          test "$(grep -c '^CHECKPOINT PASS mode=' /tmp/godot-checkpoints.log)" -eq 19
+          test "$(grep -c '^CHECKPOINT PASS mode=' /tmp/godot-checkpoints.log)" -eq 22
           grep -F 'CHECKPOINT PASS: all 22 campaign routes' /tmp/godot-checkpoints.log
       - name: Export HTML5 with a unique release path
         env:
