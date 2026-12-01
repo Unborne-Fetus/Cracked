@@ -43,6 +43,7 @@ var song_import_status := ""
 var song_import_dialog: FileDialog
 var song_import_button: Button
 var _web_focus_callback: JavaScriptObject
+var _web_pause_pending := false
 var touch_buttons: Array[Button] = []
 var touch_ui_active := false
 var reactive_sky: ShaderMaterial
@@ -224,7 +225,9 @@ func _ready() -> void:
 # A backgrounded browser or unfocused window can suspend physics without
 # suspending the audio backend. Pause both clocks; resume is always explicit.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	# Web canvas focus changes are not equivalent to hiding the game tab.
+	# The visibility event below is the sole browser background signal.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not OS.has_feature("web"):
 		_pause_song_on_focus_loss()
 
 func _pause_song_on_focus_loss() -> void:
@@ -241,26 +244,32 @@ func _install_web_focus_guard() -> void:
 	window.velocityFocusCallback = _web_focus_callback
 	JavaScriptBridge.eval("""(() => {
 		window.velocityFocusCleanup?.();
-		window.velocityFocusLost = false;
-		const lose = () => {
-			window.velocityFocusLost = true;
-			window.velocityFocusCallback?.();
+		const visibility = () => {
+			if (document.hidden) window.velocityFocusCallback?.();
 		};
-		const visibility = () => { if (document.hidden) lose(); };
 		document.addEventListener('visibilitychange', visibility);
-		window.addEventListener('blur', lose);
+		window.addEventListener('pagehide', visibility);
 		window.velocityFocusCleanup = () => {
 			document.removeEventListener('visibilitychange', visibility);
-			window.removeEventListener('blur', lose);
+			window.removeEventListener('pagehide', visibility);
 		};
 	})()""",true)
 
 func _on_web_focus_loss(_args: Array) -> void:
+	# Do not mutate UI, pause audio, or reenter JavaScript from the
+	# browser callback. Consume the event on the engine thread instead.
+	_web_pause_pending = true
+	_consume_web_focus_loss.call_deferred()
+
+func _consume_web_focus_loss() -> void:
+	if not _web_pause_pending:
+		return
+	_web_pause_pending = false
 	_pause_song_on_focus_loss()
 
 func _exit_tree() -> void:
 	if OS.has_feature("web") and _web_focus_callback != null:
-		JavaScriptBridge.eval("window.velocityFocusCleanup?.(); window.velocityFocusCallback = null; window.velocityFocusLost = false;",true)
+		JavaScriptBridge.eval("window.velocityFocusCleanup?.(); window.velocityFocusCallback = null;",true)
 		_web_focus_callback = null
 
 func _is_song_mode() -> bool:
@@ -369,11 +378,9 @@ func _restart() -> void:
 	_update_hud()
 
 func _physics_process(delta: float) -> void:
-	# Consume a latched event before advancing either clock, even if the
-	# browser suspended the engine before the callback could run.
-	if OS.has_feature("web") and _web_focus_callback != null:
-		if JavaScriptBridge.eval("(() => { const lost = window.velocityFocusLost === true; window.velocityFocusLost = false; return lost || document.hidden; })()",true) == true:
-			_pause_song_on_focus_loss()
+	# No synchronous JS calls in the hot physics loop. A latched browser
+	# event is consumed locally before either simulation clock advances.
+	_consume_web_focus_loss()
 	if replay_active or paused or run_finished:
 		return
 	run_time += delta
@@ -1290,10 +1297,8 @@ func _set_paused(value: bool) -> void:
 	if choosing_initial_level and not value:
 		return
 	paused = value
-	if not value and OS.has_feature("web") and _web_focus_callback != null:
-		# A click on Resume acknowledges the last blur. Otherwise a latched
-		# event from the suspended tab can immediately pause the run again.
-		JavaScriptBridge.eval("window.velocityFocusLost = false;",true)
+	if not value:
+		_web_pause_pending = false
 	if value:
 		orbit_drag = false
 	effects.set_paused(value)
