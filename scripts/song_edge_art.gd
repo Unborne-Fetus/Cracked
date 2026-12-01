@@ -23,6 +23,58 @@ const SHAPES := {
 	24: [Vector2(0,0),Vector2(5,12),Vector2(10,0),Vector2(15,12),Vector2(20,0) ]
 }
 
+# Each road's surface has an independent visual rhythm. Geometry and
+# colliders are not modified by this purely decorative layer.
+# [pattern, distance per band, column group, cross-grid stride, hue offset]
+const ROAD_STYLES := {
+	6: [0,84.0,5,4,0.04], # spaced orbital runway
+	7: [1,32.0,3,3,0.09], # dance floor
+	8: [2,68.0,4,4,0.02], # stage-light chevrons
+	9: [3,38.0,5,3,0.13], # diamond illusion
+	10: [4,55.0,4,3,0.10], # hypnotic diagonal weave
+	11: [2,42.0,3,2,0.04], # flame tongues
+	12: [5,54.0,2,4,0.08], # rain streaks
+	13: [6,48.0,5,3,0.07], # ascending brass steps
+	14: [5,30.0,4,3,0.11], # guitar fretboard
+	15: [0,112.0,3,5,0.12], # launch runway
+	16: [4,28.0,2,3,0.06], # lightning zigzag
+	17: [6,72.0,2,2,0.04], # royal piano keys
+	18: [7,66.0,4,4,0.02], # racing shoulders
+	19: [3,46.0,3,3,0.04], # fireball tiles
+	20: [1,24.0,5,2,0.15], # disco checkerboard
+	21: [3,58.0,4,3,0.09], # marquee diamonds
+	22: [0,76.0,6,3,0.10], # broad lifeline corridor
+	23: [6,36.0,3,3,0.12], # equalizer stairs
+	24: [7,44.0,3,2,0.08] # warning shoulders
+}
+
+static func road_style(mode: int) -> Array:
+	return ROAD_STYLES.get(mode,[])
+
+static func road_weights(style: Array, band: int, columns: int) -> PackedFloat32Array:
+	var weights := PackedFloat32Array()
+	weights.resize(columns)
+	if style.is_empty():
+		return weights
+	var pattern := int(style[0])
+	var group := maxi(1,int(style[2]))
+	for column in range(columns):
+		var mirror := mini(column,columns-1-column)
+		var block := int(column/group)
+		var mirrored_block := int(mirror/group)
+		var lit := false
+		match pattern:
+			0: lit = posmod(block,3)==1 and posmod(band,4)!=3
+			1: lit = posmod(block+band,2)==0
+			2: lit = posmod(mirrored_block+band,4)==0
+			3: lit = posmod(mirrored_block+mini(posmod(band,4),4-posmod(band,4)),4)==0
+			4: lit = posmod(block+mini(posmod(band,6),6-posmod(band,6)),4)==0
+			5: lit = posmod(block,3)==0 and posmod(band+block,4)!=0
+			6: lit = posmod(block,5)<posmod(band,4)+1
+			7: lit = mirror<group and posmod(band,3)!=2
+		weights[column]=0.72 if lit else 0.0
+	return weights
+
 static func shape_for(mode: int) -> Array:
 	return SHAPES.get(mode,SHAPES[6])
 

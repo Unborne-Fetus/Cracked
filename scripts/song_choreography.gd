@@ -53,7 +53,7 @@ const HOOKS := {
 }
 # More Spell on You has two acoustically recurring phrase families.
 # Alternate hook uses a distinct road shape, challenge order and lane phrase.
-const ALTERNATE_HOOKS := {10: [["GRAND TURN","WAVE RUN","BANKED TURN","DOUBLE BEND"],["gate","pillars","weave","offset"],[0.0,0.65,-0.65,0.0]]}
+const ALTERNATE_HOOKS := {7: [["BANKED TURN","CHICANE","WAVE RUN","CREST RUN"],["offset","pillars","slalom","gate"],[0.75,0.25,-0.25,-0.75]],10: [["GRAND TURN","WAVE RUN","BANKED TURN","DOUBLE BEND"],["gate","pillars","weave","offset"],[0.0,0.65,-0.65,0.0]]}
 
 static func hook_for(mode: int, variant: int = 0) -> Array:
 	if variant == 1 and ALTERNATE_HOOKS.has(mode):

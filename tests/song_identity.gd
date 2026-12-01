@@ -18,6 +18,48 @@ func fail(message: String) -> void:
 	quit(1)
 
 func _audit() -> void:
+	var road_signatures: Dictionary = {}
+	for mode in range(6,25):
+		var style: Array = SongEdgeArt.road_style(mode)
+		if style.size()!=5 or float(style[1])<=0.0 or int(style[3])<2 or int(style[3])>5:
+			fail("mode %d lacks a valid road surface style" % mode)
+			return
+		var sampled: Array = [style[1],style[3]]
+		for band in range(12):
+			var weights := SongEdgeArt.road_weights(style,band,30)
+			if weights.size()!=30:
+				fail("road pattern has invalid tessellation size")
+				return
+			for weight: float in weights:
+				if weight<0.0 or weight>0.72+0.00001:
+					fail("road pattern exceeds decorative brightness")
+					return
+			sampled.append(str(weights))
+		var signature := str(sampled)
+		if road_signatures.has(signature):
+			fail("mode %d duplicates another road surface pattern" % mode)
+			return
+		road_signatures[signature]=mode
+	# Bound the measured recurrence windows; do not carry hooks over unrelated passages.
+	var windows: Dictionary = {16:[[164,175,0],[224,236,0]],7:[[51.5,59.5,0],[105,113,0],[126,134,1],[142,150,1]],17:[[81.5,89.5,0],[106,114,0],[154.5,162.5,0]],18:[[64.5,76.5,0],[126,138,0]],24:[[60.5,68.5,0],[104.5,112.5,0]]}
+	for mode: int in windows:
+		var chart: Array = SongChart.CHARTS[mode]
+		var count := 0
+		for i in range(chart.size()):
+			var cue: Dictionary = chart[i]
+			if not bool(cue.get("checkpoint",false)):
+				continue
+			count += 1
+			var matched := false
+			for expected: Array in windows[mode]:
+				if float(cue["time"])==float(expected[0]) and i+1<chart.size() and float(chart[i+1]["time"])==float(expected[1]) and int(cue.get("hook_variant",0))==int(expected[2]):
+					matched = true
+			if not matched:
+				fail("mode %d has an unsupported recurrence window" % mode)
+				return
+		if count != windows[mode].size():
+			fail("mode %d lost recurrence windows" % mode)
+			return
 	# Recurrence candidates from the supplied masters, not assumed choruses.
 	if SongChart.CHORUS_CUES[6] != [2,4] or not SongChart.CHORUS_CUES[7].is_empty() or SongChart.CHORUS_CUES[9] != [4,5]:
 		fail("unsupported recurring phrases returned to legacy cue charts")

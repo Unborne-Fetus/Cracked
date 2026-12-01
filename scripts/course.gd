@@ -1463,6 +1463,12 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 	node.set_meta("loop_top",top)
 	node.set_meta("loop_bottom",bottom)
 	node.set_meta("loop_bounds",row_bounds)
+	var road_style: Array = SongEdgeArt.road_style(song_mode_id) if song_layout else []
+	var road_weights0 := PackedFloat32Array()
+	var road_weights1 := PackedFloat32Array()
+	var prior_band := -2147483647
+	var next_band := -2147483647
+	var cross_stride := int(road_style[3]) if not road_style.is_empty() else (2 if song_layout else 4)
 	for i in range(STEPS):
 		var s0 := start_s + float(i) * step_length
 		var s1 := s0 + step_length
@@ -1470,6 +1476,19 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 		var width1 := width_for_kind(kind, float(i + 1) / float(STEPS))
 		var dark0 := track_color(s0, 0.0, 0.72, 0.105)
 		var dark1 := track_color(s1, 0.0, 0.72, 0.105)
+		var art0 := dark0
+		var art1 := dark1
+		if not road_style.is_empty():
+			var band0 := floori(s0/float(road_style[1]))
+			var band1 := floori(s1/float(road_style[1]))
+			if band0 != prior_band:
+				road_weights0 = SongEdgeArt.road_weights(road_style,band0,CROSS_STEPS)
+				prior_band = band0
+			if band1 != next_band:
+				road_weights1 = road_weights0 if band0 == band1 else SongEdgeArt.road_weights(road_style,band1,CROSS_STEPS)
+				next_band = band1
+			art0 = track_color(s0,float(road_style[4]),0.65,0.25)
+			art1 = track_color(s1,float(road_style[4]),0.65,0.25)
 		var underside0 := track_color(s0, 0.02, 0.65, 0.065)
 		var underside1 := track_color(s1, 0.02, 0.65, 0.065)
 		var line0 := track_color(s0)
@@ -1502,8 +1521,10 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 			if kind == "SLIPSTREAM":
 				stream0 = _profile_envelope(float(i)) * (1.0 - smoothstep(7.0, 12.0, absf((z0 + z1) * 0.5 - slipstream_center(index, float(i)))))
 				stream1 = _profile_envelope(float(i + 1)) * (1.0 - smoothstep(7.0, 12.0, absf((next_z0 + next_z1) * 0.5 - slipstream_center(index, float(i + 1)))))
-			var color0 := dark0.lerp(Color(0.11, 0.36, 0.65), shortcut0 * 0.85).lerp(Color(0.03, 0.58, 0.26), recovery0)
-			var color1 := dark1.lerp(Color(0.11, 0.36, 0.65), shortcut1 * 0.85).lerp(Color(0.03, 0.58, 0.26), recovery1)
+			var base0 := dark0.lerp(art0,road_weights0[j]) if not road_style.is_empty() else dark0
+			var base1 := dark1.lerp(art1,road_weights1[j]) if not road_style.is_empty() else dark1
+			var color0 := base0.lerp(Color(0.11, 0.36, 0.65), shortcut0 * 0.85).lerp(Color(0.03, 0.58, 0.26), recovery0)
+			var color1 := base1.lerp(Color(0.11, 0.36, 0.65), shortcut1 * 0.85).lerp(Color(0.03, 0.58, 0.26), recovery1)
 			if kind in ["SPLIT ROUTE", "STACKED ROUTES", "LOOP ROUTE"]:
 				var branch_color := Color(0.25, 0.10, 0.035) if z0+z1 < 0.0 else Color(0.025, 0.20, 0.27)
 				color0 = color0.lerp(branch_color, _branch_envelope(float(i))*0.72)
@@ -1519,7 +1540,7 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 			for v: Vector3 in [bb, bd, ba, ba, bd, bc]:
 				faces.append(v)
 			# Both running-surface grid and collider use the same tessellation.
-			if i % (2 if song_layout else 4) == 0:
+			if i % cross_stride == 0:
 				_line(grid, grid_top[vertex], grid_top[vertex + 1], cross_line, cross_line)
 				_line(grid, grid_bottom[vertex], grid_bottom[vertex + 1], under_cross_line, under_cross_line)
 		for j in range(CROSS_STEPS + 1):
