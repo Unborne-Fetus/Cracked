@@ -55,7 +55,24 @@ func _audit() -> void:
 		if position < origin + 2.70 or position > origin + 3.001:
 			fail("stationary playhead pinned or skipped timeline: %.3f" % position)
 			return
-	print("CLOCK DRIFT PASS: bounded recovery in both directions, no stale-position jump or freeze")
+	# A nonstationary but stale decoder can reset the old stationary
+	# detector every frame. Exercise this at both normal and quarter speed.
+	for rate: float in [1.0,0.25]:
+		song.call("_reset_clock_observation")
+		var position := 30.0
+		for frame in range(360):
+			var step := dt*rate
+			var reading := 30.0 + (0.005 if frame%2==0 else 0.0)
+			var confirmed := bool(song.call("observe_audio_clock",reading,step))
+			var next: float = song.call("_position_from_observation",position,reading,0.01*rate,0.05*rate,step,confirmed)
+			if next<position+0.499*step or next>position+2.001*step:
+				fail("jittering decoder froze or skipped the timeline at rate %.2f" % rate)
+				return
+			position=next
+		if position<30.0+5.9*rate:
+			fail("jittering decoder stalled gameplay at rate %.2f" % rate)
+			return
+	print("CLOCK DRIFT PASS: bounded recovery, no frozen or jittering playhead stall at normal or quarter speed")
 	var recorded := 0
 	for index in range(19):
 		song.call("prepare",index)
