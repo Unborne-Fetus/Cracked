@@ -18,11 +18,26 @@ func fail(message: String) -> void:
 	quit(1)
 
 func _audit() -> void:
+	var new_themes: Dictionary = {}
+	for mode in range(25,28):
+		var theme := int(SongLevel.metadata_for(mode-6)["theme"])
+		if theme<19 or new_themes.has(theme) or not SongScenery.STAGES.has(theme) or not SongSky.HORIZONS.has(theme+1):
+			fail("new track %d has a missing or duplicated theme" % mode)
+			return
+		new_themes[theme]=true
+		var points: Array[Transform3D] = [Transform3D.IDENTITY,Transform3D(Basis.IDENTITY,Vector3(0,0,-200))]
+		var parent := Node3D.new()
+		SongScenery.decorate(parent,points,1,theme)
+		if parent.get_child_count()<2 or parent.get_child(0).mesh==null:
+			fail("new track %d has missing scenery" % mode)
+			parent.free()
+			return
+		parent.free()
 	var horizon_signatures: Dictionary = {}
 	var hero_material := ShaderMaterial.new()
 	hero_material.shader = SkyShader
 	var previous_hero := -1.0
-	for variant in range(20):
+	for variant in range(23):
 		var profile := SongSky.horizon(variant)
 		var signature := str(profile)
 		if horizon_signatures.has(signature) or profile.size()!=6:
@@ -34,7 +49,7 @@ func _audit() -> void:
 			fail("sky horizon %d failed material assignment" % variant)
 			return
 	# Road art must follow recording time, not changing travel speed.
-	for mode in range(6,25):
+	for mode in range(6,28):
 		var style := SongEdgeArt.road_style(mode)
 		var fallback := SongEdgeArt.road_band(mode,-1,30.0,1000.0)
 		if fallback!=floori(1000.0/float(style[1])) or SongEdgeArt.road_band(mode,mode,-1.0,1000.0)!=fallback:
@@ -65,7 +80,7 @@ func _audit() -> void:
 				fail("mode %d alternate chart inherited master-specific cues" % mode)
 				return
 	var road_signatures: Dictionary = {}
-	for mode in range(6,25):
+	for mode in range(6,28):
 		var style: Array = SongEdgeArt.road_style(mode)
 		if style.size()!=5 or float(style[1])<=0.0 or int(style[3])<2 or int(style[3])>5:
 			fail("mode %d lacks a valid road surface style" % mode)
@@ -121,7 +136,7 @@ func _audit() -> void:
 		return
 
 	var edge_signatures: Dictionary = {}
-	for mode in range(6,25):
+	for mode in range(6,28):
 		var shape: Array = SongEdgeArt.shape_for(mode)
 		var key := str(shape)
 		if shape.size()<4 or edge_signatures.has(key):
@@ -150,7 +165,7 @@ func _audit() -> void:
 					return
 
 	var row_signatures: Dictionary = {}
-	for id in range(6,25):
+	for id in range(6,28):
 		if id in [21,22]:
 			continue
 		var previous := 0.0
@@ -171,7 +186,7 @@ func _audit() -> void:
 	# Measured recordings use a song-specific phrase cadence, with a safe
 	# fallback for missing or alternate masters.
 	var cadence_signatures: Dictionary = {}
-	for id in range(6,25):
+	for id in range(6,28):
 		var calm := Choreography.phrase_seconds(id,id,0.0)
 		var peak := Choreography.phrase_seconds(id,id,1.0)
 		if calm < 2.8 or calm > 4.5 or peak < 2.8 or peak > calm:
@@ -208,7 +223,7 @@ func _audit() -> void:
 		fail("song sky did not disable its tint mix outside an active song phase")
 		return
 	var valid_challenges := ["orbit","pillars","slalom","gate","weave","offset","spotlight","heat"]
-	for mode in range(6,25):
+	for mode in range(6,28):
 		var profile: Dictionary = Choreography.profile(mode)
 		if profile.is_empty() or not Choreography.HOOKS.has(mode) or not Choreography.MOTIFS.has(mode):
 			fail("mode %d is missing a complete song identity" % mode)
@@ -381,8 +396,8 @@ func _audit() -> void:
 		if geometries.size() < 3:
 			fail("mode %d generated a visually repetitive route" % mode)
 			return
-	if unique_themes.size()!=19 or unique_catalog_routes.size()!=16 or unique_generated_routes.size()!=19 or unique_landmarks.size()!=19:
-		fail("expected 19 scenery themes and 16 distinct catalog routes")
+	if unique_themes.size()!=22 or unique_catalog_routes.size()!=19 or unique_generated_routes.size()!=22 or unique_landmarks.size()!=22:
+		fail("expected 22 scenery themes and 19 distinct catalog routes")
 		return
-	print("SONG IDENTITY PASS: 19 unique authored track signatures")
+	print("SONG IDENTITY PASS: 22 unique authored track signatures")
 	quit(0)

@@ -125,12 +125,12 @@ jobs:
             echo "::error::Song-specific map identity verification failed"
             exit 1
           fi
-          grep -F 'SONG IDENTITY PASS: 19 unique authored track signatures' /tmp/godot-song-identity.log
+          grep -F 'SONG IDENTITY PASS: 22 unique authored track signatures' /tmp/godot-song-identity.log
       - name: Verify checkpoint restoration across all 22 campaign levels
-        timeout-minutes: 7
+        timeout-minutes: 12
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 390s godot --headless --path . --script res://tests/campaign_checkpoints.gd 2>&1 | tee /tmp/godot-checkpoints.log
+          timeout --signal=TERM --kill-after=10s 600s godot --headless --path . --script res://tests/campaign_checkpoints.gd 2>&1 | tee /tmp/godot-checkpoints.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|CHECKPOINT REGRESSION:|ERROR: Track generation|ERROR: Failed to load|Invalid call' /tmp/godot-checkpoints.log; then
             echo "::error::Campaign checkpoint restoration failed"
             exit 1

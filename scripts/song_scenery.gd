@@ -137,7 +137,10 @@ const STAGES := {
 	15: [1.55,230,345,15,115,0.15,0.72,2,1],
 	16: [1.05,245,325,0,65,0.2,0.55,5,0],
 	17: [1.48,250,390,0,95,0.29,0.79,3,1],
-	18: [1.2,275,400,0,35,0.18,0.67,5,0]
+	18: [1.2,275,400,0,35,0.18,0.67,5,0],
+	19: [1.22,280,355,8,45,0.22,0.73,4,1],
+	20: [1.38,290,420,30,120,0.19,0.81,3,2],
+	21: [1.42,300,445,50,160,0.32,0.70,2,0]
 }
 
 static func decorate(parent: Node3D, points: Array[Transform3D], index: int, theme: int, section: Dictionary = {}) -> void:
@@ -307,6 +310,21 @@ static func _extra_sign(lines: Array[PackedVector2Array], theme: int, index: int
 			lines.append(_ring(Vector2(0,42),Vector2(3,3)))
 			lines.append(PackedVector2Array([Vector2(-72,110),Vector2(-91,92),Vector2(-72,74)]))
 			lines.append(PackedVector2Array([Vector2(72,110),Vector2(91,92),Vector2(72,74)]))
+		19: # Classic rock jukebox
+			color = Color(1.0,0.56,0.18)
+			lines.append(PackedVector2Array([Vector2(-48,0),Vector2(-48,80),Vector2(-30,110),Vector2(30,110),Vector2(48,80),Vector2(48,0),Vector2(-48,0)]))
+			lines.append(_ring(Vector2(0,68),Vector2(27,27)))
+			lines.append(_ring(Vector2(0,68),Vector2(9,9)))
+		20: # Funk stage: microphone and rhythm arcs
+			color = Color(1.0,0.25,0.62)
+			lines.append(_ring(Vector2(0,95),Vector2(24,34)))
+			lines.append(PackedVector2Array([Vector2(-12,62),Vector2(-8,12),Vector2(8,12),Vector2(12,62)]))
+			lines.append(_wave(Vector2(0,48),140.0,12.0,2.0))
+		21: # Disco prism and four directional shapes
+			color = Color(0.3,0.95,1.0)
+			lines.append(_polygon(Vector2(0,72),Vector2(54,54),4,PI*0.5))
+			for x: float in [-45.0,-15.0,15.0,45.0]:
+				lines.append(PackedVector2Array([Vector2(x-10,10),Vector2(x,30),Vector2(x+10,10)]))
 	return color
 
 static func _polygon(center: Vector2, radius: Vector2, sides: int, phase: float = 0.0) -> PackedVector2Array:
@@ -446,6 +464,9 @@ static func _alternate_sign(lines: Array[PackedVector2Array], theme: int, varian
 			else:
 				lines.append(PackedVector2Array([Vector2(-70,15),Vector2(-70,63),Vector2(-46,63),Vector2(-46,99),Vector2(-16,99),Vector2(-16,42),Vector2(10,42),Vector2(10,124),Vector2(35,124),Vector2(35,77),Vector2(64,77),Vector2(64,15),Vector2(-70,15)]))
 				lines.append(_star(Vector2(10,143),12.0))
+		19, 20, 21:
+			ink = _extra_sign(lines,theme,index)
+			lines.append(_ring(Vector2(0,70),Vector2(64,64)))
 		_:
 			lines.append(_polygon(Vector2(0,70),Vector2(55,55),6))
 			lines.append(_star(Vector2(0,70),30.0))

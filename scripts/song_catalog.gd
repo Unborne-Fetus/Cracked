@@ -740,7 +740,7 @@ const EXTRA_LEVELS := [
     "speed": 45,
     "gap": 54,
     "offset": 12,
-    "theme": 8,
+    "theme": 19,
     "hues": [
       0.1,
       0.05,
@@ -772,7 +772,7 @@ const EXTRA_LEVELS := [
     "speed": 77,
     "gap": 39,
     "offset": 25,
-    "theme": 1,
+    "theme": 20,
     "hues": [
       0.92,
       0.82,
@@ -803,7 +803,7 @@ const EXTRA_LEVELS := [
     "speed": 84,
     "gap": 38,
     "offset": 28,
-    "theme": 14,
+    "theme": 21,
     "hues": [
       0.13,
       0.53,

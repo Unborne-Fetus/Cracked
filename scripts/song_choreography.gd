@@ -8,9 +8,9 @@ const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 # are normalized to the authored safe offset; these are design signatures, not
 # claims that estimated beat grids are certified musical downbeats.
 const SIGNATURES := {
-	25: {"lanes":[0.0,-0.4,0.0,0.4],"challenges":["gate","pillars","gate","weave"],"shapes":[1,3,8],"calm":["WIDE BASIN","LONG DESCENT","TURN"],"surge":["TURN","HILLS","BANKED TURN"]},
+	25: {"lanes":[0.0,-0.4,0.0,0.4],"challenges":["gate","pillars","gate","weave"],"shapes":[1,3,8],"calm":["WIDE BASIN","TURN","LONG DESCENT"],"surge":["TURN","HILLS","BANKED TURN"]},
 	26: {"lanes":[-0.8,0.0,0.8,0.4,-0.4],"challenges":["weave","gate","offset","pillars"],"shapes":[8,13,4],"calm":["WAVE RUN","WIDE BASIN","S CURVE"],"surge":["DOUBLE BEND","BANKED BOWL","WIDE SLALOM"]},
-	27: {"lanes":[-0.8,0.8,0.0,-0.4,0.4],"challenges":["gate","offset","weave","slalom"],"shapes":[6,10,11],"calm":["WIDE BASIN","CAMBER WAVE","TURN"],"surge":["CHICANE","WIDE SLALOM","BANKED DESCENT"]},
+	27: {"lanes":[-0.8,0.8,0.0,-0.4,0.4],"challenges":["gate","offset","weave","slalom"],"shapes":[6,10,11],"calm":["CAMBER WAVE","WIDE BASIN","TURN"],"surge":["CHICANE","WIDE SLALOM","BANKED DESCENT"]},
 	6: {"lanes":[0.0,-0.72,0.0,0.72,0.28,-0.28],"challenges":["orbit","pillars","slalom","gate","orbit","weave"],"shapes":[3,10,12,8],"calm":["WIDE BASIN","LONG DESCENT","HILLS"],"surge":["CREST RUN","WAVE RUN","GRAND TURN"]},
 	7: {"lanes":[-0.88,-0.42,0.42,0.88,0.42,-0.42],"challenges":["weave","gate","slalom","offset","weave","pillars"],"shapes":[8,11,13,1],"calm":["WIDE BASIN","WAVE RUN","S CURVE"],"surge":["WIDE SLALOM","DOUBLE BEND","BANKED TURN"]},
 	8: {"lanes":[0.0,-0.95,-0.35,0.35,0.95,0.35,-0.35],"challenges":["spotlight","gate","pillars","orbit","weave","slalom"],"shapes":[6,11,4,13],"calm":["WIDE BASIN","LONG DESCENT","GRAND TURN"],"surge":["BANKED BOWL","CREST RUN","GRAND TURN"]},
@@ -34,6 +34,9 @@ const SIGNATURES := {
 # Each hook has its own recognizable road, navigation phrase and silhouette.
 # These recur with the hook but the intervening verses and solos use distinct motifs.
 const HOOKS := {
+	25: [["WIDE BASIN","TURN","LONG DESCENT","HILLS"],["gate","pillars","gate","weave"],[0.0,-0.4,0.0,0.4]],
+	26: [["BANKED BOWL","DOUBLE BEND","WAVE RUN","S CURVE"],["weave","offset","pillars","gate"],[-0.75,0.25,0.75,-0.25]],
+	27: [["CAMBER WAVE","GRAND TURN","WIDE SLALOM","BANKED DESCENT"],["gate","slalom","weave","offset"],[-0.7,0.7,-0.4,0.4]],
 	6: [["CREST RUN","BANKED BOWL","WAVE RUN","GRAND TURN"],["orbit","gate","pillars","weave"],[0.0,-0.55,0.0,0.55]],
 	7: [["WAVE RUN","WIDE SLALOM","S CURVE","DOUBLE BEND"],["weave","gate","offset","weave"],[-0.8,-0.25,0.5,0.8,0.25,-0.5]],
 	8: [["GRAND TURN","WIDE SLALOM","BANKED BOWL","CREST RUN"],["spotlight","gate","spotlight","weave"],[0.0,-0.75,0.75,0.0]],
@@ -65,6 +68,9 @@ static func hook_for(mode: int, variant: int = 0) -> Array:
 
 const TEMPO := {6:101.0,7:120.0,8:130.3,9:126.0,10:133.0,11:148.4,12:136.9,13:139.7,14:145.8,19:173.9,21:143.9,22:134.3,23:145.5}
 const MOTIFS := {
+	25:[["WIDE BASIN","TURN","LONG DESCENT"],["HILLS","WIDE BASIN","BANKED TURN"],["LONG DESCENT","S CURVE","WIDE BASIN"]],
+	26:[["WAVE RUN","S CURVE","DOUBLE BEND"],["BANKED BOWL","CAMBER WAVE","CHICANE"],["WIDE SLALOM","BANKED TURN","DESCENDING SWEEP"]],
+	27:[["CAMBER WAVE","WIDE SLALOM","BANKED TURN"],["WAVE RUN","DOUBLE BEND","GRAND TURN"],["CHICANE","S CURVE","BANKED DESCENT"]],
 	15:[["LONG DESCENT","CREST RUN","DESCENDING SWEEP"],["GRAND TURN","BANKED BOWL","WAVE RUN"],["DOUBLE BEND","CHICANE","CREST RUN"],["WIDE BASIN","BANKED TURN","LONG DESCENT"]],
 	16:[["CAMBER WAVE","CHICANE","DOUBLE BEND"],["BANKED DESCENT","WIDE SLALOM","GRAND TURN"],["CHICANE","WAVE RUN","BANKED BOWL"]],
 	17:[["WIDE BASIN","TURN","BANKED TURN"],["GRAND TURN","BANKED BOWL","CREST RUN"],["CHICANE","DOUBLE BEND","DESCENDING SWEEP"]],
@@ -270,6 +276,9 @@ static func _place_checkpoints(sections: Array[Dictionary], duration: float, pre
 # recording grid by rhythmic_time; the special Vegas and lifeline planners
 # keep their separate rules.
 const ROW_PHRASES := {
+	25: [0.23,0.53,0.83],
+	26: [0.18,0.43,0.71],
+	27: [0.29,0.50,0.76],
 	6: [0.25,0.5,0.75],
 	7: [0.22,0.47,0.74],
 	8: [0.27,0.52,0.78],

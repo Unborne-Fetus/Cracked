@@ -22,7 +22,10 @@ const HORIZONS := {
 	16: [4,0.22,0.21,10.0,0.12,0.98], # marquee
 	17: [10,0.19,0.22,4.0,0.34,0.49], # rescue ring
 	18: [11,0.24,0.19,8.0,0.82,0.54], # soundwave
-	19: [12,0.20,0.22,5.0,0.04,0.13] # warning triangle
+	19: [12,0.20,0.22,5.0,0.04,0.13], # warning triangle
+	20: [2,0.25,0.16,8.0,0.04,0.55], # jukebox dial
+	21: [3,0.24,0.26,11.0,0.96,0.10], # funk stage
+	22: [4,0.26,0.28,12.0,0.16,0.64] # disco prism
 }
 
 static func horizon(variant: int) -> Array:

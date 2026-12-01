@@ -20,7 +20,10 @@ const SHAPES := {
 	21: [Vector2(0,0),Vector2(0,15),Vector2(5,15),Vector2(5,9),Vector2(12,9),Vector2(12,15),Vector2(17,15),Vector2(17,0) ],
 	22: [Vector2(0,0),Vector2(0,9),Vector2(4,9),Vector2(4,15),Vector2(10,15),Vector2(10,9),Vector2(14,9),Vector2(14,0) ],
 	23: [Vector2(0,0),Vector2(3,8),Vector2(6,16),Vector2(9,8),Vector2(12,16),Vector2(15,8),Vector2(18,0) ],
-	24: [Vector2(0,0),Vector2(5,12),Vector2(10,0),Vector2(15,12),Vector2(20,0) ]
+	24: [Vector2(0,0),Vector2(5,12),Vector2(10,0),Vector2(15,12),Vector2(20,0) ],
+	25: [Vector2(0,0),Vector2(0,14),Vector2(3,20),Vector2(15,20),Vector2(18,14),Vector2(18,0)],
+	26: [Vector2(0,0),Vector2(3,7),Vector2(8,19),Vector2(13,19),Vector2(18,7),Vector2(21,0)],
+	27: [Vector2(0,0),Vector2(4,19),Vector2(9,10),Vector2(14,19),Vector2(18,0),Vector2(23,14)]
 }
 
 # Each road's surface has an independent visual rhythm. Geometry and
@@ -45,14 +48,17 @@ const ROAD_STYLES := {
 	21: [3,58.0,4,3,0.09], # marquee diamonds
 	22: [0,76.0,6,3,0.10], # broad lifeline corridor
 	23: [6,36.0,3,3,0.12], # equalizer stairs
-	24: [7,44.0,3,2,0.08] # warning shoulders
+	24: [7,44.0,3,2,0.08], # warning shoulders
+	25: [5,88.0,6,4,0.03], # jukebox grooves
+	26: [4,43.0,5,4,0.16], # funk diagonals
+	27: [1,35.0,2,5,0.23] # disco tiles
 }
 
 static func road_style(mode: int) -> Array:
 	return ROAD_STYLES.get(mode,[])
 
 # Authored visual subdivisions of the estimated beat, not inferred meter.
-const ROAD_BANDS_PER_BEAT := {6:1,7:3,8:1,9:3,10:2,11:2,12:2,13:2,14:3,15:1,16:4,17:2,18:2,19:2,20:4,21:2,22:1,23:3,24:2}
+const ROAD_BANDS_PER_BEAT := {6:1,7:3,8:1,9:3,10:2,11:2,12:2,13:2,14:3,15:1,16:4,17:2,18:2,19:2,20:4,21:2,22:1,23:3,24:2,25:1,26:2,27:4}
 
 static func road_band(mode: int, profile: int, audio_time: float, distance: float) -> int:
 	var style: Array = road_style(mode)
