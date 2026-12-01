@@ -72,6 +72,7 @@ var song_duration := 0.0
 var song_intro_duration := 0.0
 const SongScenery = preload("res://scripts/song_scenery.gd")
 const SongWorld = preload("res://scripts/song_world.gd")
+const SongStage = preload("res://scripts/song_stage.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -556,7 +557,12 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
 		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
 		if not phrase.is_empty():
-			SongWorld.decorate(node,points,song_mode_id,phrase,song_duration)
+			var stage := SongStage.state(song_mode_id,song_cues,float(phrase["start"]),song_duration)
+			var staged := phrase.duplicate()
+			staged["stage_scale"] = stage["scale"]
+			staged["stage_act"] = stage["act"]
+			staged["stage_peak"] = stage["peak"]
+			SongWorld.decorate(node,points,song_mode_id,staged,song_duration)
 			_decorate_song_phrase(node,points,phrase,kind,start_s)
 			if not str(phrase.get("set_piece","")).is_empty():
 				_decorate_set_piece(node,points,kind,str(phrase["set_piece"]))
@@ -607,6 +613,12 @@ func _music_basis(basis: Basis, authored: bool, u: float, distance: float) -> Ba
 	var envelope := smoothstep(0.0,0.12,u)*(1.0-smoothstep(0.88,1.0,u))
 	var existing := asin(clampf(-basis.z.y,-1.0,1.0))
 	var change := SongReactivity.grade(song_mode_id,song_cues,t,song_duration)
+	var stage := SongStage.state(song_mode_id,song_cues,t,song_duration)
+	# Broad authored act contour: e.g. climbing brass skyline, descending
+	# rocket launch, and fast motorway. Keep tutorial and special rules tame.
+	change = clampf(change+float(stage["bias"])*float(stage["peak"]),-0.28,0.28)
+	if song_mode_id==25:
+		change = clampf(change,-0.045,0.045)
 	if song_mode_id in [9,10]:
 		# Voice-led songs favor the explicitly arranged rise/fall over
 		# stock rollercoaster profiles, while keeping original banking.

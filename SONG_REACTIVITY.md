@@ -29,3 +29,7 @@ CI validates authored cue counts, bounded slopes, alternate-recording isolation,
 ## Individual worlds
 
 `SongWorld.WORLDS` defines one distinct architectural environment per campaign song. All 22 motifs build different batched, noncolliding 3D geometry outside the riding corridor. The sky shader now uses world-specific atmospheric families, driven by the song clock and authored phrase intensity. Landmarks grow during hooks and retain their world identity. These are creative environments, not recreations of music videos; cue synchronization still requires listening QA.
+
+## Dramatic arcs
+
+`SongStage.ACTS` adds three named acts per song, beginning at selected existing cue indices. Each act has its own signed slope bias and environment scale; smoothly eased transitions and a bounded contour preserve the original seam and modifier rules. Late acts add distant copies of the track's unique architecture, and each song has its own song-clock-driven sky signature. These are designed musical interpretations; precise recording alignment remains listening QA. Long attractions can reserve two adjacent chunks within one phrase, excluding special gate-heavy modes, checkpoints and accents.

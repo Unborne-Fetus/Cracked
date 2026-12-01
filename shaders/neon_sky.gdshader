@@ -11,6 +11,9 @@ uniform float hero_elevation = 0.19;
 uniform float hero_stripes = 10.0;
 uniform vec4 hero_low : source_color = vec4(0.98,0.055,0.40,1.0);
 uniform vec4 hero_high : source_color = vec4(1.0,0.86,0.14,1.0);
+uniform float stage_effect = 0.0;
+uniform float stage_act = 0.0;
+uniform float stage_peak = 0.0;
 uniform float song_clock = 0.0;
 uniform float world_progress = 0.0;
 uniform float audio_energy = 0.0;
@@ -106,6 +109,37 @@ vec3 world_atmosphere(vec3 d, float az, float y, float variant, float clock, flo
 	}
 	return result;
 }
+// Distinct animated sky signatures for every song; continuous low-luminance
+// patterns use the recording clock, never rapid full-screen flashes.
+vec3 stage_signature(float az,float y,float id,float clock,vec3 tint) {
+	if(id<0.5) { return vec3(0.0); }
+	float t=clock*0.12;
+	float band=0.0;
+	float mask=smoothstep(0.02,0.18,y);
+	if(id==1.0) { band=1.0-smoothstep(0.012,0.045,abs(y-0.42-0.18*sin(az*2.0+t))); }
+	else if(id==2.0) { band=pow(max(0.0,cos(az*7.0+y*3.0+t)),18.0); }
+	else if(id==3.0) { band=pow(max(0.0,cos(az*4.0-y*8.0+t)),24.0); }
+	else if(id==4.0) { band=1.0-smoothstep(0.025,0.08,abs(abs(fract(az*3.0+t*0.3)-0.5)+abs(fract(y*4.0)-0.5)-0.37)); }
+	else if(id==5.0) { band=1.0-smoothstep(0.03,0.09,abs(sin(az*5.0+y*12.0+t))); }
+	else if(id==6.0) { band=pow(max(0.0,sin(az*11.0+y*13.0-t)),6.0)*(1.0-smoothstep(0.2,0.7,y)); }
+	else if(id==7.0) { band=0.35+0.35*sin(az*8.0+y*9.0+t)+0.25*cos(az*15.0-y*7.0); }
+	else if(id==8.0) { band=pow(max(0.0,cos(az*5.0+t*0.5)),8.0)*smoothstep(0.1,0.6,y); }
+	else if(id==9.0) { band=pow(max(0.0,cos(az*13.0-y*4.0+t)),14.0)*smoothstep(0.0,0.4,y); }
+	else if(id==10.0) { band=1.0-smoothstep(0.006,0.04,abs(y-0.38-0.15*cos(az*2.0+t))); }
+	else if(id==11.0) { band=1.0-smoothstep(0.025,0.07,abs(y-0.31-0.06*sin(az*24.0+t*0.5))); }
+	else if(id==12.0) { band=1.0-smoothstep(0.012,0.055,abs(y-0.26-0.17*abs(sin(az*5.0)))); }
+	else if(id==13.0) { band=pow(max(0.0,cos(az*10.0+y*14.0-t*2.0)),12.0)*(1.0-smoothstep(0.15,0.65,y)); }
+	else if(id==14.0) { band=smoothstep(0.60,0.90,sin(az*20.0))*smoothstep(0.12,0.3,y)*(1.0-smoothstep(0.35,0.62,y)); }
+	else if(id==15.0) { band=pow(max(0.0,cos(az*9.0+t)),12.0)*pow(max(0.0,cos(y*17.0)),8.0); }
+	else if(id==16.0) { band=pow(max(0.0,cos(az*16.0)),18.0)*(1.0-smoothstep(0.12,0.45,y)); }
+	else if(id==17.0) { band=1.0-smoothstep(0.015,0.05,abs(y-0.24-0.11*sin(az*6.0)*pow(abs(sin(az*3.0)),6.0))); }
+	else if(id==18.0) { band=1.0-smoothstep(0.025,0.065,abs(fract(y*6.0+0.08*sin(az*7.0+t))-0.5)); }
+	else if(id==19.0) { band=pow(max(0.0,cos(az*3.0+t)),12.0)*(1.0-smoothstep(0.25,0.7,y)); }
+	else if(id==20.0) { band=1.0-smoothstep(0.018,0.07,abs(y-0.19-0.045*sin(az*2.0))); }
+	else if(id==21.0) { band=pow(max(0.0,cos(az*8.0+y*8.0+t)),9.0)*pow(max(0.0,sin(az*3.0-t)),2.0); }
+	else if(id==22.0) { band=pow(max(0.0,cos(az*4.0+t*0.5)),16.0)*smoothstep(0.12,0.5,y); }
+	return tint*clamp(band,0.0,1.0)*mask*(0.09+stage_act*0.13+stage_peak*0.07);
+}
 void sky(){
 	vec3 d=normalize(EYEDIR);
 	float y=d.y;
@@ -192,6 +226,7 @@ void sky(){
 	color += bright*vec3(0.78,0.64,1.0)*0.55*(1.0-clamp(mask,0.0,1.0));
 	color += sky_objects(d,sky_variant,song_tint.rgb)*(1.0-clamp(mask,0.0,1.0));
 	color += world_atmosphere(d,a,y,sky_variant,song_clock,world_progress,song_tint.rgb);
+	color += stage_signature(a,y,stage_effect,song_clock,song_tint.rgb);
 	// Smooth chromatic transitions, not full-screen flashes.
 	color=mix(color,color*0.65+song_tint.rgb*0.35,song_mix);
 	// Local cloud/bolt illumination, not a full-screen white strobe.

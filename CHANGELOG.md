@@ -1,5 +1,10 @@
 # Vector Velocity changelog
 
+## Musical dramatic arcs
+
+- Added individual opening, development and finale plans, cue-driven terrain contours, expanding architecture and 22 distinct animated sky signatures.
+- Fixed scaled scenery rotation errors and let short beat-aligned sections combine within a single cue to accommodate full physical attractions.
+
 ## Individual song worlds
 
 - Added 22 distinct architectural environments with handcrafted world meshes, stage lighting and music-clock-driven atmosphere; hooks expand landmarks rather than simply recoloring them.

@@ -5,6 +5,7 @@ const Level = preload("res://scripts/song_level.gd")
 const Choreography = preload("res://scripts/song_choreography.gd")
 const Course = preload("res://scripts/course.gd")
 const SongWorld = preload("res://scripts/song_world.gd")
+const SongStage = preload("res://scripts/song_stage.gd")
 
 func _initialize() -> void:
 	for mode in range(6,28):
@@ -13,6 +14,12 @@ func _initialize() -> void:
 		var cues := Chart.resolve(mode,str(entry["file"]),duration,0.0,true)
 		if Score.ARRANGEMENTS[mode].size() != cues.size():
 			push_error("AUTHORED MUSIC: cue count mismatch mode=%d" % mode)
+			quit(1)
+			return
+		var start_stage := SongStage.state(mode,cues,0.0,duration)
+		var end_stage := SongStage.state(mode,cues,duration-0.01,duration)
+		if start_stage["act"]!=0 or end_stage["act"]!=2 or start_stage["name"]==end_stage["name"] or end_stage["scale"]<=start_stage["scale"] or int(end_stage["effect"])!=mode-5:
+			push_error("AUTHORED MUSIC: missing dramatic arc mode=%d" % mode)
 			quit(1)
 			return
 		for name: String in Score.ARRANGEMENTS[mode]:
@@ -75,6 +82,7 @@ func _initialize() -> void:
 					push_error("AUTHORED MUSIC: attraction overlaps checkpoint")
 					quit(1)
 					return
+		print("AUTHORED MUSIC: mode=%d placed %d attractions" % [mode,count])
 		if mode in [9,10,12,15,16,18] and count < 2:
 			push_error("AUTHORED MUSIC: missing headline set pieces mode=%d" % mode)
 			quit(1)

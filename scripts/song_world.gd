@@ -76,7 +76,7 @@ static func _motif(mesh: SurfaceTool, frame: Transform3D, kind: String, a: Color
 		"cards":
 			for i in range(3):
 				var f := _at(frame,Vector3(float(i-1)*37.0,20.0+chapter*35.0,float(i)*28.0))
-				f.basis = f.basis.rotated(f.basis.z,float(i-1)*0.32)
+				f.basis = f.basis.rotated(f.basis.z.normalized(),float(i-1)*0.32)
 				_box(mesh,f,20,58,2,a)
 				_path(mesh,f,[Vector3(0,12,2),Vector3(13,29,2),Vector3(0,46,2),Vector3(-13,29,2)],b,true)
 		"spell":
@@ -178,7 +178,10 @@ static func decorate(parent: Node3D, points: Array[Transform3D], mode: int, sect
 	var chapter := clampf(float(section.get("start",0.0))/maxf(duration,0.01),0.0,1.0)
 	var hue := float(section.get("hue",world[2]))
 	var hook := bool(section.get("chorus",false))
-	var energy := (0.82 if hook else 0.48)+chapter*0.12
+	var stage_scale := clampf(float(section.get("stage_scale",1.0)),0.4,1.55)
+	var stage_act := int(section.get("stage_act",0))
+	var stage_peak := clampf(float(section.get("stage_peak",0.0)),0.0,1.0)
+	var energy := clampf((0.82 if hook else 0.48)*stage_scale+chapter*0.12,0.2,0.95)
 	var a := Color.from_hsv(fposmod(float(world[2])+wrapf(hue-float(world[2]),-0.5,0.5)*0.22,1.0),0.73,energy)
 	var b := Color.from_hsv(float(world[3]),0.68,0.95 if hook else 0.70)
 	var mesh := SurfaceTool.new()
@@ -197,10 +200,18 @@ static func decorate(parent: Node3D, points: Array[Transform3D], mode: int, sect
 		if forward.length_squared()<0.001:
 			forward = Vector3.FORWARD
 		var upright := Basis.looking_at(forward.normalized(),Vector3.UP)
-		var location := sample_frame.origin+upright.x*side*(float(world[4])*75.0+float(world[5]))+Vector3.UP*float(world[6])
-		var scale := float(world[4])*(1.22 if hook else 1.0)
+		var scale := float(world[4])*(1.22 if hook else 1.0)*lerpf(0.82,1.20,clampf(stage_scale/1.5,0.0,1.0))
+		var location := sample_frame.origin+upright.x*side*(scale*94.0+float(world[5]))+Vector3.UP*(float(world[6])+stage_peak*stage_act*12.0)
 		var frame := Transform3D(upright.scaled(Vector3.ONE*scale),location)
 		_motif(mesh,frame,str(world[1]),a,b,chapter)
+		# Later acts expand the actual world: distant matching monuments,
+		# not a flat recolor. Keep the second layer farther from the road.
+		if stage_act>=1:
+			var distant := _at(frame,Vector3(side*110.0,25.0,-75.0))
+			_motif(mesh,distant,str(world[1]),b,a,chapter)
+		if stage_act==2 and hook:
+			var final_frame := _at(frame,Vector3(side*210.0,68.0,-135.0))
+			_motif(mesh,final_frame,str(world[1]),a,b,chapter)
 	var instance := MeshInstance3D.new()
 	instance.name = "SongWorld"
 	instance.mesh = mesh.commit()

@@ -158,7 +158,6 @@ static func _place_set_pieces(mode: int, sections: Array[Dictionary], cues: Arra
 			requested.append([i,0.5,str(cue["set_piece"]),str(cue.get("label","SET PIECE"))])
 	if not custom:
 		requested = SET_PIECES.get(mode,[])
-	var occupied: Array[int] = []
 	for design: Array in requested:
 		var cue_index := int(design[0])
 		if cue_index < 0 or cue_index >= cues.size():
@@ -170,32 +169,45 @@ static func _place_set_pieces(mode: int, sections: Array[Dictionary], cues: Arra
 		var finish := float(cues[cue_index+1]["time"]) if cue_index+1 < cues.size() else duration
 		var target := lerpf(start,finish,float(design[1]))
 		var best := -1
+		var best_span := 1
 		var best_error := INF
-		for i in range(1,sections.size()-1):
-			var section := sections[i]
-			var a := float(section["start"])
-			var b := float(section["end"])
-			if a < maxf(start,maxf(intro+1.0,pre_roll+4.0))-0.001 or b > finish+0.001 or b-a < (2.8 if kind in COMPLEX_PIECES else 1.8):
-				continue
-			if bool(section.get("checkpoint",false)) or not str(section.get("cue_accent","")).is_empty():
-				continue
-			var safe := true
-			for checkpoint: float in checkpoint_times(duration,pre_roll):
-				if a < checkpoint+1.5 and b > checkpoint-1.5:
+		# First use an existing musical section. If it is too short for
+		# a full inversion, reserve two contiguous sections in that same
+		# cue. This never crosses an accent or checkpoint.
+		for span_count in [1,2]:
+			for i in range(1,sections.size()-span_count):
+				var section := sections[i]
+				var last := sections[i+span_count-1]
+				var a := float(section["start"])
+				var b := float(last["end"])
+				if a < maxf(start,maxf(intro+1.0,pre_roll+4.0))-0.001 or b > finish+0.001 or b-a < (2.8 if kind in COMPLEX_PIECES else 1.8):
+					continue
+				if span_count>1 and (mode in [6,21,22,25,27] or int(section["phase"])!=int(last["phase"]) or b-a>8.0):
+					continue
+				var safe := true
+				for j in range(i,i+span_count):
+					if bool(sections[j].get("checkpoint",false)) or not str(sections[j].get("cue_accent","")).is_empty() or sections[j].has("set_piece"):
+						safe = false
+				for checkpoint: float in checkpoint_times(duration,pre_roll):
+					if a < checkpoint+1.5 and b > checkpoint-1.5:
+						safe = false
+				if sections[i-1].has("set_piece") or sections[i+span_count].has("set_piece"):
 					safe = false
-			for other: int in occupied:
-				if absi(i-other) <= 1:
-					safe = false
-			if not safe:
-				continue
-			var error := absf((a+b)*0.5-target)
-			if error < best_error:
-				best = i
-				best_error = error
+				if not safe:
+					continue
+				var error := absf((a+b)*0.5-target)
+				if error < best_error:
+					best = i
+					best_span = span_count
+					best_error = error
+			if best>=0:
+				break
 		if best >= 0:
+			if best_span==2:
+				sections[best]["end"] = sections[best+1]["end"]
+				sections.remove_at(best+1)
 			sections[best]["kind"] = kind
 			sections[best]["set_piece"] = str(design[3])
-			occupied.append(best)
 
 static func build(mode: int, duration: float, intro: float, cues: Array, route: Array, pre_roll: float = 0.0, master_matches: bool = true) -> Array[Dictionary]:
 	var profile := AudioProfile.profile_mode(mode,duration-pre_roll,master_matches)
