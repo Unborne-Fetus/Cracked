@@ -91,7 +91,7 @@ func _run_tests() -> void:
 	game.set("mode",0)
 	game.call("_restart")
 	var live_storm: Node3D = game.get("storm")
-	var start_s: float = runner.get("distance")
+	var focus_start_distance: float = runner.get("distance")
 	var start_storm_s: float = live_storm.get("front_s")
 	var start_clock: float = game.get("run_time")
 	# Exercise real Endless simulation even with the song clock running.
@@ -101,7 +101,7 @@ func _run_tests() -> void:
 	game.set("endless_song_mode",6)
 	endless_course.set("song_modifier",{})
 	game.call("_physics_process",1.0/60.0)
-	if bool(game.get("paused")) or float(runner.get("distance"))<=start_s or float(live_storm.get("front_s"))<=start_storm_s or float(game.get("run_time"))<=start_clock:
+	if bool(game.get("paused")) or float(runner.get("distance"))<=focus_start_distance or float(live_storm.get("front_s"))<=start_storm_s or float(game.get("run_time"))<=start_clock:
 		_fail("Endless rider and storm failed to advance after clearing a browser pause event.")
 		return
 	game.set("mode",original_mode)
