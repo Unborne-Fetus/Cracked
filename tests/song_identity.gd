@@ -94,7 +94,7 @@ func _audit() -> void:
 				return
 			unique_catalog_routes[route_fingerprint] = mode
 		var sections := Choreography.build(mode,duration,0.0,cues,route,0.0,true)
-		var course := Course.new()
+		var course: Node3D = Course.new()
 		course.set("song_mode_id",mode)
 		course.set("extra_song",metadata)
 		course.set("tutorial_layout",mode==6)
