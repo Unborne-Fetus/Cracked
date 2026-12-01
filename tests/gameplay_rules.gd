@@ -75,12 +75,34 @@ func _run_tests() -> void:
 		return
 	game.call("_set_paused",false)
 	game.call("_on_web_focus_loss",[])
+	# Browser callbacks only latch an event; physics consumes it before
+	# moving the rider or touching the audio backend.
+	game.call("_physics_process",1.0)
 	if not bool(game.get("paused")) or not (game.get("pause_overlay") as Control).visible:
 		_fail("Browser visibility callback did not pause campaign.")
 		return
 	game.call("_physics_process",1.0)
 	if absf(float(focus_song.call("timeline_elapsed"))-focus_elapsed)>0.000001:
 		_fail("Browser visibility loss advanced the campaign timeline.")
+		return
+	# Explicit resume cancels a queued, already acknowledged visibility
+	# event; a stale latch cannot silently freeze a newly started run.
+	game.call("_on_web_focus_loss",[])
+	game.set("mode",0)
+	game.call("_restart")
+	var live_storm: Node3D = game.get("storm")
+	var start_s: float = runner.get("distance")
+	var start_storm_s: float = live_storm.get("front_s")
+	var start_clock: float = game.get("run_time")
+	# Exercise real Endless simulation even with the song clock running.
+	var endless_course: Node3D = game.get("course")
+	focus_song.call("prepare",0)
+	focus_song.call("start",0,false)
+	game.set("endless_song_mode",6)
+	endless_course.set("song_modifier",{})
+	game.call("_physics_process",1.0/60.0)
+	if bool(game.get("paused")) or float(runner.get("distance"))<=start_s or float(live_storm.get("front_s"))<=start_storm_s or float(game.get("run_time"))<=start_clock:
+		_fail("Endless rider and storm failed to advance after clearing a browser pause event.")
 		return
 	game.set("mode",original_mode)
 	game.call("_restart")
