@@ -5,6 +5,8 @@ const SongLevel = preload("res://scripts/song_level.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const Course = preload("res://scripts/course.gd")
 const SongScenery = preload("res://scripts/song_scenery.gd")
+const SongSky = preload("res://scripts/song_sky.gd")
+const SkyShader = preload("res://shaders/neon_sky.gdshader")
 
 func _initialize() -> void:
 	_audit()
@@ -18,6 +20,26 @@ func _audit() -> void:
 	var unique_themes: Dictionary = {}
 	var unique_catalog_routes: Dictionary = {}
 	var unique_generated_routes: Dictionary = {}
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = SkyShader
+	var applied_variant := SongSky.apply(sky_material,3.0,-1.0,0.17,0.65)
+	var opening_tint: Color = sky_material.get_shader_parameter("song_tint")
+	applied_variant = SongSky.apply(sky_material,3.0,applied_variant,0.82,0.65)
+	var hook_tint: Color = sky_material.get_shader_parameter("song_tint")
+	if opening_tint.is_equal_approx(hook_tint):
+		fail("sky tint does not react to later cues when the song theme stays unchanged")
+		sky_material.free()
+		return
+	if not is_equal_approx(float(sky_material.get_shader_parameter("sky_variant")),3.0) or not is_equal_approx(float(sky_material.get_shader_parameter("song_mix")),0.65):
+		fail("song sky identity or mix was not applied correctly")
+		sky_material.free()
+		return
+	applied_variant = SongSky.apply(sky_material,3.0,applied_variant,0.41,0.0)
+	if not is_equal_approx(float(sky_material.get_shader_parameter("song_mix")),0.0):
+		fail("song sky did not disable its tint mix outside an active song phase")
+		sky_material.free()
+		return
+	sky_material.free()
 	var valid_challenges := ["orbit","pillars","slalom","gate","weave","offset","spotlight","heat"]
 	for mode in range(6,25):
 		var profile: Dictionary = Choreography.profile(mode)

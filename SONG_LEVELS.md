@@ -175,3 +175,7 @@ Timed chart accents and song-modifier hazards now follow the current track's aut
 Every song chunk now displays its own theme-specific landmark. Roadside signage scales with the section's intensity, takes its accent hue from the current musical cue, and adds the charted lightning, meteor, comet, or wave symbol where applicable. The first section of each recurring hook gets a larger signature landmark, so the chorus has a visible set-piece as well as its unique road and obstacle pattern.
 
 The song identity regression now checks that all nineteen generated road sequences differ and that each song's scenery actually changes with its section energy, cue hue, and hook accent.
+
+## Cue-synchronized skybox
+
+The skybox keeps the song's theme-specific celestial layout while updating its tint as the current cue changes. A regression verifies that later cue hues update even when the song's sky variant remains unchanged, and that the song tint mix is disabled outside an active song phase.

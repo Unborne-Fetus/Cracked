@@ -24,6 +24,7 @@ const FIRE_MODE := 19
 const LAST_SONG_MODE := 24
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
+const SongSky = preload("res://scripts/song_sky.gd")
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
 var choosing_initial_level := false
@@ -502,11 +503,9 @@ func _process(delta: float) -> void:
 			var replay_style: Dictionary = replay_chunk.get("endless_style",{})
 			if not replay_style.is_empty():
 				sky_variant = 1.0+float(replay_style.get("theme",0))
-		if sky_variant != last_sky_variant:
-			last_sky_variant = sky_variant
-			reactive_sky.set_shader_parameter("sky_variant",sky_variant)
-		reactive_sky.set_shader_parameter("song_tint", Color.from_hsv(hue,0.72,0.52))
-		reactive_sky.set_shader_parameter("song_mix", 0.65 if (course.song_layout or (mode == 0 and endless_song_mode >= 0 and not replay_active)) and not phase.is_empty() else 0.0)
+		var song_mix := 0.65 if (course.song_layout or (mode == 0 and endless_song_mode >= 0 and not replay_active)) and not phase.is_empty() else 0.0
+		# Theme identity changes once per run; cue tint follows every later phrase.
+		last_sky_variant = SongSky.apply(reactive_sky,sky_variant,last_sky_variant,hue,song_mix)
 	if not paused and (not run_finished or replay_active):
 		_poll_camera_stick(delta)
 	if replay_active:
