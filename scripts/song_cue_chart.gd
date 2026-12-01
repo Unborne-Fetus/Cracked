@@ -58,7 +58,7 @@ static func valid_custom_chart(candidate: Array, duration: float) -> bool:
 				return false
 	return true
 
-static func resolve(mode: int, stem: String, duration: float, pre_roll: float) -> Array[Dictionary]:
+static func resolve(mode: int, stem: String, duration: float, pre_roll: float, master_matches: bool = true) -> Array[Dictionary]:
 	var raw: Array = CHARTS.get(mode, [])
 	var custom := false
 	# Optional manually measured cue chart, in seconds from the audio start.
@@ -87,7 +87,15 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float) -
 		var item: Dictionary = raw[index]
 		var seconds := clampf(float(item["time"])*time_scale if item.has("time") else float(item.get("fraction",0.0))*duration,0.0,duration)
 		var cue := {"time":pre_roll+seconds,"label":str(item.get("label","MUSICAL CUE")),"hue":fposmod(float(item.get("hue",0.6)),1.0),"geometry":str(item.get("geometry","")),"accent":str(item.get("accent",""))}
+		# Keep authored visual identities for alternate edits, but do not
+		# present old master-specific hooks or transient accents as aligned.
+		var calibrated := custom or (master_matches and SongLevel.MASTER_SHA256.has(mode))
+		cue["timing_source"] = "custom" if custom else ("master" if calibrated else "provisional")
 		var chorus := bool(item.get("checkpoint",str(cue["label"]).to_lower().contains("chorus") or (not custom and index in CHORUS_CUES.get(mode,[]))))
+		if not calibrated and SongLevel.MASTER_SHA256.has(mode):
+			chorus = false
+			cue["accent"] = ""
+			cue["label"] = "Provisional stage %02d" % (index+1)
 		cue["checkpoint"] = chorus and seconds > 3.0 and seconds < duration-5.0
 		cue["hook_variant"] = int(item.get("hook_variant",0)) if cue["checkpoint"] else 0
 		cues.append(cue)

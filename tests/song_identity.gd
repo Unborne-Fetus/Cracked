@@ -18,6 +18,52 @@ func fail(message: String) -> void:
 	quit(1)
 
 func _audit() -> void:
+	var horizon_signatures: Dictionary = {}
+	var hero_material := ShaderMaterial.new()
+	hero_material.shader = SkyShader
+	var previous_hero := -1.0
+	for variant in range(20):
+		var profile := SongSky.horizon(variant)
+		var signature := str(profile)
+		if horizon_signatures.has(signature) or profile.size()!=6:
+			fail("sky horizon %d duplicates another track" % variant)
+			return
+		horizon_signatures[signature]=true
+		previous_hero=SongSky.apply(hero_material,float(variant),previous_hero,0.6,0.65)
+		if float(hero_material.get_shader_parameter("hero_shape"))!=float(profile[0]) or not is_equal_approx(float(hero_material.get_shader_parameter("hero_radius")),float(profile[1])):
+			fail("sky horizon %d failed material assignment" % variant)
+			return
+	# Road art must follow recording time, not changing travel speed.
+	for mode in range(6,25):
+		var style := SongEdgeArt.road_style(mode)
+		var fallback := SongEdgeArt.road_band(mode,-1,30.0,1000.0)
+		if fallback!=floori(1000.0/float(style[1])) or SongEdgeArt.road_band(mode,mode,-1.0,1000.0)!=fallback:
+			fail("mode %d has broken silent or pre-roll road pattern" % mode)
+			return
+		if not AudioProfile.DATA.has(mode):
+			continue
+		var subdivisions := int(SongEdgeArt.ROAD_BANDS_PER_BEAT[mode])
+		var beat_time := AudioProfile.nearest_beat(mode,30.0)
+		var before := SongEdgeArt.road_band(mode,mode,beat_time-0.01,1000.0)
+		var after := SongEdgeArt.road_band(mode,mode,beat_time+0.01,1000.0)
+		if after!=before+1 or posmod(after,subdivisions)!=0 or after!=SongEdgeArt.road_band(mode,mode,beat_time+0.01,5000.0):
+			fail("mode %d road surface missed the musical beat boundary" % mode)
+			return
+	# Same duration is not proof of the same recording. A different master
+	# retains the authored geometry but loses recording-specific hook flags.
+	for mode in [6,7,10,12,16,17,18,24]:
+		var entry := SongLevel.metadata_for(mode-6)
+		var duration := float(entry["preview_seconds"])
+		var pre := float(entry.get("pre_roll",0.0))
+		var exact := SongChart.resolve(mode,"__no_custom_provenance_test__",duration,pre,true)
+		var alternate := SongChart.resolve(mode,"__no_custom_provenance_test__",duration,pre,false)
+		if exact.size()!=alternate.size() or exact.is_empty():
+			fail("alternate recording lost the route identity")
+			return
+		for i in range(exact.size()):
+			if exact[i]["timing_source"]!="master" or alternate[i]["timing_source"]!="provisional" or bool(alternate[i]["checkpoint"]) or int(alternate[i]["hook_variant"])!=0 or not str(alternate[i]["accent"]).is_empty() or alternate[i]["geometry"]!=exact[i]["geometry"] or alternate[i]["time"]!=exact[i]["time"]:
+				fail("mode %d alternate chart inherited master-specific cues" % mode)
+				return
 	var road_signatures: Dictionary = {}
 	for mode in range(6,25):
 		var style: Array = SongEdgeArt.road_style(mode)

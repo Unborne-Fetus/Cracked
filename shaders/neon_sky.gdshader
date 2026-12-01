@@ -5,6 +5,12 @@ uniform float mountain_phase = 0.0;
 uniform vec4 song_tint : source_color = vec4(0.2,0.35,0.55,1.0);
 uniform float song_mix : hint_range(0.0,1.0) = 0.0;
 uniform float sky_variant = 0.0;
+uniform float hero_shape = 0.0;
+uniform float hero_radius = 0.15;
+uniform float hero_elevation = 0.19;
+uniform float hero_stripes = 10.0;
+uniform vec4 hero_low : source_color = vec4(0.98,0.055,0.40,1.0);
+uniform vec4 hero_high : source_color = vec4(1.0,0.86,0.14,1.0);
 uniform float blackout : hint_range(0.0,1.0) = 0.0;
 float hash31(vec3 p) {
 	p=fract(p*0.1031);
@@ -66,16 +72,63 @@ void sky(){
 	if(y<0.0){
 		color=mix(horizon*0.45,vec3(0.003,0.004,0.021),smoothstep(0.0,0.65,-y));
 	}
-	// Large striped synthwave sunset, yellow at its crown, magenta at base.
-	vec3 sun_dir=normalize(vec3(1.0,0.19,0.0));
-	float radius=0.15+power*0.075;
+	// The campaign uses a different large, world-fixed silhouette for
+	// every track. Endless retains its original striped sunset.
+	vec3 sun_dir=normalize(vec3(1.0,hero_elevation,0.0));
+	float radius=hero_radius+power*0.075;
 	float cosdist=dot(d,sun_dir);
-	float disc= smoothstep(cos(radius+0.002),cos(radius-0.002),cosdist);
+	float disc=smoothstep(cos(radius+0.002),cos(radius-0.002),cosdist);
 	float h=clamp((y-sun_dir.y+radius)/(2.0*radius),0.0,1.0);
-	float stripe=mix(smoothstep(0.30,0.46,fract(h*10.0)),1.0,smoothstep(0.55,0.80,h));
-	vec3 sun=mix(vec3(0.98,0.055,0.40),vec3(1.0,0.86,0.14),h);
-	color+=vec3(0.25,0.045,0.14)*pow(max(0.0,cosdist),25.0)*(0.4+power);
-	color=mix(color,sun,disc*stripe);
+	float stripe=mix(smoothstep(0.30,0.46,fract(h*hero_stripes)),1.0,smoothstep(0.55,0.80,h));
+	vec3 sun=mix(hero_low.rgb,hero_high.rgb,h);
+	float mask=disc*stripe;
+	if(hero_shape>0.5 && cosdist>0.80){
+		vec3 side=normalize(cross(sun_dir,vec3(0.0,1.0,0.0)));
+		vec3 up=normalize(cross(side,sun_dir));
+		vec2 q=vec2(dot(d,side),dot(d,up))/sin(radius);
+		float r=length(q);
+		float aa=0.025;
+		if(hero_shape<1.5){
+			float ring=1.0-smoothstep(0.04,0.09,abs(length(vec2(q.x+0.35*q.y,q.y-0.35*q.x)*vec2(0.58,2.6))-1.0));
+			mask=max(disc*stripe*0.75,ring*0.85);
+		}else if(hero_shape<2.5){
+			vec2 tile=abs(fract(q*hero_stripes*0.5)-0.5);
+			mask=disc*(0.48+0.52*smoothstep(0.05,0.18,min(tile.x,tile.y)));
+		}else if(hero_shape<3.5){
+			float star_radius=0.62+0.31*cos(atan(q.y,q.x)*5.0-1.57);
+			mask=(1.0-smoothstep(star_radius-aa,star_radius+aa,r))*stripe;
+		}else if(hero_shape<4.5){
+			float diamond=abs(q.x)+abs(q.y);
+			mask=max(1.0-smoothstep(0.04,0.10,abs(diamond-1.0)),0.65*(1.0-smoothstep(0.52,0.58,diamond)));
+		}else if(hero_shape<5.5){
+			float flame=length(vec2(q.x*(1.0+max(0.0,q.y)),q.y*0.70));
+			mask=(1.0-smoothstep(0.76,0.82,flame))*stripe;
+		}else if(hero_shape<6.5){
+			float cloud=min(length((q-vec2(-0.55,-0.13))*vec2(1.2,1.7)),min(length(q-vec2(0.0,0.26)),length((q-vec2(0.55,-0.10))*vec2(1.2,1.7))));
+			mask=(1.0-smoothstep(0.62,0.67,cloud))*0.78;
+		}else if(hero_shape<7.5){
+			float head=1.0-smoothstep(0.36,0.41,length(q-vec2(0.38,0.30)));
+			float tail=(1.0-smoothstep(0.05,0.22,abs(q.y-q.x*0.72)))*smoothstep(-1.15,0.25,q.x)*(1.0-smoothstep(0.18,0.38,q.x));
+			mask=max(head,tail);
+		}else if(hero_shape<8.5){
+			float bolt=abs(q.x-(q.y>0.0?0.22:-0.18)+q.y*0.43);
+			mask=(1.0-smoothstep(0.15,0.19,bolt))*(1.0-smoothstep(0.87,0.94,abs(q.y)));
+		}else if(hero_shape<9.5){
+			float crown_top=0.25+0.55*abs(sin(q.x*5.0+1.57));
+			mask=(1.0-smoothstep(0.88,0.93,abs(q.x)))*smoothstep(-0.53,-0.48,q.y)*(1.0-smoothstep(crown_top-aa,crown_top+aa,q.y))*stripe;
+		}else if(hero_shape<10.5){
+			mask=(1.0-smoothstep(0.78,0.83,r))*smoothstep(0.47,0.52,r);
+		}else if(hero_shape<11.5){
+			float bar=floor((q.x+1.0)*5.0);
+			float bar_height=0.23+0.62*abs(sin(bar*1.27));
+			mask=(1.0-smoothstep(0.95,1.0,abs(q.x)))*(1.0-smoothstep(bar_height-aa,bar_height+aa,abs(q.y)))*smoothstep(0.10,0.25,abs(fract((q.x+1.0)*5.0)-0.5));
+		}else{
+			float tri=max(-q.y,abs(q.x)*1.65+q.y*0.62);
+			mask=1.0-smoothstep(0.04,0.09,abs(tri-0.66));
+		}
+	}
+	color+=hero_low.rgb*0.23*pow(max(0.0,cosdist),25.0)*(0.4+power);
+	color=mix(color,sun,clamp(mask,0.0,1.0));
 	// Infinite retro perspective grid below the horizon, no geometry cost.
 	if(y< -0.026){
 		vec2 p=d.xz/max(0.028,-y)*2.2;
@@ -87,13 +140,13 @@ void sky(){
 	vec3 grid=d*190.0;
 	vec3 cell=floor(grid);
 	float star=(1.0-smoothstep(0.06,0.24,length(fract(grid)-0.5)))*step(0.983,hash31(cell))*smoothstep(0.05,0.22,y);
-	color+=star*vec3(0.7,0.80,1.0)*(0.45+power*0.7)*(1.0-disc);
+	color+=star*vec3(0.7,0.80,1.0)*(0.45+power*0.7)*(1.0-clamp(mask,0.0,1.0));
 	// A sparse second star layer varies brightness and star size.
 	vec3 far_grid = d*105.0;
 	float seed = hash31(floor(far_grid)+vec3(9.0,2.0,5.0));
 	float bright = (1.0-smoothstep(0.025,0.16,length(fract(far_grid)-0.5)))*step(0.994,seed)*smoothstep(0.13,0.35,y);
-	color += bright*vec3(0.78,0.64,1.0)*0.55*(1.0-disc);
-	color += sky_objects(d,sky_variant,song_tint.rgb)*(1.0-disc);
+	color += bright*vec3(0.78,0.64,1.0)*0.55*(1.0-clamp(mask,0.0,1.0));
+	color += sky_objects(d,sky_variant,song_tint.rgb)*(1.0-clamp(mask,0.0,1.0));
 	// Smooth chromatic transitions, not full-screen flashes.
 	color=mix(color,color*0.65+song_tint.rgb*0.35,song_mix);
 	COLOR=mix(color,vec3(0.001,0.001,0.002),blackout);

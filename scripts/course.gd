@@ -1464,6 +1464,11 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 	node.set_meta("loop_bottom",bottom)
 	node.set_meta("loop_bounds",row_bounds)
 	var road_style: Array = SongEdgeArt.road_style(song_mode_id) if song_layout else []
+	var road_profile := -1
+	var road_pre_roll := 0.0
+	if not road_style.is_empty() and index>=0 and index<song_sections.size():
+		road_profile = int(song_sections[index].get("profile_mode",-1))
+		road_pre_roll = float(song_sections[index].get("pre_roll",0.0))
 	var road_weights0 := PackedFloat32Array()
 	var road_weights1 := PackedFloat32Array()
 	var prior_band := -2147483647
@@ -1479,8 +1484,8 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 		var art0 := dark0
 		var art1 := dark1
 		if not road_style.is_empty():
-			var band0 := floori(s0/float(road_style[1]))
-			var band1 := floori(s1/float(road_style[1]))
+			var band0 := SongEdgeArt.road_band(song_mode_id,road_profile,song_time_at(s0)-road_pre_roll,s0)
+			var band1 := SongEdgeArt.road_band(song_mode_id,road_profile,song_time_at(s1)-road_pre_roll,s1)
 			if band0 != prior_band:
 				road_weights0 = SongEdgeArt.road_weights(road_style,band0,CROSS_STEPS)
 				prior_band = band0

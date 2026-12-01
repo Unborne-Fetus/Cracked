@@ -51,6 +51,18 @@ const ROAD_STYLES := {
 static func road_style(mode: int) -> Array:
 	return ROAD_STYLES.get(mode,[])
 
+# Authored visual subdivisions of the estimated beat, not inferred meter.
+const ROAD_BANDS_PER_BEAT := {6:1,7:3,8:1,9:3,10:2,11:2,12:2,13:2,14:3,15:1,16:4,17:2,18:2,19:2,20:4,21:2,22:1,23:3,24:2}
+
+static func road_band(mode: int, profile: int, audio_time: float, distance: float) -> int:
+	var style: Array = road_style(mode)
+	if style.is_empty():
+		return 0
+	if AudioProfile.DATA.has(profile) and audio_time >= 0.0:
+		var subdivisions := int(ROAD_BANDS_PER_BEAT.get(mode,1))
+		return floori(AudioProfile.beat_cycles(profile,audio_time,1.0,1.0)*float(subdivisions)+0.000001)
+	return floori(distance/float(style[1]))
+
 static func road_weights(style: Array, band: int, columns: int) -> PackedFloat32Array:
 	var weights := PackedFloat32Array()
 	weights.resize(columns)
