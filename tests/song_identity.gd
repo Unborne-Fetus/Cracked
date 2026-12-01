@@ -16,6 +16,24 @@ func fail(message: String) -> void:
 	quit(1)
 
 func _audit() -> void:
+	# Measured recordings use a song-specific phrase cadence, with a safe
+	# fallback for missing or alternate masters.
+	var cadence_signatures: Dictionary = {}
+	for id in range(6,25):
+		var calm := Choreography.phrase_seconds(id,id,0.0)
+		var peak := Choreography.phrase_seconds(id,id,1.0)
+		if calm < 2.8 or calm > 4.5 or peak < 2.8 or peak > calm:
+			fail("mode %d has an unsafe musical phrase cadence" % id)
+			return
+		if not is_equal_approx(Choreography.phrase_seconds(id,-1,0.5),3.65):
+			fail("mode %d applied a measured cadence to an unknown recording" % id)
+			return
+		cadence_signatures["%.3f:%.3f" % [calm,peak]] = true
+	if cadence_signatures.size() < 10:
+		fail("song phrase cadences are excessively repetitive")
+		return
+
+
 	var unique: Dictionary = {}
 	var unique_themes: Dictionary = {}
 	var unique_catalog_routes: Dictionary = {}

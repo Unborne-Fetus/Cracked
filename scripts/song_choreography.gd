@@ -74,6 +74,28 @@ const MOTIFS := {
 	23:[["WAVE RUN","CAMBER WAVE","BANKED DESCENT"],["WIDE SLALOM","CHICANE","DOUBLE BEND"],["BANKED BOWL","DESCENDING SWEEP","GRAND TURN"]]
 }
 
+# Preferred beats per terrain phrase, from spacious low-energy passages to
+# the denser high-energy ones. These are design choices, not inferred bars.
+# Preserve the proven special layouts for Vegas and Keep Yourself Alive.
+const CADENCE_BEATS := {
+	6: Vector2(8,5), 7: Vector2(8,6), 8: Vector2(9,7),
+	9: Vector2(9,6), 10: Vector2(10,7), 11: Vector2(10,8),
+	12: Vector2(9,7), 13: Vector2(10,7), 14: Vector2(10,8),
+	15: Vector2(11,8), 16: Vector2(9,7), 17: Vector2(12,9),
+	18: Vector2(10,7), 19: Vector2(12,9), 20: Vector2(8,6),
+	23: Vector2(10,8), 24: Vector2(9,6)
+}
+
+static func phrase_seconds(mode: int, profile: int, activity: float) -> float:
+	var baseline := lerpf(4.5,2.8,clampf(activity,0.0,1.0))
+	if not CADENCE_BEATS.has(mode) or not AudioProfile.DATA.has(profile):
+		return baseline
+	var cadence: Vector2 = CADENCE_BEATS[mode]
+	var beat_seconds := 60.0/float(AudioProfile.DATA[profile][0])
+	var authored := lerpf(cadence.x,cadence.y,clampf(activity,0.0,1.0))*beat_seconds
+	return clampf(authored,2.8,4.5)
+
+
 static func build(mode: int, duration: float, intro: float, cues: Array, route: Array, pre_roll: float = 0.0, master_matches: bool = true) -> Array[Dictionary]:
 	var profile := AudioProfile.profile_mode(mode,duration-pre_roll,master_matches)
 	var anchors := PackedFloat64Array([0.0])
@@ -89,7 +111,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 		var end := anchors[phase+1]
 		var span := end-begin
 		var activity := AudioProfile.intensity(profile,maxf(0.0,(begin+end)*0.5-pre_roll))
-		var count := maxi(1,ceili(span/lerpf(4.5,2.8,activity)))
+		var count := maxi(1,ceili(span/phrase_seconds(mode,profile,activity)))
 		var cue: Dictionary = {}
 		for item: Dictionary in cues:
 			if absf(float(item.get("time",0.0))-begin) < 0.06:
