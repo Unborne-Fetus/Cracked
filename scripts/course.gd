@@ -70,6 +70,7 @@ var song_speed := 0.0
 var song_duration := 0.0
 var song_intro_duration := 0.0
 const SongScenery = preload("res://scripts/song_scenery.gd")
+const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
 const SONG_COURSE: Array[String] = ["LONG DESCENT", "BANKED TURN", "WIDE SLALOM", "SLIPSTREAM", "DOUBLE BEND", "BANKED DESCENT", "GRAND TURN", "WAVE RUN", "RECOVERY RUN", "S CURVE", "DESCENDING SWEEP", "SLIPSTREAM", "BANKED BOWL", "CHICANE", "LONG DESCENT", "WIDE SLALOM", "DOUBLE BEND", "GRAND TURN", "SLIPSTREAM", "BANKED DESCENT", "WAVE RUN", "CREST RUN", "DESCENDING SWEEP", "WIDE BASIN", "LONG DESCENT"]
@@ -2319,18 +2320,23 @@ func _decorate_song_phrase(node: Node3D, points: Array[Transform3D], section: Di
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES,mat)
 	var chorus := bool(section.get("chorus",false))
 	var energy := float(section.get("energy",0.58))
-	var count := (14 if chorus else 8)+int(energy*5.0)
-	for j in range(count):
-		var at := int(float(j+1)/float(count+1)*float(STEPS))
+	var count := (9 if chorus else 5)+int(energy*3.0)
+	var silhouette: Array = SongEdgeArt.shape_for(song_mode_id)
+	var marker_times := SongEdgeArt.marker_times(section,count)
+	var length := maxf(0.001,song_distance_at(float(section["end"]))-start_s)
+	for j in range(marker_times.size()):
+		var ratio := clampf((song_distance_at(marker_times[j])-start_s)/length,0.0,1.0)
+		var at := clampi(roundi(ratio*float(STEPS)),0,STEPS)
 		var frame := points[at]
-		var edge := width_for_kind(kind,float(at)/float(STEPS))+3.0
+		var edge := width_for_kind(kind,float(at)/float(STEPS))+4.0
+		var scale := (1.25 if chorus else 0.85)*lerpf(0.85,1.15,energy)
 		for side: float in [-1.0,1.0]:
 			var base := frame.origin+frame.basis.x*side*edge
-			var tall := 8.0+float(posmod(j+int(section["phase"]),3))*4.0
-			mesh.surface_add_vertex(base)
-			mesh.surface_add_vertex(base+frame.basis.y*tall)
-			mesh.surface_add_vertex(base+frame.basis.y*tall)
-			mesh.surface_add_vertex(base+frame.basis.y*tall+frame.basis.x*side*6.0)
+			for k in range(silhouette.size()-1):
+				var a: Vector2 = silhouette[k]
+				var b: Vector2 = silhouette[k+1]
+				mesh.surface_add_vertex(base+(frame.basis.x*side*a.x+frame.basis.y*a.y)*scale)
+				mesh.surface_add_vertex(base+(frame.basis.x*side*b.x+frame.basis.y*b.y)*scale)
 	if bool(section.get("checkpoint",false)):
 		var frame := points[0]
 		for side: float in [-1.0,1.0]:

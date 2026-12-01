@@ -5,6 +5,8 @@ const SongLevel = preload("res://scripts/song_level.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const Course = preload("res://scripts/course.gd")
 const SongScenery = preload("res://scripts/song_scenery.gd")
+const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
+const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 const SongSky = preload("res://scripts/song_sky.gd")
 const SkyShader = preload("res://shaders/neon_sky.gdshader")
 
@@ -16,6 +18,35 @@ func fail(message: String) -> void:
 	quit(1)
 
 func _audit() -> void:
+	var edge_signatures: Dictionary = {}
+	for mode in range(6,25):
+		var shape: Array = SongEdgeArt.shape_for(mode)
+		var key := str(shape)
+		if shape.size()<4 or edge_signatures.has(key):
+			fail("mode %d has a duplicate or empty road-edge silhouette" % mode)
+			return
+		edge_signatures[key]=true
+		for point: Vector2 in shape:
+			if point.x<0.0 or point.y<0.0:
+				fail("mode %d edge art intrudes into the driving corridor" % mode)
+				return
+		var section := {"start":5.0,"end":9.0,"profile_mode":mode,"pre_roll":0.0}
+		var times := SongEdgeArt.marker_times(section,8)
+		var prior := 5.0
+		if times.is_empty() or times.size()>8:
+			fail("mode %d has an invalid number of edge markers" % mode)
+			return
+		for at: float in times:
+			if at<=prior or at>=9.0:
+				fail("mode %d edge markers are outside their musical phrase" % mode)
+				return
+			prior=at
+			if AudioProfile.DATA.has(mode):
+				var beat := AudioProfile.beat_cycles(mode,at,1.0,1.0)
+				if absf(beat-roundf(beat))>0.0001:
+					fail("mode %d road-edge marker missed the measured beat grid" % mode)
+					return
+
 	var row_signatures: Dictionary = {}
 	for id in range(6,25):
 		if id in [21,22]:
