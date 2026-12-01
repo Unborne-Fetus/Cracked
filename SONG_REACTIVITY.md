@@ -33,3 +33,7 @@ CI validates authored cue counts, bounded slopes, alternate-recording isolation,
 ## Dramatic arcs
 
 `SongStage.ACTS` adds three named acts per song, beginning at selected existing cue indices. Each act has its own signed slope bias and environment scale; smoothly eased transitions and a bounded contour preserve the original seam and modifier rules. Late acts add distant copies of the track's unique architecture, and each song has its own song-clock-driven sky signature. These are designed musical interpretations; precise recording alignment remains listening QA. Long attractions can reserve two adjacent chunks within one phrase, excluding special gate-heavy modes, checkpoints and accents.
+
+## Road score and foreground scenery
+
+`SongRoadScore.SCORES` provides an explicit terrain progression per cue. Most campaign levels use it between exact cue entrances and reserved set pieces. Starman, Vegas, lifeline and YMCA keep their existing specialized layout planners for now to preserve mandatory gates and hazard density; the tutorial uses a limited safe vocabulary. `SongInstallations` creates solid faceted foreground objects for each song using one batched mesh per section, with a shared shader controlled by the playback clock. The test suite checks score coverage, vocabulary, and foreground clearance in a straight-road fixture. Exact audible cue timing and final in-game visual judgment still require listening playtests.

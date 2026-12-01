@@ -3,6 +3,7 @@ extends RefCounted
 ## Eighteen cue charts contain measured audio transition candidates.
 ## Tempo estimates guide the gate placement, not a verified beat grid.
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
+const RoadScore = preload("res://scripts/song_road_score.gd")
 # Track fingerprints: each song owns its steering rhythm, obstacle vocabulary,
 # low-energy breathing shapes and high-energy set-piece shapes. All lane values
 # are normalized to the authored safe offset; these are design signatures, not
@@ -226,9 +227,12 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 		var activity := AudioProfile.intensity(profile,maxf(0.0,(begin+end)*0.5-pre_roll))
 		var count := maxi(1,ceili(span/phrase_seconds(mode,profile,activity)))
 		var cue: Dictionary = {}
-		for item: Dictionary in cues:
+		var cue_index := -1
+		for i in range(cues.size()):
+			var item: Dictionary = cues[i]
 			if absf(float(item.get("time",0.0))-begin) < 0.06:
 				cue = item
+				cue_index = i
 				break
 		var chorus := bool(cue.get("checkpoint",false))
 		var hook_variant := int(cue.get("hook_variant",0))
@@ -272,6 +276,13 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 			if sub > 0 and not sections.is_empty() and kind == str(sections[-1]["kind"]):
 				var alternate: Array[String] = ["WAVE RUN","DOUBLE BEND","BANKED DESCENT","CREST RUN","CHICANE"]
 				kind = alternate[posmod(mode+phase*3+sub,alternate.size())]
+			# Replace generic energy-selected terrain with the authored
+			# road score for the actual cue. Retain the established special
+			# hazard planners and exact cue entrance shapes. Custom charts
+			# use their own geometry and do not inherit a mismatched score.
+			var authored_kind := RoadScore.shape(mode,cue_index,sub)
+			if not authored_kind.is_empty() and str(cue.get("timing_source",""))!="custom" and not mode in [6,21,22,27]:
+				kind = authored_kind
 			if sub == 0 and not str(cue.get("geometry","")).is_empty():
 				kind = str(cue["geometry"])
 			if finish <= intro or start < 1.8:

@@ -6,6 +6,8 @@ const Choreography = preload("res://scripts/song_choreography.gd")
 const Course = preload("res://scripts/course.gd")
 const SongWorld = preload("res://scripts/song_world.gd")
 const SongStage = preload("res://scripts/song_stage.gd")
+const RoadScore = preload("res://scripts/song_road_score.gd")
+const Installations = preload("res://scripts/song_installations.gd")
 
 func _initialize() -> void:
 	for mode in range(6,28):
@@ -16,6 +18,16 @@ func _initialize() -> void:
 			push_error("AUTHORED MUSIC: cue count mismatch mode=%d" % mode)
 			quit(1)
 			return
+		if RoadScore.SCORES[mode].size()!=cues.size():
+			push_error("AUTHORED MUSIC: road score cue count mismatch mode=%d" % mode)
+			quit(1)
+			return
+		for notes: String in RoadScore.SCORES[mode]:
+			for i in range(notes.length()):
+				if not RoadScore.SHAPES.has(notes.substr(i,1)):
+					push_error("AUTHORED MUSIC: invalid road score note")
+					quit(1)
+					return
 		var start_stage := SongStage.state(mode,cues,0.0,duration)
 		var end_stage := SongStage.state(mode,cues,duration-0.01,duration)
 		if start_stage["act"]!=0 or end_stage["act"]!=2 or start_stage["name"]==end_stage["name"] or end_stage["scale"]<=start_stage["scale"] or int(end_stage["effect"])!=mode-5:
@@ -59,6 +71,22 @@ func _initialize() -> void:
 			quit(1)
 			return
 		node.free()
+		var installation := Node3D.new()
+		Installations.decorate(installation,fixture,mode,{"stage_act":2,"chorus":true},"WIDE BASIN")
+		var prop := installation.get_child(0) as MeshInstance3D if installation.get_child_count()==1 else null
+		if prop==null or prop.mesh==null or prop.mesh.surface_get_array_len(0)<24:
+			installation.free()
+			push_error("AUTHORED MUSIC: missing solid installation mode=%d" % mode)
+			quit(1)
+			return
+		var arrays: Array = prop.mesh.surface_get_arrays(0)
+		for vertex: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			if not vertex.is_finite() or absf(vertex.x)<78.0:
+				installation.free()
+				push_error("AUTHORED MUSIC: solid scenery enters riding corridor mode=%d" % mode)
+				quit(1)
+				return
+		installation.free()
 	# Check actual authored set piece placement, not just configuration.
 	var loops := 0
 	for mode in range(6,28):

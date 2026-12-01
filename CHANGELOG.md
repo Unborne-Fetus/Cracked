@@ -1,5 +1,10 @@
 # Vector Velocity changelog
 
+## Detailed road scores and foreground installations
+
+- Composed cue-by-cue terrain sequences for every song; ordinary campaign routes now use the authored sequences instead of amplitude-selected terrain, while special gate-heavy modes keep their established layout planners.
+- Added unique solid 3D foreground installations for all 22 worlds, with localized song-clock-driven lighting and geometric clearance tests.
+
 ## Musical dramatic arcs
 
 - Added individual opening, development and finale plans, cue-driven terrain contours, expanding architecture and 22 distinct animated sky signatures.
