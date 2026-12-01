@@ -2199,7 +2199,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 			# A roll is itself the challenge; the cue still has a visual accent.
 			if _song_centerpiece(index) == "360 BANK":
 				return {}
-			return _song_timed_hazard(index,length,cue_s,float([-27.0,0.0,27.0][posmod(index,3)]),13.0,accent)
+			return _song_timed_hazard(index,length,cue_s,_song_signature_lane(index,0),13.0,accent)
 	if kind.is_empty() or _song_centerpiece(index) == "360 BANK":
 		return {}
 	var period := 2 if kind == "meteor" or kind == "medley" else 3
@@ -2207,9 +2207,20 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		return {}
 	if kind == "medley":
 		kind = ["meteor","wave","lightning","spotlight","heat","comet"][posmod(int(index/2.0),6)]
-	var center := float([-27.0, 0.0, 27.0][posmod(index*7,3)])
+	var center := _song_signature_lane(index,1)
 	var radius := 17.0 if kind == "spotlight" else (13.0 if kind == "meteor" else 15.0)
 	return _song_timed_hazard(index,length,at,center,radius,kind)
+
+# Accent and modifier hazards use this song's authored lane cadence.
+# Chorus hazards use the recurring hook lane; verses use the song's own weave.
+func _song_signature_lane(index: int, row: int = 0) -> float:
+	var offset := float(extra_song.get("offset",22.0 if tutorial_layout else 30.0))
+	if index >= 0 and index < song_sections.size():
+		var section: Dictionary = song_sections[index]
+		if bool(section.get("chorus",false)):
+			return SongChoreography.hook_lane(song_mode_id,section,row,offset)
+		return SongChoreography.lane_for(song_mode_id,int(section.get("phase",0)),int(section.get("sub",0))+row,index+row,offset)
+	return float([-27.0,0.0,27.0][posmod(index+row,3)])
 
 # Align the first possible collision, not the middle of a large footprint,
 # to the musical event. Keep the footprint inside its reserved road chunk.
