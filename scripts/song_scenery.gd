@@ -116,6 +116,30 @@ static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, t
 	sign.transform = Transform3D(orientation.scaled(Vector3.ONE*size),pos)
 	parent.add_child(sign)
 
+# Per-song staging: scale, distance range, elevation range, placement rhythm,
+# extra landmark cadence and arrangement (alternating / paired / staggered).
+const STAGES := {
+	0: [1.28,390,560,95,220,0.24,0.76,5,0],
+	1: [1.12,225,285,5,42,0.3,0.7,3,1],
+	2: [1.48,275,375,15,100,0.2,0.8,3,1],
+	3: [1.2,250,420,35,145,0.16,0.68,3,2],
+	4: [1.3,295,440,80,160,0.34,0.85,4,2],
+	5: [1.32,235,325,0,75,0.23,0.58,3,0],
+	6: [0.95,270,365,100,205,0.15,0.75,3,2],
+	7: [1.35,315,450,20,170,0.25,0.82,4,0],
+	8: [1.55,255,345,0,50,0.22,0.65,3,1],
+	9: [1.3,355,530,90,245,0.13,0.78,4,2],
+	10: [1.45,285,425,50,185,0.33,0.72,3,0],
+	11: [1.65,300,415,35,135,0.18,0.82,2,1],
+	12: [1.15,225,300,0,45,0.12,0.6,3,0],
+	13: [1.3,305,455,75,200,0.36,0.88,4,2],
+	14: [1.1,230,330,20,85,0.26,0.68,2,1],
+	15: [1.55,230,345,15,115,0.15,0.72,2,1],
+	16: [1.05,245,325,0,65,0.2,0.55,5,0],
+	17: [1.48,250,390,0,95,0.29,0.79,3,1],
+	18: [1.2,275,400,0,35,0.18,0.67,5,0]
+}
+
 static func decorate(parent: Node3D, points: Array[Transform3D], index: int, theme: int, section: Dictionary = {}) -> void:
 	if points.size() < 2:
 		return
@@ -127,6 +151,10 @@ static func decorate(parent: Node3D, points: Array[Transform3D], index: int, the
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.vertex_color_use_as_albedo = true
 	var flip := -1.0 if rng.randf() < 0.5 else 1.0
+	var stage: Array = STAGES.get(theme,STAGES[0])
+	var arrangement := int(stage[8])
+	if arrangement == 0:
+		flip = -1.0 if index%2 == 0 else 1.0
 	var energy: float = clampf(float(section.get("energy",0.58)),0.0,1.0)
 	var chorus := bool(section.get("chorus",false))
 	var cue_hue := float(section.get("hue",-1.0))
@@ -134,14 +162,23 @@ static func decorate(parent: Node3D, points: Array[Transform3D], index: int, the
 	var size_scale := lerpf(0.82,1.18,energy)*(1.12 if chorus else 1.0)
 	for slot in range(2):
 		var side: float = flip if slot == 0 else -flip
-		var fraction := rng.randf_range(0.17,0.44) if slot == 0 else rng.randf_range(0.56,0.87)
+		var nominal := float(stage[5+slot])
+		var fraction := clampf(nominal+rng.randf_range(-0.08,0.08),0.08,0.94)
+		if arrangement == 1:
+			fraction = nominal
+		elif arrangement == 2 and index%2 == 0:
+			side = flip
 		var i := int(float(points.size()-1)*fraction)
 		# Every chunk shows its own song's signature icon, not just a shared genre sign.
 		var variant := 0 if slot == 0 else 1+posmod(index+theme,2)
-		var size := rng.randf_range(0.72,1.27)*size_scale
+		var size := rng.randf_range(0.88,1.12)*size_scale*float(stage[0])
+		var offset := rng.randf_range(float(stage[1]),float(stage[2]))
+		var elevation := rng.randf_range(float(stage[3]),float(stage[4]))
+		if arrangement == 1:
+			offset = (float(stage[1])+float(stage[2]))*0.5
 		# Even large silhouettes stay well beyond the maximum track width.
-		_sign(parent,points[i],side,index*3+slot,theme,variant,size,rng.randf_range(235.0,345.0),rng.randf_range(0.0,65.0),mat,cue_hue,cue_accent if slot == 0 else "")
-	if posmod(index+theme,4) == 1:
+		_sign(parent,points[i],side,index*3+slot,theme,variant,size,offset,elevation,mat,cue_hue,cue_accent if slot == 0 else "")
+	if posmod(index+theme,int(stage[7])) == 1:
 		var i := int(float(points.size()-1)*rng.randf_range(0.28,0.72))
 		_sign(parent,points[i],flip,index*3+2,theme,1+posmod(index,2),rng.randf_range(1.25,1.65)*size_scale,rng.randf_range(470.0,660.0),rng.randf_range(90.0,180.0),mat,cue_hue)
 	# The first section of every recurring hook gets a larger, song-specific landmark.

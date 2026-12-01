@@ -118,6 +118,15 @@ func _audit() -> void:
 					return
 		var metadata: Dictionary = SongLevel.metadata_for(mode-6)
 		var theme := int(metadata.get("theme",mode-6))
+		var stage: Array = SongScenery.STAGES.get(theme,[])
+		if stage.size()!=9 or float(stage[1])<225.0 or float(stage[2])<float(stage[1]) or int(stage[7])<2:
+			fail("mode %d lacks a safe scenery staging profile" % mode)
+			return
+		var stage_fingerprint := "stage:"+JSON.stringify(stage)
+		if unique.has(stage_fingerprint):
+			fail("mode %d duplicates another song's scenery arrangement" % mode)
+			return
+		unique[stage_fingerprint] = mode
 		if unique_themes.has(theme):
 			fail("modes %d and %d share a scenery theme" % [int(unique_themes[theme]),mode])
 			return
