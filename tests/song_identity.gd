@@ -50,6 +50,9 @@ func _audit() -> void:
 			if int(shape) < 0 or int(shape) > 13:
 				fail("mode %d has unsupported obstacle shape %s" % [mode,str(shape)])
 				return
+			if int(shape) == 5:
+				fail("mode %d uses a jump-only hurdle in the ground-only campaign" % mode)
+				return
 		for phase in range(4):
 			for sub in range(6):
 				var lane := Choreography.lane_for(mode,phase,sub,phase*6+sub,30.0)
