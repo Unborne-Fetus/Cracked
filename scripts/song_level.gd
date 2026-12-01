@@ -225,8 +225,9 @@ func timeline_duration() -> float:
 
 func set_playback_rate(rate: float) -> void:
 	var next := clampf(rate,0.25,1.0)
-	if absf(playback_rate-next)>0.00001:
-		_reset_clock_observation()
+	if absf(playback_rate-next)<=0.00001:
+		return
+	_reset_clock_observation()
 	playback_rate = next
 	if is_instance_valid(player):
 		player.pitch_scale = playback_rate
@@ -266,6 +267,10 @@ func tick(delta: float, music_enabled: bool) -> void:
 					player.seek(clampf(elapsed,0.0,duration))
 					_reset_clock_observation()
 					_clock_reseek_cooldown = 2.0
+					# The decoder seek is asynchronous on Web. Gameplay must
+					# keep advancing while the audio backend catches up.
+					elapsed = minf(duration,elapsed+maxf(delta,0.0))
+					complete = elapsed >= duration
 					return
 			elapsed = clampf(_position_from_observation(elapsed,reading,mix_age,latency,delta,confirmed),0.0,duration)
 			complete = elapsed >= duration
@@ -306,9 +311,15 @@ func observe_audio_clock(reading: float, delta: float) -> bool:
 # A decoder can keep reporting the same sample while Web Audio is active.
 # After a short grace period, keep the course clock monotonic until samples advance.
 func _position_from_observation(previous: float, playhead: float, mix_age: float, latency: float, delta: float, confirmed: bool) -> float:
+	var step := maxf(delta,0.0)
 	if _clock_reading_age > 0.25:
-		return previous + maxf(delta, 0.0)
-	return synchronized_position(previous, playhead, mix_age, latency, delta, confirmed)
+		return previous+step
+	var corrected := synchronized_position(previous,playhead,mix_age,latency,step,confirmed)
+	# Even changing but invalid readings (tiny jitter, alternating offsets,
+	# repeated decoder buffers) must not pin the road to a fixed timestamp.
+	# Only a trusted clock can slow the correction, and never to zero.
+	# delta is already scaled by the Vegas ability's playback rate.
+	return maxf(previous+step*(0.5 if confirmed else 1.0),corrected)
 
 # Reject discontinuous readings from a stale or suspended audio backend.
 # Confirmed moderate drift can converge without teleporting the bike. A
