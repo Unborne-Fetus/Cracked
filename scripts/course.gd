@@ -651,7 +651,8 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			var span := end-begin
 			var chorus := bool(section.get("chorus",false))
 			var pattern := SongChoreography.challenge(song_mode_id,int(section["phase"]),int(section["sub"]),chorus)
-			var center := SongChoreography.lane_for(song_mode_id,int(section["phase"]),int(section["sub"]),index,float(extra_song.get("offset",22.0 if tutorial_layout else 30.0)))
+			var lane_offset := float(extra_song.get("offset",22.0 if tutorial_layout else 30.0))
+			var center := SongChoreography.lane_for(song_mode_id,int(section["phase"]),int(section["sub"]),index,lane_offset)
 			var gap := maxf(38.0,float(extra_song.get("gap",44.0 if tutorial_layout else 38.0)))
 			var energy := float(section.get("energy",0.58))
 			var rows := 1 if energy < 0.25 else (3 if (chorus or energy > 0.76) and span >= 2.8 and not tutorial_layout else (2 if span >= 2.4 else 1))
@@ -668,7 +669,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 				var at := (song_distance_at(at_time)-chunk_starts[index])/step_length
 				if at < 10.0 or at > float(STEPS)-10.0:
 					continue
-				var phrase_center := SongChoreography.hook_lane(song_mode_id,section,row,30.0) if chorus else center
+				var phrase_center := SongChoreography.hook_lane(song_mode_id,section,row,lane_offset) if chorus else center
 				var opening := clampf(phrase_center+float(row-int(rows/2))*5.0,-27.0,27.0)
 				var gate_row := kind != "WIDE BASIN" and ((pattern in ["gate","spotlight"] and row == int(rows/2)) or (chorus and pattern == "offset" and row == rows-1))
 				if gate_row:
