@@ -1,5 +1,9 @@
 # Vector Velocity changelog
 
+## Browser simulation reliability
+- Remove synchronous JavaScript polling from the physics loop. Browser tab visibility events now queue a single engine-side pause; canvas focus changes no longer pause a visible game. Explicit resume and restart clear pending events.
+- Verify the Endless rider, pursuit storm and run timer advance together after a queued browser pause event is acknowledged.
+
 ## Browser movement reliability
 - Guarantee forward progress for an active song even when browser audio position samples stall or jitter; bound clock corrections and continue through asynchronous audio seeks. Quarter-speed slowdown retains its own clock rate.
 - Clear acknowledged browser focus-loss events on explicit resume, and avoid rewriting unchanged audio pitch every physics frame.
