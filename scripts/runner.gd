@@ -1348,6 +1348,15 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	position -= shift_delta
 	var edge: float = course.call("half_width_at", next_s)
 	var next_lane := clampf(lane + lateral_speed * delta, -edge + 1.0, edge - 1.0)
+	# Campaign progression is locked to the recording, but the fork's
+	# physical support must use the same guided lane as Endless.
+	# A rider selecting neither branch naturally takes the right bypass.
+	var guide: float = course.call("guided_fork_lane",next_s,lane,next_lane,steer*screen_steer_sign)
+	if absf(guide-next_lane)>0.001:
+		next_lane = guide
+		lateral_speed = 0.0
+		steering_heading = 0.0
+	next_lane = float(course.call("wrap_pipe_lane",next_s,next_lane))
 	if next_lane <= -edge+1.01 or next_lane >= edge-1.01:
 		lateral_speed = 0.0
 	var old_height := height

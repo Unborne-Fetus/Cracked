@@ -114,6 +114,89 @@ static func phrase_seconds(mode: int, profile: int, activity: float) -> float:
 	return clampf(authored,2.8,4.5)
 
 
+# Hand-selected musical set pieces: cue index, position within that cue's
+# phrase, track shape, unique stage name. No random selection of attractions.
+# Existing cue timestamps are arrangement candidates, not listening-verified.
+const SET_PIECES := {
+	6: [[2,0.38,"GRAND TURN","ORBITAL SLINGSHOT"],[5,0.55,"CREST RUN","STAR RISE"]],
+	7: [[3,0.45,"360 BANK","DISCO SPIN"],[8,0.55,"SPLIT ROUTE","DANCE FLOOR DUET"],[11,0.50,"LOOP ROUTE","FINAL TWIRL"]],
+	8: [[3,0.56,"GRAND TURN","SPOTLIGHT SWEEP"],[6,0.50,"LOOP ROUTE","CENTER STAGE"],[9,0.55,"360 BANK","ENCORE SPIN"]],
+	9: [[1,0.52,"LOOP ROUTE","THE FLOATING RING"],[3,0.55,"CORKSCREW TUNNEL","THE VANISHING ACT"],[4,0.64,"LOOP ROUTE","THE GRAND ILLUSION"],[5,0.45,"STACKED ROUTES","DOUBLE TAKE"],[6,0.42,"360 BANK","FINAL REVEAL"]],
+	10: [[2,0.40,"CORKSCREW TUNNEL","HYPNOTIC SPIRAL"],[4,0.55,"LOOP ROUTE","SPELLBOUND RING"],[6,0.50,"STACKED ROUTES","MIRROR WORLDS"],[8,0.58,"360 BANK","ENCHANTMENT"]],
+	11: [[2,0.50,"LOOP ROUTE","RING OF FIRE"],[4,0.50,"DESCENDING SWEEP","FLAME DIVE"],[6,0.55,"360 BANK","BLAZING SPIN"]],
+	12: [[2,0.46,"BANKED BOWL","STORM FRONT"],[4,0.52,"LOOP ROUTE","CYCLONE"],[6,0.45,"HALFPIPE","RAIN CHANNEL"],[8,0.55,"360 BANK","THUNDER ROLL"],[12,0.58,"LOOP ROUTE","EYE OF THE STORM"]],
+	13: [[3,0.50,"GRAND TURN","BRASS ASCENT"],[6,0.60,"LOOP ROUTE","SUMMIT RING"],[7,0.50,"DESCENDING SWEEP","SUNRISE GLIDE"]],
+	14: [[3,0.48,"LOOP ROUTE","AMPLIFIER RING"],[6,0.50,"360 BANK","GUITAR SPIN"],[7,0.56,"HALFPIPE","ENCORE RAMP"]],
+	15: [[3,0.52,"LOOP ROUTE","ORBITAL LOOP"],[5,0.50,"DESCENDING SWEEP","ROCKET DIVE"],[9,0.45,"CORKSCREW TUNNEL","COMET SPIRAL"],[10,0.55,"LOOP ROUTE","FINAL ORBIT"]],
+	16: [[2,0.48,"CORKSCREW TUNNEL","VOLTAGE COIL"],[5,0.45,"LOOP ROUTE","ELECTRIC CIRCUIT"],[10,0.48,"360 BANK","THUNDER ROLL"],[14,0.50,"LOOP ROUTE","HIGH VOLTAGE"]],
+	17: [[3,0.55,"GRAND TURN","ROYAL PROCESSION"],[6,0.50,"STACKED ROUTES","TWO THRONES"],[9,0.52,"LOOP ROUTE","CROWN JEWEL"],[14,0.45,"360 BANK","ROYAL ENCORE"]],
+	18: [[2,0.50,"LOOP ROUTE","REDLINE LOOP"],[4,0.55,"DESCENDING SWEEP","HIGH GEAR"],[11,0.45,"CORKSCREW TUNNEL","RESTART COIL"],[13,0.58,"LOOP ROUTE","FINAL REDLINE"]],
+	19: [[2,0.50,"HALFPIPE","PIANO RAMP"],[5,0.50,"LOOP ROUTE","FIREBALL RING"],[7,0.48,"360 BANK","PIANO SPIN"]],
+	20: [[1,0.52,"360 BANK","MIRROR BALL"],[3,0.50,"LOOP ROUTE","DISCO RING"],[4,0.50,"SPLIT ROUTE","DANCE DUET"]],
+	# Vegas retains its dense obstacle challenge; lifeline retains every safe zone.
+	21: [[3,0.50,"GRAND TURN","JACKPOT SWEEP"],[6,0.50,"DESCENDING SWEEP","MARQUEE DROP"]],
+	22: [[4,0.50,"BANKED BOWL","PULSE BOWL"],[7,0.50,"WAVE RUN","LIFELINE WAVE"]],
+	23: [[2,0.50,"LOOP ROUTE","SPEAKER RING"],[5,0.55,"HALFPIPE","BASS BOWL"],[9,0.50,"CORKSCREW TUNNEL","AMPLIFIER COIL"],[12,0.50,"LOOP ROUTE","FINAL FEEDBACK"]],
+	24: [[3,0.50,"SPLIT ROUTE","CALL AND RESPONSE"],[6,0.50,"360 BANK","RHYTHM REVERSAL"],[12,0.50,"LOOP ROUTE","FINAL RESPONSE"]],
+	25: [[3,0.50,"HILLS","CLASSIC CRUISE"],[5,0.50,"BANKED TURN","JUKEBOX TURN"]],
+	26: [[2,0.50,"HALFPIPE","FUNK BOWL"],[4,0.50,"LOOP ROUTE","GROOVE RING"],[5,0.50,"360 BANK","FINAL SPIN"]],
+	27: [[2,0.50,"SPLIT ROUTE","FORMATION SPLIT"],[4,0.50,"360 BANK","DISCO SPIN"],[5,0.50,"LOOP ROUTE","CELEBRATION RING"]]
+}
+const COMPLEX_PIECES := ["LOOP ROUTE","CORKSCREW TUNNEL","HALFPIPE","STACKED ROUTES","SPLIT ROUTE","360 BANK"]
+
+static func _place_set_pieces(mode: int, sections: Array[Dictionary], cues: Array, duration: float, intro: float, pre_roll: float) -> void:
+	if sections.size() < 5:
+		return
+	# A custom arrangement can opt into named set pieces at its own exact cue.
+	var requested: Array = []
+	var custom := false
+	for i in range(cues.size()):
+		var cue: Dictionary = cues[i]
+		if str(cue.get("timing_source","")) == "custom":
+			custom = true
+		if cue.has("set_piece"):
+			requested.append([i,0.5,str(cue["set_piece"]),str(cue.get("label","SET PIECE"))])
+	if not custom:
+		requested = SET_PIECES.get(mode,[])
+	var occupied: Array[int] = []
+	for design: Array in requested:
+		var cue_index := int(design[0])
+		if cue_index < 0 or cue_index >= cues.size():
+			continue
+		var kind := str(design[2])
+		if mode in [6,21,22,25] and kind in COMPLEX_PIECES:
+			continue
+		var start := float(cues[cue_index]["time"])
+		var finish := float(cues[cue_index+1]["time"]) if cue_index+1 < cues.size() else duration
+		var target := lerpf(start,finish,float(design[1]))
+		var best := -1
+		var best_error := INF
+		for i in range(1,sections.size()-1):
+			var section := sections[i]
+			var a := float(section["start"])
+			var b := float(section["end"])
+			if a < maxf(start,intro+1.0,pre_roll+4.0)-0.001 or b > finish+0.001 or b-a < (2.8 if kind in COMPLEX_PIECES else 1.8):
+				continue
+			if bool(section.get("checkpoint",false)) or not str(section.get("cue_accent","")).is_empty():
+				continue
+			var safe := true
+			for checkpoint: float in checkpoint_times(duration,pre_roll):
+				if a < checkpoint+1.5 and b > checkpoint-1.5:
+					safe = false
+			for other: int in occupied:
+				if absi(i-other) <= 1:
+					safe = false
+			if not safe:
+				continue
+			var error := absf((a+b)*0.5-target)
+			if error < best_error:
+				best = i
+				best_error = error
+		if best >= 0:
+			sections[best]["kind"] = kind
+			sections[best]["set_piece"] = str(design[3])
+			occupied.append(best)
+
 static func build(mode: int, duration: float, intro: float, cues: Array, route: Array, pre_roll: float = 0.0, master_matches: bool = true) -> Array[Dictionary]:
 	var profile := AudioProfile.profile_mode(mode,duration-pre_roll,master_matches)
 	var anchors := PackedFloat64Array([0.0])
@@ -187,6 +270,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 				kind = "LONG DESCENT"
 			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "hue":float(cue.get("hue",0.60)), "chorus":chorus, "hook_variant":hook_variant, "checkpoint":false, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})
 	_place_checkpoints(sections,duration,pre_roll)
+	_place_set_pieces(mode,sections,cues,duration,intro,pre_roll)
 	if mode == 22:
 		_place_lifelines(sections,duration,intro,pre_roll)
 	return sections

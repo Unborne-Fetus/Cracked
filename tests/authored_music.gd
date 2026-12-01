@@ -2,6 +2,8 @@ extends SceneTree
 const Score = preload("res://scripts/song_reactivity.gd")
 const Chart = preload("res://scripts/song_cue_chart.gd")
 const Level = preload("res://scripts/song_level.gd")
+const Choreography = preload("res://scripts/song_choreography.gd")
+const Course = preload("res://scripts/course.gd")
 
 func _initialize() -> void:
 	for mode in range(6,28):
@@ -25,6 +27,47 @@ func _initialize() -> void:
 				push_error("AUTHORED MUSIC: invalid sampled chart")
 				quit(1)
 				return
+	# Check actual authored set piece placement, not just configuration.
+	var loops := 0
+	for mode in range(6,28):
+		var entry := Level.metadata_for(mode-6)
+		var duration := float(entry["preview_seconds"])
+		var cues := Chart.resolve(mode,str(entry["file"]),duration,0.0,true)
+		var sections := Choreography.build(mode,duration,0.0,cues,entry.get("route",[]))
+		var count := 0
+		for section: Dictionary in sections:
+			if not section.has("set_piece"):
+				continue
+			count += 1
+			if str(section["kind"]) == "LOOP ROUTE":
+				loops += 1
+			if section["kind"] in Choreography.COMPLEX_PIECES and mode in [6,21,22,25]:
+				push_error("AUTHORED MUSIC: complex attraction conflicts with modifier")
+				quit(1)
+				return
+			for checkpoint: float in Choreography.checkpoint_times(duration):
+				if float(section["start"]) < checkpoint+1.5 and float(section["end"]) > checkpoint-1.5:
+					push_error("AUTHORED MUSIC: attraction overlaps checkpoint")
+					quit(1)
+					return
+		if mode in [9,10,12,15,16,18] and count < 2:
+			push_error("AUTHORED MUSIC: missing headline set pieces mode=%d" % mode)
+			quit(1)
+			return
+	if loops < 10:
+		push_error("AUTHORED MUSIC: insufficient rideable loop placements")
+		quit(1)
+		return
+	# Physical loop must invert at its crown and leave a separate upright bypass.
+	var course := Course.new()
+	var loop_frame: Transform3D = course.call("_loop_frame",Transform3D.IDENTITY,96.0,-30.0,280.0)
+	var bypass: Transform3D = course.call("_loop_frame",Transform3D.IDENTITY,96.0,30.0,280.0)
+	course.free()
+	if loop_frame.basis.y.y > -0.5 or bypass.basis.y.y < 0.8 or loop_frame.origin.y < 50.0:
+		push_error("AUTHORED MUSIC: loop is not a physical inversion")
+		quit(1)
+		return
+	print("AUTHORED MUSIC: %d physical loop placements" % loops)
 	var rain := Chart.resolve(12,"its_raining_men",325.464,0.0,true)
 	var alt := Chart.resolve(12,"its_raining_men",325.464,0.0,false)
 	if Score.lightning(12,rain,97.30)<0.5 or Score.lightning(12,rain,98.50)!=0.0 or Score.lightning(12,alt,97.30)!=0.0:

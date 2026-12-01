@@ -51,6 +51,8 @@ static func valid_custom_chart(candidate: Array, duration: float) -> bool:
 			return false
 		if not item.get("geometry","") in VALID_GEOMETRY or not item.get("accent","") in VALID_ACCENTS:
 			return false
+		if item.has("set_piece") and (not item["set_piece"] is String or not item["set_piece"] in ["LOOP ROUTE","CORKSCREW TUNNEL","HALFPIPE","STACKED ROUTES","SPLIT ROUTE","360 BANK","GRAND TURN","DESCENDING SWEEP","BANKED BOWL","WAVE RUN","CREST RUN","HILLS","BANKED TURN"]):
+			return false
 		if item.has("gesture") and (not item["gesture"] is String or not SongReactivity.GESTURES.has(item["gesture"])):
 			return false
 		if item.has("grade_keys"):
@@ -112,6 +114,8 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float, m
 			cue["label"] = "Provisional stage %02d" % (index+1)
 		cue["checkpoint"] = chorus and seconds > 3.0 and seconds < duration-5.0
 		cue["hook_variant"] = int(item.get("hook_variant",0)) if cue["checkpoint"] else 0
+		if item.has("set_piece"):
+			cue["set_piece"] = item["set_piece"]
 		if item.has("gesture"):
 			cue["gesture"] = item["gesture"]
 		if item.has("grade_keys"):

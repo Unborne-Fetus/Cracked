@@ -21,3 +21,7 @@ Use user://<stem>.cues.json (local) or audio/levels/<stem>.cues.json (bundled). 
 Custom charts replace the arrangement chart, so retain the other relevant cue entries. Record exact audible vocal rises/falls, sustained high notes, thunder, and instrumental breaks while playing the exact master. Add corresponding cues or keyframes. No audio or lyrics need to be stored in the chart.
 
 CI validates authored cue counts, bounded slopes, alternate-recording isolation, lightning windows, and custom grade keys, then runs the existing gameplay and checkpoint tests. Listening QA is still required before any cue is called note-accurate.
+
+## Musical attractions
+
+`SET_PIECES` in `scripts/song_choreography.gd` selects named physical attractions by cue and position inside its phrase. The placement pass reserves a sufficiently long section outside checkpoint approaches and accent hazards. Vertical loops offer a left loop and right bypass, with campaign fork guidance preserving the audio clock; complex geometry does not change the existing speed schedule. Tutorial, low-gravity, Vegas and lifeline keep their specialized gameplay. Custom charts may specify `set_piece` on a cue; this selects an eligible section within that cue rather than an exact verified musical instant. All placements use the existing provisional cue candidates until reviewed by ear.

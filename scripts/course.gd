@@ -556,6 +556,8 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
 		if not phrase.is_empty():
 			_decorate_song_phrase(node,points,phrase,kind,start_s)
+			if not str(phrase.get("set_piece","")).is_empty():
+				_decorate_set_piece(node,points,kind,str(phrase["set_piece"]))
 	for item in layout:
 		var at: float = item["at"]
 		var i := mini(int(floor(at)), STEPS - 1)
@@ -2253,7 +2255,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		return event
 	if index < song_sections.size():
 		var section: Dictionary = song_sections[index]
-		if bool(section.get("checkpoint",false)):
+		if bool(section.get("checkpoint",false)) or str(section.get("kind","")) in SongChoreography.COMPLEX_PIECES:
 			return {}
 		var begin := float(section["start"])
 		var end := float(section["end"])
@@ -2383,6 +2385,32 @@ func _restore_song_recipe(index: int) -> void:
 	layout.assign(recipe["layout"])
 	var absolute_origin: Vector3 = recipe["origin"]
 	_instantiate_chunk(index,str(recipe["kind"]),points,float(recipe["start"]),float(recipe["length"])/float(STEPS),absolute_origin-origin_shift,layout,{},recipe.get("endless_style",{}))
+
+func _decorate_set_piece(node: Node3D, points: Array[Transform3D], kind: String, title: String) -> void:
+	# Diegetic signs announce attractions before the fork/roll. They are
+	# mounted outside the riding surface and have no collision.
+	var frame := points[mini(7,points.size()-1)]
+	var sign := Label3D.new()
+	sign.text = title
+	sign.font_size = 80
+	sign.pixel_size = 0.14
+	sign.outline_size = 12
+	sign.modulate = Color(0.85,0.95,1.0)
+	sign.outline_modulate = Color(0.04,0.05,0.12)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.position = frame.origin+frame.basis.y*33.0
+	node.add_child(sign)
+	if kind in ["LOOP ROUTE","SPLIT ROUTE","STACKED ROUTES"]:
+		for side: float in [-1.0,1.0]:
+			var marker := Label3D.new()
+			marker.text = ("LOOP" if side < 0.0 else "BYPASS") if kind == "LOOP ROUTE" else ("LEFT ROUTE" if side < 0.0 else "RIGHT ROUTE")
+			marker.font_size = 64
+			marker.pixel_size = 0.12
+			marker.outline_size = 10
+			marker.modulate = Color(1.0,0.67,0.22) if side < 0.0 else Color(0.35,0.92,1.0)
+			marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			marker.position = frame.origin+frame.basis.x*side*35.0+frame.basis.y*17.0
+			node.add_child(marker)
 
 func _decorate_song_phrase(node: Node3D, points: Array[Transform3D], section: Dictionary, kind: String, start_s: float) -> void:
 	var mesh := ImmediateMesh.new()

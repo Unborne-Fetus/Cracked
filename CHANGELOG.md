@@ -1,5 +1,10 @@
 # Vector Velocity changelog
 
+## Musical set pieces
+
+- Authored physical vertical loops with alternate bypasses, corkscrew tunnels, halfpipes, split/stacked roads and full bank rolls at selected musical phrases.
+- Added campaign fork guidance and attraction signage; reserved complex sections from competing hazards and checkpoint approaches.
+
 ## Song-authored choreography
 
 - Added individual arrangements for all 22 campaign songs, with voice-led terrain, explicit storm accents, and editable phrase keyframes.
