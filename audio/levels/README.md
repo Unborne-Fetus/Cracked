@@ -24,3 +24,5 @@ These original names are also accepted as-is, including capitalization. Canonica
 | `king_of_rock_and_roll.mp3` | `kingofrockandroll.mp3` |
 
 New provisional campaign slots (authorized recordings supplied separately): `old_time_rock_and_roll.mp3`, `sexbomb.mp3`, `ymca.mp3`. Matching `.ogg` or imported `.wav` files also work. Optional matching `.cues.json` charts use seconds from audio start. Until a recording is supplied, each slot supports a silent preview.
+
+The four supplied recordings are now recognized by their original upload filenames as well as canonical names. For the matching MP3, the game enables fingerprint-gated estimated beat and intensity data. Use the existing Import Local Song option to load each one; otherwise the silent preview remains available.

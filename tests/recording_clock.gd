@@ -83,7 +83,7 @@ func _audit() -> void:
 			if not bool(song.get("master_matches")):
 				fail("analyzed recording fingerprint mismatch: %d" % mode)
 				return
-			if SongLevel.matches_master(20,clip) or SongLevel.matches_master(6 if mode != 6 else 7,clip):
+			if SongLevel.matches_master(20 if mode != 20 else 25,clip) or SongLevel.matches_master(6 if mode != 6 else 7,clip):
 				fail("different recording accepted as a calibrated master")
 				return
 			# Same nominal duration, but unknown content must not reuse the grid.

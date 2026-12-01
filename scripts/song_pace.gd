@@ -41,7 +41,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 	for i in range(times.size()):
 		if AudioProfile.DATA.has(profile):
 			var intensity := AudioProfile.pace_intensity(profile,maxf(0.0,times[i]-pre_roll))
-			speeds.append(lerpf(0.58,1.34,intensity))
+			speeds.append(lerpf(0.90,1.06,intensity) if mode == 25 else lerpf(0.58,1.34,intensity))
 		else:
 			speeds.append(pattern[posmod(i,pattern.size())])
 	var area := 0.0

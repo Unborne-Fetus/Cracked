@@ -11,6 +11,10 @@ const LEVELS := [
 	{"title": "Fame", "artist": "Irene Cara", "file": "fame", "seed": 19800516, "preview_seconds": 316.082}
 ]
 const UPLOAD_ALIASES := {
+	"cant_stop_the_music": "Can't Stop The Music (From _Can't Stop The Music_ Soundtrack)",
+	"old_time_rock_and_roll": "Old Time Rock & Roll 4",
+	"sexbomb": "Sexbomb 4",
+	"ymca": "Y.M.C.A.",
 	"cum_on_feel_the_noize": "Quiet_Riot_-_Cum_On_Feel_The_Noize_HQ",
 	"viva_las_vegas": "Viva_Las_Vegas",
 	"burning_love": "Burning_Love_EPiC_Version",
@@ -25,6 +29,10 @@ const UPLOAD_ALIASES := {
 	"king_of_rock_and_roll": "kingofrockandroll"
 }
 const MASTER_SHA256 := {
+	20: "de21f7703ecccec35ccaff9b5f9924598d8540198e9a72a86a46ebda7fbf04ff",
+	25: "d725f541f636f7d96ff4b2bb661c44e81d966bf65961ffab4f386c2bd3fb9bf6",
+	26: "f95b8828ab196efc464295d7541b23db0b3a01ac5ec282eca15f94c488ef2315",
+	27: "891f770006fd61eb3541e51243b1bbfa0f1f86e9333f350d92645e5bfc48e795",
 	6: "0fd5d5fccbc866ecd823c47e588a40caf0191ffaaddfab4f4d48e533bac59070",
 	7: "73d99e4444f703133d8d7c16e279533c485a70afb6f68c9676907ce0e2d1f5f5",
 	8: "a25ed584816cf083b5c6f29aa722c1d6b8452086b33b8754bd8f52f3fd56dcd6",

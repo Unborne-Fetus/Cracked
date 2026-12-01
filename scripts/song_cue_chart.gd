@@ -94,10 +94,10 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float, m
 		var cue := {"time":pre_roll+seconds,"label":str(item.get("label","MUSICAL CUE")),"hue":fposmod(float(item.get("hue",0.6)),1.0),"geometry":str(item.get("geometry","")),"accent":str(item.get("accent",""))}
 		# Keep authored visual identities for alternate edits, but do not
 		# present old master-specific hooks or transient accents as aligned.
-		var calibrated := custom or (master_matches and SongLevel.MASTER_SHA256.has(mode))
+		var calibrated := custom or (master_matches and SongLevel.MASTER_SHA256.has(mode) and not mode in [20,25,26,27])
 		cue["timing_source"] = "custom" if custom else ("master" if calibrated else "provisional")
 		var chorus := bool(item.get("checkpoint",str(cue["label"]).to_lower().contains("chorus") or (not custom and index in CHORUS_CUES.get(mode,[]))))
-		if not calibrated and SongLevel.MASTER_SHA256.has(mode):
+		if not calibrated and SongLevel.MASTER_SHA256.has(mode) and not mode in [20,25,26,27]:
 			chorus = false
 			cue["accent"] = ""
 			cue["label"] = "Provisional stage %02d" % (index+1)

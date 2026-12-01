@@ -4,7 +4,7 @@
 
 All 22 routes have independent terrain, obstacle-row, road-art, scenery and horizon identities. Old Time Rock and Roll is the tutorial, with The Classics and unchanged controls. Sexbomb uses Groove Control (fine low-input steering and full-range sweeping turns); YMCA uses Formation (20 gates across three lane positions in the provisional arrangement). Starman is level 17 and uses Low Gravity with 17 additional off-center orbital gates in the verified planner. Keep Yourself Alive retains its 68 mandatory off-center crossings. Counts depend on the tested recording and course arrangement. The full 22-route gameplay and identity regressions pass locally; these tests do not establish uninterrupted human playthroughs or exact audible synchronization.
 
-Four recordings are not bundled: Can't Stop the Music, Old Time Rock and Roll, Sexbomb, and YMCA. These tracks have playable provisional routes; exact recording-specific cues and tempo cannot be certified before the chosen authorized recordings are supplied. The other 18 use estimated recording-derived rhythmic grids, not verified musical downbeats. Historical sections below describe earlier versions, not the current campaign order or recording inventory.
+Four user-supplied masters (Can't Stop the Music, Old Time Rock and Roll, Sexbomb, YMCA) have been decoded and analyzed. Their exact hashes, decoded durations, estimated beat phase and two-/four-second energy envelopes are configured. The recordings are not bundled by this commit; import the supplied MP3s locally. All 22 profiles are estimates, not listening-certified downbeats or chorus timing. Historical sections below describe earlier versions, not the current campaign order or recording inventory.
 
 ## Current soundtrack status
 
@@ -189,3 +189,12 @@ The skybox keeps the song's theme-specific celestial layout while updating its t
 ## December 1 — new campaign groundwork
 
 Old Time Rock and Roll (mode 25) is now the tutorial and opens the campaign, with The Classics (standard physics), a slower pace and wide gates. Starman retains mode 6 and Low Gravity but moves to level 17 with a faster and more demanding route. Sexbomb (26) and YMCA (27) have separate IDs, seeded preview courses and provisional cues. Their modifiers and bespoke visuals remain open. No new audio is included; provide authorized masters as `old_time_rock_and_roll.mp3`, `sexbomb.mp3`, and `ymca.mp3`. Preview lengths and cue fractions are estimates, not measured beat charts. Established song IDs and master fingerprints remain unchanged.
+
+### Four supplied recordings — analysis
+
+- `cant_stop_the_music.mp3`: 219.870 decoded seconds, estimated 132.94 BPM.
+- `old_time_rock_and_roll.mp3`: 194.147 decoded seconds, estimated 124.45 BPM.
+- `sexbomb.mp3`: 211.893 decoded seconds, estimated 122.93 BPM.
+- `ymca.mp3`: 287.068 decoded seconds, estimated 126.33 BPM.
+
+Onset autocorrelation and local 16-second phase estimation; normalized RMS/onset envelopes. These four arrangement charts remain provisional, distinct from the fingerprint-gated beat data. The Classics uses a narrower intensity-driven pace range. No audio bytes were added to the public repository.

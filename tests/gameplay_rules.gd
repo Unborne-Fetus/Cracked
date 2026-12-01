@@ -1463,7 +1463,7 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	if not Chart.valid_custom_chart([{"time":20.0,"hue":0.3,"checkpoint":true},{"time":0,"geometry":"WIDE BASIN"}],254.282):
 		_fail("Valid unsorted custom cue chart rejected.")
 		return false
-	for measured_id in [6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24]:
+	for measured_id in range(6,28):
 		if not AudioProfile.DATA.has(measured_id):
 			_fail("Previously measured soundtrack profile missing: %d" % measured_id)
 			return false
@@ -1595,11 +1595,12 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		if not _audit_song_layout(id,entry,timeline,intro,cues,plan,sections,mean):
 			return false
 		if AudioProfile.DATA.has(id):
-			if not bool(soundtrack.call("has_recording",id-6)):
-				_fail("Uploaded recording missing from Godot import: "+str(entry["file"]))
+			var available := bool(soundtrack.call("has_recording",id-6))
+			if not available and not id in [20,25,26,27]:
+				_fail("Previously bundled recording missing from Godot import: "+str(entry["file"]))
 				return false
 			soundtrack.call("prepare",id-6)
-			if absf(float(soundtrack.get("duration"))-duration)>2.0:
+			if available and bool(soundtrack.get("master_matches")) and absf(float(soundtrack.get("duration"))-duration)>2.0:
 				_fail("Recording duration differs from the measured catalog: "+str(entry["file"]))
 				return false
 			for section: Dictionary in sections:
