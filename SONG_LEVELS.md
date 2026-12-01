@@ -169,3 +169,9 @@ Every campaign song now has its own normalized steering cadence, obstacle-shape 
 The intensity envelopes and transition timestamps remain analysis-derived estimates. A unique route signature is a verified design property; it is not a claim that every obstacle has been listening-certified against a downbeat. The missing *Can't Stop the Music* master continues to use its authored preview route until an authorized recording and measured cue chart are supplied.
 
 Timed chart accents and song-modifier hazards now follow the current track's authored steering cadence. Repeated hook hazards use the recurring chorus lane signature; verse hazards use that song's own lane pattern instead of a shared left/center/right cycle.
+
+## Phrase-aware song scenery
+
+Every song chunk now displays its own theme-specific landmark. Roadside signage scales with the section's intensity, takes its accent hue from the current musical cue, and adds the charted lightning, meteor, comet, or wave symbol where applicable. The first section of each recurring hook gets a larger signature landmark, so the chorus has a visible set-piece as well as its unique road and obstacle pattern.
+
+The song identity regression now checks that all nineteen generated road sequences differ and that each song's scenery actually changes with its section energy, cue hue, and hook accent.

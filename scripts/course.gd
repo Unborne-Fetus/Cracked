@@ -550,9 +550,10 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	if not style.is_empty():
 		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
 	elif song_layout:
-		SongScenery.decorate(node, points, index, int(extra_song.get("theme", 0 if tutorial_layout else (2 if fame_layout else 1))))
-		if index < song_sections.size():
-			_decorate_song_phrase(node,points,song_sections[index],kind,start_s)
+		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
+		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if tutorial_layout else (2 if fame_layout else 1))),phrase)
+		if not phrase.is_empty():
+			_decorate_song_phrase(node,points,phrase,kind,start_s)
 	for item in layout:
 		var at: float = item["at"]
 		var i := mini(int(floor(at)), STEPS - 1)

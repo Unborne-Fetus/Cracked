@@ -43,7 +43,7 @@ static func _dancer(mirror: float) -> Array[PackedVector2Array]:
 		p[i] = Vector2(p[i].x * mirror, p[i].y + 42.0)
 	return [p]
 
-static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, theme: int, variant: int, size: float, offset: float, elevation: float, mat: StandardMaterial3D) -> void:
+static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, theme: int, variant: int, size: float, offset: float, elevation: float, mat: StandardMaterial3D, cue_hue: float = -1.0, cue_accent: String = "") -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lines: Array[PackedVector2Array] = []
@@ -83,6 +83,19 @@ static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, t
 			ink = Color(1.0, 0.68, 0.24)
 		else:
 			lines = _dancer(side)
+	match cue_accent:
+		"lightning":
+			lines.append(PackedVector2Array([Vector2(-18,128),Vector2(8,87),Vector2(-5,87),Vector2(20,30)]))
+		"meteor":
+			lines.append(PackedVector2Array([Vector2(-65,124),Vector2(-26,93),Vector2(11,61)]))
+			lines.append(_star(Vector2(15,58),12.0))
+		"comet":
+			lines.append(_ring(Vector2(28,105),Vector2(12,12)))
+			lines.append(PackedVector2Array([Vector2(16,96),Vector2(-43,47),Vector2(-70,24)]))
+		"wave":
+			lines.append(_wave(Vector2(0,42),116.0,15.0,2.0))
+	if cue_hue >= 0.0:
+		ink = ink.lerp(Color.from_hsv(fposmod(cue_hue,1.0),0.90,1.0),0.24)
 	for line in lines:
 		_stroke(tool, line, 5.0, ink.darkened(0.78))
 		_stroke(tool, line, 1.7, ink, 0.035)
@@ -103,7 +116,7 @@ static func _sign(parent: Node3D, frame: Transform3D, side: float, index: int, t
 	sign.transform = Transform3D(orientation.scaled(Vector3.ONE*size),pos)
 	parent.add_child(sign)
 
-static func decorate(parent: Node3D, points: Array[Transform3D], index: int, theme: int) -> void:
+static func decorate(parent: Node3D, points: Array[Transform3D], index: int, theme: int, section: Dictionary = {}) -> void:
 	if points.size() < 2:
 		return
 	# Use a separate deterministic RNG so visual variety never changes the track.
@@ -114,17 +127,27 @@ static func decorate(parent: Node3D, points: Array[Transform3D], index: int, the
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.vertex_color_use_as_albedo = true
 	var flip := -1.0 if rng.randf() < 0.5 else 1.0
+	var energy: float = clampf(float(section.get("energy",0.58)),0.0,1.0)
+	var chorus := bool(section.get("chorus",false))
+	var cue_hue := float(section.get("hue",-1.0))
+	var cue_accent := str(section.get("cue_accent",""))
+	var size_scale := lerpf(0.82,1.18,energy)*(1.12 if chorus else 1.0)
 	for slot in range(2):
 		var side: float = flip if slot == 0 else -flip
 		var fraction := rng.randf_range(0.17,0.44) if slot == 0 else rng.randf_range(0.56,0.87)
 		var i := int(float(points.size()-1)*fraction)
-		var variant := posmod(index*2+slot+theme,3)
-		var size := rng.randf_range(0.72,1.27)
+		# Every chunk shows its own song's signature icon, not just a shared genre sign.
+		var variant := 0 if slot == 0 else 1+posmod(index+theme,2)
+		var size := rng.randf_range(0.72,1.27)*size_scale
 		# Even large silhouettes stay well beyond the maximum track width.
-		_sign(parent,points[i],side,index*3+slot,theme,variant,size,rng.randf_range(235.0,345.0),rng.randf_range(0.0,65.0),mat)
+		_sign(parent,points[i],side,index*3+slot,theme,variant,size,rng.randf_range(235.0,345.0),rng.randf_range(0.0,65.0),mat,cue_hue,cue_accent if slot == 0 else "")
 	if posmod(index+theme,4) == 1:
 		var i := int(float(points.size()-1)*rng.randf_range(0.28,0.72))
-		_sign(parent,points[i],flip,index*3+2,theme,posmod(index+1,2)+1,rng.randf_range(1.25,1.65),rng.randf_range(470.0,660.0),rng.randf_range(90.0,180.0),mat)
+		_sign(parent,points[i],flip,index*3+2,theme,1+posmod(index,2),rng.randf_range(1.25,1.65)*size_scale,rng.randf_range(470.0,660.0),rng.randf_range(90.0,180.0),mat,cue_hue)
+	# The first section of every recurring hook gets a larger, song-specific landmark.
+	if chorus and int(section.get("sub",0)) == 0:
+		var landmark_at := int(round(float(points.size()-1)*0.52))
+		_sign(parent,points[landmark_at],-flip,index*3+3,theme,0,1.50+energy*0.20,420.0,110.0+energy*30.0,mat,cue_hue,cue_accent)
 
 static func _extra_sign(lines: Array[PackedVector2Array], theme: int, index: int) -> Color:
 	var color := Color(1.0, 0.7, 0.2)

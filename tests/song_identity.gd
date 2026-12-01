@@ -4,6 +4,7 @@ const Choreography = preload("res://scripts/song_choreography.gd")
 const SongLevel = preload("res://scripts/song_level.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const Course = preload("res://scripts/course.gd")
+const SongScenery = preload("res://scripts/song_scenery.gd")
 
 func _initialize() -> void:
 	_audit()
@@ -16,6 +17,7 @@ func _audit() -> void:
 	var unique: Dictionary = {}
 	var unique_themes: Dictionary = {}
 	var unique_catalog_routes: Dictionary = {}
+	var unique_generated_routes: Dictionary = {}
 	var valid_challenges := ["orbit","pillars","slalom","gate","weave","offset","spotlight","heat"]
 	for mode in range(6,25):
 		var profile: Dictionary = Choreography.profile(mode)
@@ -114,6 +116,55 @@ func _audit() -> void:
 					course.free()
 					return
 		course.free()
+		var geometry_sequence: Array[String] = []
+		for section: Dictionary in sections:
+			geometry_sequence.append(str(section.get("kind","")))
+		var generated_fingerprint: String = JSON.stringify(geometry_sequence)
+		if unique_generated_routes.has(generated_fingerprint):
+			fail("modes %d and %d generate the same complete road sequence" % [int(unique_generated_routes[generated_fingerprint]),mode])
+			return
+		unique_generated_routes[generated_fingerprint] = mode
+		var scenery_points: Array[Transform3D] = []
+		for point_index in range(12):
+			var frame := Transform3D.IDENTITY
+			frame.origin = Vector3(0.0,0.0,-float(point_index)*24.0)
+			scenery_points.append(frame)
+		var verse_node := Node3D.new()
+		var chorus_node := Node3D.new()
+		SongScenery.decorate(verse_node,scenery_points,mode-6,theme,{"energy":0.38,"chorus":false,"sub":0,"hue":0.17,"cue_accent":""})
+		SongScenery.decorate(chorus_node,scenery_points,mode-6,theme,{"energy":0.92,"chorus":true,"sub":0,"hue":0.82,"cue_accent":"lightning"})
+		if verse_node.get_child_count()<2 or chorus_node.get_child_count()<=verse_node.get_child_count():
+			fail("mode %d does not add its own landmark at the musical hook" % mode)
+			verse_node.free()
+			chorus_node.free()
+			return
+		var verse_sign := verse_node.get_child(0) as MeshInstance3D
+		var chorus_sign := chorus_node.get_child(0) as MeshInstance3D
+		if verse_sign == null or chorus_sign == null or verse_sign.mesh == null or chorus_sign.mesh == null:
+			fail("mode %d failed to build its song-specific roadside art" % mode)
+			verse_node.free()
+			chorus_node.free()
+			return
+		var verse_mesh := verse_sign.mesh as ArrayMesh
+		var chorus_mesh := chorus_sign.mesh as ArrayMesh
+		if verse_mesh == null or chorus_mesh == null:
+			fail("mode %d did not create array-backed landmark geometry" % mode)
+			verse_node.free()
+			chorus_node.free()
+			return
+		var verse_arrays: Array = verse_mesh.surface_get_arrays(0)
+		var chorus_arrays: Array = chorus_mesh.surface_get_arrays(0)
+		var verse_vertices: PackedVector3Array = verse_arrays[Mesh.ARRAY_VERTEX]
+		var chorus_vertices: PackedVector3Array = chorus_arrays[Mesh.ARRAY_VERTEX]
+		var verse_colors: PackedColorArray = verse_arrays[Mesh.ARRAY_COLOR]
+		var chorus_colors: PackedColorArray = chorus_arrays[Mesh.ARRAY_COLOR]
+		if chorus_vertices.size()<=verse_vertices.size() or verse_colors.is_empty() or chorus_colors.is_empty() or verse_colors[0].is_equal_approx(chorus_colors[0]):
+			fail("mode %d scenery does not respond to its cue accent and section hue" % mode)
+			verse_node.free()
+			chorus_node.free()
+			return
+		verse_node.free()
+		chorus_node.free()
 		if sections.size() < 4:
 			fail("mode %d generated too few musical road sections" % mode)
 			return
@@ -123,7 +174,7 @@ func _audit() -> void:
 		if geometries.size() < 3:
 			fail("mode %d generated a visually repetitive route" % mode)
 			return
-	if unique_themes.size()!=19 or unique_catalog_routes.size()!=16:
+	if unique_themes.size()!=19 or unique_catalog_routes.size()!=16 or unique_generated_routes.size()!=19:
 		fail("expected 19 scenery themes and 16 distinct catalog routes")
 		return
 	print("SONG IDENTITY PASS: 19 unique authored track signatures")
