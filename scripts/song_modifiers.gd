@@ -25,7 +25,10 @@ const PROFILES := {
 	21: {"name":"JACKPOT TIME", "hint":"Thread narrow gaps through dense obstacles. Space / A / touch slows the song and forward speed to 25% for 5s, with double steering.", "steering":"marquee"},
 	22: {"name":"LIFELINE SLALOM", "hint":"Cross every green safe zone. The safe lane alternates left and right; staying in the middle will crash.", "hazard":"spotlight"},
 	23: {"name":"BASS PUSH", "hint":"A predictable side-to-side bass pulse pushes you across the road.", "steering":"bass"},
-	24: {"name":"CALL AND RESPONSE", "hint":"Read the announced lane pattern; sharp changes follow musical cues.", "steering":"call_response"}
+	24: {"name":"CALL AND RESPONSE", "hint":"Read the announced lane pattern; sharp changes follow musical cues.", "steering":"call_response"},
+	25: {"name":"The Classics", "hint":"Standard controls and physics. No special effects."},
+	26: {"name":"STANDARD", "hint":"Provisional course; custom modifier pending."},
+	27: {"name":"STANDARD", "hint":"Provisional course; custom modifier pending."}
 }
 var profile: Dictionary = {}
 var hazard_visual: Node3D

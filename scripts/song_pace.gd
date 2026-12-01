@@ -35,6 +35,8 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 	var pattern: Array[float] = [0.86,1.14,0.92,1.23,0.88,1.15,1.04,0.78]
 	if mode == 6:
 		pattern.assign([0.68,1.18,0.84,1.34,0.78,1.28,1.06,0.72])
+	elif mode == 25:
+		pattern.assign([0.90,1.0,0.96,1.06,0.96,1.04,1.02,0.94])
 	var speeds := PackedFloat64Array()
 	for i in range(times.size()):
 		if AudioProfile.DATA.has(profile):

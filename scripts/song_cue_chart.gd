@@ -60,6 +60,11 @@ static func valid_custom_chart(candidate: Array, duration: float) -> bool:
 
 static func resolve(mode: int, stem: String, duration: float, pre_roll: float, master_matches: bool = true) -> Array[Dictionary]:
 	var raw: Array = CHARTS.get(mode, [])
+	if mode >= 25 and mode <= 27:
+		var entry := SongLevel.metadata_for(mode-6)
+		var colors: Array = entry.get("hues",[0.6])
+		for i in range(7):
+			raw.append({"fraction":float([0.0,0.10,0.27,0.43,0.60,0.77,0.91][i]),"label":"Provisional stage %02d" % (i+1),"hue":colors[i%colors.size()],"checkpoint":false})
 	var custom := false
 	# Optional manually measured cue chart, in seconds from the audio start.
 	# Use user:// for local masters; project JSON must be included in exports.
@@ -77,7 +82,7 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float, m
 	# onto its endpoint. Preserve relative positions as a provisional chart;
 	# a supplied custom chart always retains its exact authored seconds.
 	var reference := duration
-	if mode >= 6 and mode <= 24:
+	if mode >= 6 and mode <= 27:
 		reference = float(SongLevel.metadata_for(mode-6).get("preview_seconds",duration))
 	var time_scale := 1.0
 	if not custom and reference > 0.0 and absf(reference-duration) > maxf(2.0,reference*0.01):

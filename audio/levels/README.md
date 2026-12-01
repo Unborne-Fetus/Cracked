@@ -22,3 +22,5 @@ These original names are also accepted as-is, including capitalization. Canonica
 | `kickstart_my_heart.mp3` | `kickstartmyheart.mp3` |
 | `war.mp3` | `war.mp3` |
 | `king_of_rock_and_roll.mp3` | `kingofrockandroll.mp3` |
+
+New provisional campaign slots (authorized recordings supplied separately): `old_time_rock_and_roll.mp3`, `sexbomb.mp3`, `ymca.mp3`. Matching `.ogg` or imported `.wav` files also work. Optional matching `.cues.json` charts use seconds from audio start. Until a recording is supplied, each slot supports a silent preview.

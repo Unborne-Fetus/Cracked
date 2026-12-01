@@ -20,7 +20,7 @@ func _audit() -> void:
 	minimap.set_process(false)
 	minimap.hide()
 	course.set("showcase_layout",false)
-	for id in range(6,25):
+	for id in range(6,28):
 		game.set("mode",id)
 		game.call("_restart")
 		await process_frame
@@ -76,6 +76,6 @@ func _audit() -> void:
 		print("CHECKPOINT PASS mode=%d all three quarters, two retries each, clocks, score, absolute geometry" % id)
 	game.queue_free()
 	await process_frame
-	print("CHECKPOINT PASS: all 19 campaign routes")
+	print("CHECKPOINT PASS: all 22 campaign routes")
 	quit(0)
 

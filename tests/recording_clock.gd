@@ -74,7 +74,7 @@ func _audit() -> void:
 			return
 	print("CLOCK DRIFT PASS: bounded recovery, no frozen or jittering playhead stall at normal or quarter speed")
 	var recorded := 0
-	for index in range(19):
+	for index in range(22):
 		song.call("prepare",index)
 		var clip: AudioStream = song.get("prepared_clip")
 		var duration := float(song.get("duration"))

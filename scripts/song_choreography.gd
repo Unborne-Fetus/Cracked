@@ -8,6 +8,9 @@ const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 # are normalized to the authored safe offset; these are design signatures, not
 # claims that estimated beat grids are certified musical downbeats.
 const SIGNATURES := {
+	25: {"lanes":[0.0,-0.4,0.0,0.4],"challenges":["gate","pillars","gate","weave"],"shapes":[1,3,8],"calm":["WIDE BASIN","LONG DESCENT","TURN"],"surge":["TURN","HILLS","BANKED TURN"]},
+	26: {"lanes":[-0.8,0.0,0.8,0.4,-0.4],"challenges":["weave","gate","offset","pillars"],"shapes":[8,13,4],"calm":["WAVE RUN","WIDE BASIN","S CURVE"],"surge":["DOUBLE BEND","BANKED BOWL","WIDE SLALOM"]},
+	27: {"lanes":[-0.8,0.8,0.0,-0.4,0.4],"challenges":["gate","offset","weave","slalom"],"shapes":[6,10,11],"calm":["WIDE BASIN","CAMBER WAVE","TURN"],"surge":["CHICANE","WIDE SLALOM","BANKED DESCENT"]},
 	6: {"lanes":[0.0,-0.72,0.0,0.72,0.28,-0.28],"challenges":["orbit","pillars","slalom","gate","orbit","weave"],"shapes":[3,10,12,8],"calm":["WIDE BASIN","LONG DESCENT","HILLS"],"surge":["CREST RUN","WAVE RUN","GRAND TURN"]},
 	7: {"lanes":[-0.88,-0.42,0.42,0.88,0.42,-0.42],"challenges":["weave","gate","slalom","offset","weave","pillars"],"shapes":[8,11,13,1],"calm":["WIDE BASIN","WAVE RUN","S CURVE"],"surge":["WIDE SLALOM","DOUBLE BEND","BANKED TURN"]},
 	8: {"lanes":[0.0,-0.95,-0.35,0.35,0.95,0.35,-0.35],"challenges":["spotlight","gate","pillars","orbit","weave","slalom"],"shapes":[6,11,4,13],"calm":["WIDE BASIN","LONG DESCENT","GRAND TURN"],"surge":["BANKED BOWL","CREST RUN","GRAND TURN"]},
@@ -171,7 +174,9 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 			if sub == 0 and not str(cue.get("geometry","")).is_empty():
 				kind = str(cue["geometry"])
 			if finish <= intro or start < 1.8:
-				kind = "WIDE BASIN" if mode == 6 else "LONG DESCENT"
+				kind = "WIDE BASIN" if mode == 25 else "LONG DESCENT"
+			if mode == 25 and not kind in ["WIDE BASIN","LONG DESCENT","TURN","HILLS","BANKED TURN","S CURVE"]:
+				kind = "TURN" if sub%2 == 0 else "WIDE BASIN"
 			if phase == anchors.size()-2 and sub == count-1:
 				kind = "LONG DESCENT"
 			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "hue":float(cue.get("hue",0.60)), "chorus":chorus, "hook_variant":hook_variant, "checkpoint":false, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})

@@ -1,7 +1,8 @@
 extends Node
 ## One song per run. Music assets are supplied separately by the developer.
 const Catalog = preload("res://scripts/song_catalog.gd")
-const TUTORIAL := 0
+const STARMAN := 0
+const TUTORIAL := 19
 const CHALLENGE := 1
 const FAME := 2
 const LEVELS := [
@@ -43,10 +44,11 @@ const MASTER_SHA256 := {
 	23: "f72fb7bb45b40a7363987287bcbf76e84b152dd3e6c34b7faa3da10e5e7b948f",
 	24: "d4ca012d2c91cac8124b59818c755723bb724bc76538e4b87e5ba175344d035d"
 }
+const STARMAN_SPEED := 65.0
 const TUTORIAL_SPEED := 45.0
 const CHALLENGE_SPEED := 70.0
 const FAME_SPEED := 80.0
-var level_index := TUTORIAL
+var level_index := -1
 var prepared_clip: AudioStream
 var master_matches := false
 var slide_practiced := false
@@ -146,7 +148,7 @@ static func speed_for(index: int) -> float:
 		return float(metadata_for(index)["speed"])
 	if index == FAME:
 		return FAME_SPEED
-	return TUTORIAL_SPEED if index == TUTORIAL else CHALLENGE_SPEED
+	return STARMAN_SPEED if index == STARMAN else CHALLENGE_SPEED
 
 # Only the analyzed recording may use the measured beat/intensity profile.
 # Re-encoded or edited versions use a provisional route until recalibrated.

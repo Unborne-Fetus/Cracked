@@ -114,7 +114,7 @@ jobs:
             echo "::error::Soundtrack playback timing failed"
             exit 1
           fi
-          test "$(grep -cE '^(AUDIO|PREVIEW) CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -eq 19
+          test "$(grep -cE '^(AUDIO|PREVIEW) CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -eq 22
           test "$(grep -c '^AUDIO CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -ge 18
       - name: Verify all 19 songs have distinct route fingerprints
         timeout-minutes: 2
@@ -126,7 +126,7 @@ jobs:
             exit 1
           fi
           grep -F 'SONG IDENTITY PASS: 19 unique authored track signatures' /tmp/godot-song-identity.log
-      - name: Verify checkpoint restoration across all 19 campaign levels
+      - name: Verify checkpoint restoration across all 22 campaign levels
         timeout-minutes: 7
         run: |
           set -euo pipefail
@@ -136,7 +136,7 @@ jobs:
             exit 1
           fi
           test "$(grep -c '^CHECKPOINT PASS mode=' /tmp/godot-checkpoints.log)" -eq 19
-          grep -F 'CHECKPOINT PASS: all 19 campaign routes' /tmp/godot-checkpoints.log
+          grep -F 'CHECKPOINT PASS: all 22 campaign routes' /tmp/godot-checkpoints.log
       - name: Export HTML5 with a unique release path
         env:
           RELEASE_SHA: ${{ github.sha }}

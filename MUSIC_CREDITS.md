@@ -25,3 +25,7 @@ Vector Velocity is intended to be free to play and noncommercial. The project ow
 | King of Rock and Roll | Little Richard | `audio/levels/king_of_rock_and_roll.mp3` |
 
 Artist credits also appear in the in-game Music Credits dialog. Credits list the planned soundtrack; inclusion in this list does not imply that a recording is already present in the build.
+
+- Old Time Rock and Roll — Bob Seger & the Silver Bullet Band
+- Sexbomb — Tom Jones & Mousse T.
+- YMCA — Village People

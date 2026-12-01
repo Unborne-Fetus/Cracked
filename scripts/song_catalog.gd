@@ -1,5 +1,5 @@
 extends RefCounted
-## Stable song indices 3–18 (mode IDs 9–24). Preview times and geometry are provisional.
+## Stable song indices 3–21 (mode IDs 9–27). Preview times and geometry are provisional.
 const EXTRA_LEVELS := [
   {
     "title": "Magic Party",
@@ -730,6 +730,101 @@ const EXTRA_LEVELS := [
       "LONG DESCENT"
     ],
     "seed": 61016
+  },
+  {
+    "title": "Old Time Rock and Roll",
+    "artist": "Bob Seger & the Silver Bullet Band",
+    "file": "old_time_rock_and_roll",
+    "seed": 61017,
+    "preview_seconds": 195,
+    "speed": 45,
+    "gap": 54,
+    "offset": 12,
+    "theme": 8,
+    "hues": [
+      0.1,
+      0.05,
+      0.15,
+      0.56
+    ],
+    "motif": "Classic rock / jukebox and warm stage lighting (provisional)",
+    "route": [
+      "WIDE BASIN",
+      "LONG DESCENT",
+      "TURN",
+      "WIDE BASIN",
+      "HILLS",
+      "TURN",
+      "BANKED TURN",
+      "LONG DESCENT",
+      "WIDE BASIN",
+      "S CURVE",
+      "WIDE BASIN",
+      "LONG DESCENT"
+    ]
+  },
+  {
+    "title": "Sexbomb",
+    "artist": "Tom Jones & Mousse T.",
+    "file": "sexbomb",
+    "seed": 61018,
+    "preview_seconds": 211,
+    "speed": 77,
+    "gap": 39,
+    "offset": 25,
+    "theme": 1,
+    "hues": [
+      0.92,
+      0.82,
+      0.1,
+      0.53
+    ],
+    "motif": "Funk-pop stage / magenta and gold (provisional)",
+    "route": [
+      "WIDE BASIN",
+      "WAVE RUN",
+      "S CURVE",
+      "BANKED TURN",
+      "DOUBLE BEND",
+      "WIDE SLALOM",
+      "CAMBER WAVE",
+      "CHICANE",
+      "BANKED BOWL",
+      "DESCENDING SWEEP",
+      "LONG DESCENT"
+    ]
+  },
+  {
+    "title": "YMCA",
+    "artist": "Village People",
+    "file": "ymca",
+    "seed": 61019,
+    "preview_seconds": 227,
+    "speed": 84,
+    "gap": 38,
+    "offset": 28,
+    "theme": 14,
+    "hues": [
+      0.13,
+      0.53,
+      0.83,
+      0.04
+    ],
+    "motif": "Disco stage / rainbow geometry (provisional)",
+    "route": [
+      "WIDE BASIN",
+      "CAMBER WAVE",
+      "WIDE SLALOM",
+      "BANKED TURN",
+      "WAVE RUN",
+      "DOUBLE BEND",
+      "S CURVE",
+      "CHICANE",
+      "GRAND TURN",
+      "BANKED DESCENT",
+      "WIDE BASIN",
+      "LONG DESCENT"
+    ]
   }
 ]
 

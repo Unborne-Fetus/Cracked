@@ -552,7 +552,7 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
 	elif song_layout:
 		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
-		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if tutorial_layout else (2 if fame_layout else 1))),phrase)
+		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
 		if not phrase.is_empty():
 			_decorate_song_phrase(node,points,phrase,kind,start_s)
 	for item in layout:
@@ -656,13 +656,13 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			var lane_offset := float(extra_song.get("offset",22.0 if tutorial_layout else 30.0))
 			var gap := maxf(38.0,float(extra_song.get("gap",44.0 if tutorial_layout else 38.0)))
 			var energy := float(section.get("energy",0.58))
-			var rows := 1 if energy < 0.25 else (3 if (chorus or energy > 0.76) and span >= 2.8 and not tutorial_layout else (2 if span >= 2.4 else 1))
+			var rows := 1 if tutorial_layout or energy < 0.25 else (3 if (chorus or energy > 0.76) and span >= 2.8 and not tutorial_layout else (2 if span >= 2.4 else 1))
 			var previous_time := -100.0
 			for row in range(rows):
 				var fraction := SongChoreography.row_fraction(song_mode_id,row,rows)
 				var at_time := lerpf(begin,end,fraction)
 				at_time = SongChoreography.rhythmic_time(song_mode_id,section,at_time,maxf(0.16,fraction-0.09),minf(0.84,fraction+0.09))
-				if at_time < maxf(song_intro_duration,5.0 if tutorial_layout else 2.5) or end-at_time < 0.30 or at_time-previous_time < 0.62:
+				if at_time < maxf(song_intro_duration,10.0 if tutorial_layout else 2.5) or end-at_time < 0.30 or at_time-previous_time < 0.62:
 					continue
 				if SongChoreography.checkpoint_clearance(at_time,song_duration,float(section.get("pre_roll",0.0))):
 					continue
@@ -2283,7 +2283,7 @@ func _song_centerpiece(index: int) -> String:
 func set_endless_style(song_mode: int, entry: Dictionary, profile: Dictionary, cues: Array) -> void:
 	var route: Array = entry.get("route",[])
 	if route.is_empty():
-		route = TUTORIAL_COURSE if song_mode == 6 else (FAME_COURSE if song_mode == 8 else SONG_COURSE)
+		route = TUTORIAL_COURSE if song_mode == 25 else (FAME_COURSE if song_mode == 8 else SONG_COURSE)
 	var hues: Array = entry.get("hues",[])
 	if hues.is_empty():
 		for cue: Dictionary in cues:

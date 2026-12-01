@@ -7,7 +7,9 @@ const ExtrasScript = preload("res://scripts/run_extras.gd")
 const EffectsScript = preload("res://scripts/run_effects.gd")
 const ReplayScript = preload("res://scripts/replay.gd")
 const SongLevelScript = preload("res://scripts/song_level.gd")
-const TUTORIAL_MODE := 6
+const FIRST_SONG_MODE := 6
+const TUTORIAL_MODE := 25
+const STARMAN_MODE := 6
 const CHALLENGE_MODE := 7
 const FAME_MODE := 8
 const VEGAS_MODE := 21
@@ -21,7 +23,7 @@ var vegas_power_button: Button
 const FINAL_MODE := 17
 const KICKSTART_MODE := 18
 const FIRE_MODE := 19
-const LAST_SONG_MODE := 24
+const LAST_SONG_MODE := 27
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const SongSky = preload("res://scripts/song_sky.gd")
@@ -29,7 +31,7 @@ const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
 var choosing_initial_level := false
 var modifiers: SongModifiers
-const CAMPAIGN_MODES: Array[int] = [6, 7, 9, 10, 20, 21, 11, 12, 13, 8, 19, 22, 14, 23, 15, 16, 18, 24, 17]
+const CAMPAIGN_MODES: Array[int] = [25, 7, 9, 10, 20, 26, 21, 11, 12, 13, 8, 19, 22, 27, 14, 23, 6, 15, 16, 18, 24, 17]
 var tutorial_label: Label
 var next_level_button: Button
 var song_level
@@ -72,7 +74,7 @@ var replay_speed_button: Button
 var watch_replay_button: Button
 var profile_replay_button: Button
 var cosmetic_picker: OptionButton
-const MODES: Array[String] = ["Endless","Daily seeded","Grounded (legacy)","First person","Fast storm","Practice","Level 01: Starman — Tutorial","Level 02: She’s a Lady","Level 10: Fame","Level 03: Magic Party","Level 04: More Spell on You","Level 07: Burning Love","Level 08: It's Raining Men","Level 09: Move On Up","Level 13: Rock and Roll All Nite","Level 15: Don't Stop Me Now","Level 16: Thunderstruck","Level 19: King of Rock and Roll — Finale","Level 17: Kickstart My Heart","Level 11: Great Balls of Fire","Level 05: Can't Stop the Music","Level 06: Viva Las Vegas","Level 12: Keep Yourself Alive","Level 14: Cum On Feel the Noize","Level 18: War"]
+const MODES: Array[String] = ["Endless","Daily seeded","Grounded (legacy)","First person","Fast storm","Practice","Level 17: Starman","Level 02: She’s a Lady","Level 11: Fame","Level 03: Magic Party","Level 04: More Spell on You","Level 08: Burning Love","Level 09: It's Raining Men","Level 10: Move On Up","Level 15: Rock and Roll All Nite","Level 18: Don't Stop Me Now","Level 19: Thunderstruck","Level 22: King of Rock and Roll — Finale","Level 20: Kickstart My Heart","Level 12: Great Balls of Fire","Level 05: Can't Stop the Music","Level 07: Viva Las Vegas","Level 13: Keep Yourself Alive","Level 16: Cum On Feel the Noize","Level 21: War","Level 01: Old Time Rock and Roll — Tutorial","Level 06: Sexbomb","Level 14: YMCA"]
 var extras
 var effects
 var mode := 0
@@ -276,7 +278,7 @@ func _exit_tree() -> void:
 		_web_focus_callback = null
 
 func _is_song_mode() -> bool:
-	return mode >= TUTORIAL_MODE and mode <= LAST_SONG_MODE
+	return mode >= FIRST_SONG_MODE and mode <= LAST_SONG_MODE
 
 func _next_song_level() -> void:
 	var index := CAMPAIGN_MODES.find(mode)
@@ -327,16 +329,16 @@ func _restart() -> void:
 	run_day = Time.get_date_string_from_system(true)
 	run_seed = ExtrasScript.daily_seed(run_day) if mode == 1 else randi()
 	if _is_song_mode():
-		run_seed = SongLevelScript.seed_for(mode - TUTORIAL_MODE)
-		song_level.prepare(mode - TUTORIAL_MODE)
-	course.song_speed = 4.0 * SongLevelScript.speed_for(mode - TUTORIAL_MODE) if _is_song_mode() else 0.0
+		run_seed = SongLevelScript.seed_for(mode - FIRST_SONG_MODE)
+		song_level.prepare(mode - FIRST_SONG_MODE)
+	course.song_speed = 4.0 * SongLevelScript.speed_for(mode - FIRST_SONG_MODE) if _is_song_mode() else 0.0
 	course.song_duration = song_level.timeline_duration() if _is_song_mode() else 0.0
 	course.song_intro_duration = song_level.pre_roll + song_level.intro_seconds if _is_song_mode() else 0.0
 	course.song_layout = _is_song_mode()
 	course.tutorial_layout = mode == TUTORIAL_MODE
 	course.fame_layout = mode == FAME_MODE
-	course.extra_song = SongLevelScript.metadata_for(mode - TUTORIAL_MODE) if mode > FAME_MODE else {}
-	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - TUTORIAL_MODE)["file"]), song_level.duration, song_level.pre_roll,song_level.master_matches) if _is_song_mode() else []
+	course.extra_song = SongLevelScript.metadata_for(mode - FIRST_SONG_MODE) if mode > FAME_MODE else {}
+	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - FIRST_SONG_MODE)["file"]), song_level.duration, song_level.pre_roll,song_level.master_matches) if _is_song_mode() else []
 	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll,song_level.master_matches) if _is_song_mode() else {}
 	course.configure_song_sections(mode,song_level.pre_roll,song_level.master_matches)
 	course.song_modifier = SongModifiers.for_mode(mode,song_level.duration if _is_song_mode() else 0.0,song_level.master_matches if _is_song_mode() else false)
@@ -346,7 +348,7 @@ func _restart() -> void:
 	if mode == 0 and DisplayServer.get_name() != "headless":
 		endless_song_rng.seed = run_seed
 		for id: int in CAMPAIGN_MODES:
-			if song_level.has_recording(id-TUTORIAL_MODE):
+			if song_level.has_recording(id-FIRST_SONG_MODE):
 				endless_song_available.append(id)
 		_next_endless_song()
 	course.fixed_daily_layout = mode == 1
@@ -370,7 +372,7 @@ func _restart() -> void:
 	storm.sync_pose(course)
 	storm.visible = mode != 5 and not _is_song_mode() and storm.visible
 	if _is_song_mode():
-		song_level.start(mode - TUTORIAL_MODE, extras.soundtrack)
+		song_level.start(mode - FIRST_SONG_MODE, extras.soundtrack)
 	elif endless_song_mode < 0:
 		effects.activate_audio()
 	replay.record(0.0, 0.0, runner, course, storm, true)
@@ -505,7 +507,7 @@ func _process(delta: float) -> void:
 		var hue := SongChart.hue_at(cues,cue_time,0.60)
 		var sky_variant := 0.0
 		if course.song_layout:
-			sky_variant = 1.0+float(course.extra_song.get("theme",0 if course.tutorial_layout else (2 if course.fame_layout else 1)))
+			sky_variant = 1.0+float(course.extra_song.get("theme",0 if course.song_mode_id == STARMAN_MODE else (2 if course.fame_layout else 1)))
 		elif not course.endless_style.is_empty():
 			sky_variant = 1.0+float(course.endless_style.get("theme",0))
 		elif replay_active:
@@ -757,7 +759,7 @@ func _update_hud() -> void:
 	record_label.text = "BEST  " + _distance_display(maxf(saved_best, runner.distance - 8.0))
 	tutorial_label.visible = mode == TUTORIAL_MODE and active
 	if mode == 0 and endless_song_mode >= 0 and active:
-		var entry: Dictionary = SongLevelScript.metadata_for(endless_song_mode-TUTORIAL_MODE)
+		var entry: Dictionary = SongLevelScript.metadata_for(endless_song_mode-FIRST_SONG_MODE)
 		tutorial_label.show()
 		tutorial_label.text = "%s — %s  •  %s" % [entry["title"],entry["artist"],modifiers.current_status]
 	if mode == TUTORIAL_MODE and tutorial_label.visible:
@@ -1648,22 +1650,24 @@ func _refresh_profile() -> void:
 	if mode_picker.get_selected_id() == 0:
 		profile_label.text += "\nENDLESS SHUFFLE • Available recordings rotate with matching modifiers and scenery."
 	if mode_picker.get_selected_id() == TUTORIAL_MODE:
-		profile_label.text = "STARMAN • DAVID BOWIE\nLearn steering and gates at a scripted pace. No storm."
+		profile_label.text = "OLD TIME ROCK AND ROLL • BOB SEGER\nLearn steering and gates with standard physics. No storm."
+	elif mode_picker.get_selected_id() == STARMAN_MODE:
+		profile_label.text = "STARMAN • DAVID BOWIE\nAdvanced low-gravity course with faster turns and denser obstacles."
 	elif mode_picker.get_selected_id() == CHALLENGE_MODE:
 		profile_label.text = "SHE’S A LADY • TOM JONES\nScripted accelerations and slowdowns. Navigate alternating gates and obstacles."
 	elif mode_picker.get_selected_id() == FAME_MODE:
 		profile_label.text = "FAME • IRENE CARA\nDark opening stage with continuously rising brightness."
 	elif mode_picker.get_selected_id() > FAME_MODE:
-		var entry: Dictionary = SongLevelScript.metadata_for(mode_picker.get_selected_id() - TUTORIAL_MODE)
+		var entry: Dictionary = SongLevelScript.metadata_for(mode_picker.get_selected_id() - FIRST_SONG_MODE)
 		profile_label.text = "%s • %s\n%s" % [entry["title"], entry["artist"], entry["motif"]]
-	if mode_picker.get_selected_id() >= TUTORIAL_MODE:
+	if mode_picker.get_selected_id() >= FIRST_SONG_MODE:
 		var info := SongModifiers.for_mode(mode_picker.get_selected_id())
 		profile_label.text += "\n" + str(info.get("name","")) + ": " + str(info.get("hint",""))
-		profile_label.text += "\n" + ("RECORDING AVAILABLE" if song_level.has_recording(mode_picker.get_selected_id()-TUTORIAL_MODE) else "SILENT PREVIEW • IMPORT A RECORDING")
+		profile_label.text += "\n" + ("RECORDING AVAILABLE" if song_level.has_recording(mode_picker.get_selected_id()-FIRST_SONG_MODE) else "SILENT PREVIEW • IMPORT A RECORDING")
 		if not song_import_status.is_empty():
 			profile_label.text += "\n" + song_import_status
 	if is_instance_valid(song_import_button):
-		song_import_button.disabled = mode_picker.get_selected_id() < TUTORIAL_MODE or song_import_pending
+		song_import_button.disabled = mode_picker.get_selected_id() < FIRST_SONG_MODE or song_import_pending
 	if is_instance_valid(binding_label):
 		binding_label.text = ("Press a new " + binding_kind + " input for " + binding_action if not binding_action.is_empty() else "%s: key %s  /  pad %s" % [action, key_text if key_text != "[]" else "default", pad_text if pad_text != "[]" else "default"])
 
@@ -1802,13 +1806,13 @@ func _start_replay() -> void:
 	course.endless_style = {}
 	endless_song_mode = -1
 	course.endless_song_events.assign(replay.archived.get("endless_song_events",[]))
-	course.song_layout = archived_mode >= TUTORIAL_MODE and archived_mode <= LAST_SONG_MODE
+	course.song_layout = archived_mode >= FIRST_SONG_MODE and archived_mode <= LAST_SONG_MODE
 	course.tutorial_layout = archived_mode == TUTORIAL_MODE
 	course.fame_layout = archived_mode == FAME_MODE
-	course.extra_song = SongLevelScript.metadata_for(archived_mode - TUTORIAL_MODE) if archived_mode > FAME_MODE else {}
+	course.extra_song = SongLevelScript.metadata_for(archived_mode - FIRST_SONG_MODE) if archived_mode > FAME_MODE else {}
 	course.song_cues = replay.archived.get("song_cues", [])
 	course.song_modifier = replay.archived.get("song_modifier", {})
-	course.song_speed = float(replay.archived.get("song_speed",SongLevelScript.speed_for(archived_mode-TUTORIAL_MODE) if course.song_layout else 0.0))
+	course.song_speed = float(replay.archived.get("song_speed",SongLevelScript.speed_for(archived_mode-FIRST_SONG_MODE) if course.song_layout else 0.0))
 	course.song_duration = float(replay.archived.get("song_duration",0.0))
 	course.song_pace = replay.archived.get("song_pace",{})
 	course.song_sections.assign(replay.archived.get("song_sections",[]))
@@ -2011,7 +2015,7 @@ func _update_loop_chase(delta: float, pos: Vector3, frame: Transform3D, player_s
 
 # Local recording import: never uploads the user's file to a server.
 func _choose_song_mp3() -> void:
-	if song_import_pending or mode_picker.get_selected_id() < TUTORIAL_MODE:
+	if song_import_pending or mode_picker.get_selected_id() < FIRST_SONG_MODE:
 		return
 	song_import_mode = mode_picker.get_selected_id()
 	song_import_pending = true
@@ -2079,7 +2083,7 @@ func _store_song_mp3(bytes: PackedByteArray) -> void:
 	if clip == null or clip.get_length() <= 0.0:
 		_finish_song_import("Could not decode MP3.")
 		return
-	var entry: Dictionary = SongLevelScript.metadata_for(song_import_mode-TUTORIAL_MODE)
+	var entry: Dictionary = SongLevelScript.metadata_for(song_import_mode-FIRST_SONG_MODE)
 	var path := "user://"+str(entry["file"])+".mp3"
 	var output := FileAccess.open(path,FileAccess.WRITE)
 	if output == null:
@@ -2098,7 +2102,7 @@ func _finish_song_import(status: String) -> void:
 func _show_music_credits() -> void:
 	var lines := PackedStringArray(["VECTOR VELOCITY — MUSIC CREDITS", "Noncommercial game. All music rights belong to their respective holders.", ""])
 	for id in CAMPAIGN_MODES:
-		var entry: Dictionary = SongLevelScript.metadata_for(id-TUTORIAL_MODE)
+		var entry: Dictionary = SongLevelScript.metadata_for(id-FIRST_SONG_MODE)
 		lines.append("%s — %s" % [entry["title"],entry["artist"]])
 	var dialog := AcceptDialog.new()
 	dialog.title = "Music Credits"
@@ -2125,12 +2129,12 @@ func _next_endless_song() -> void:
 				endless_song_bag[0] = endless_song_bag[-1]
 				endless_song_bag[-1] = swap
 		var candidate: int = endless_song_bag.pop_back()
-		song_level.prepare(candidate-TUTORIAL_MODE)
+		song_level.prepare(candidate-FIRST_SONG_MODE)
 		if song_level.preview:
 			endless_song_available.erase(candidate)
 			continue
 		endless_song_mode = candidate
-		var entry: Dictionary = SongLevelScript.metadata_for(candidate-TUTORIAL_MODE)
+		var entry: Dictionary = SongLevelScript.metadata_for(candidate-FIRST_SONG_MODE)
 		# No campaign pre-roll or fixed-speed movement in Endless.
 		song_level.pre_roll = 0.0
 		song_level.intro_seconds = 0.0
@@ -2140,7 +2144,7 @@ func _next_endless_song() -> void:
 		course.endless_song_events.append({"time":run_time,"mode":candidate,"cues":course.song_cues.duplicate(true)})
 		modifiers.reset(course.song_modifier)
 		effects.set_song_mode(true)
-		song_level.start(candidate-TUTORIAL_MODE,extras.soundtrack)
+		song_level.start(candidate-FIRST_SONG_MODE,extras.soundtrack)
 		return
 	endless_song_mode = -1
 	song_level.stop()

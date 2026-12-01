@@ -1454,7 +1454,7 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 		if direct.has("pre_roll"):
 			_fail("Song modifier instances share mutable pre-roll state.")
 			return false
-	for id in range(6,25):
+	for id in range(6,28):
 		var entry: Dictionary = SongLevel.metadata_for(id-6)
 		var duration := float(entry["preview_seconds"])
 		var pre_roll := float(entry.get("pre_roll",0.0))
@@ -1632,7 +1632,7 @@ func _test_song_routes(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	# Return to Magic Party for the subsequent hazard geometry checks.
 	game.set("mode",9)
 	game.call("_restart")
-	print("PASS: 19 song routes, uploaded recordings, synchronized pace and chorus retry")
+	print("PASS: 22 song routes, uploaded recordings, synchronized pace and chorus retry")
 	return true
 
 # Exercise actual placement for every section without allocating hundreds of meshes.
@@ -1643,7 +1643,7 @@ func _audit_song_layout(id: int, entry: Dictionary, timeline: float, intro: floa
 	const Profile = preload("res://scripts/song_audio_profile.gd")
 	var planner: Node3D = Course.new()
 	planner.set("song_layout",true)
-	planner.set("tutorial_layout",id==6)
+	planner.set("tutorial_layout",id==25)
 	planner.set("fame_layout",id==8)
 	planner.set("song_mode_id",id)
 	planner.set("song_duration",timeline)
