@@ -24,7 +24,7 @@ func _audit() -> void:
 			if values.size() < 3:
 				fail("mode %d has too few %s values" % [mode,field])
 				return
-			var fingerprint := field+":"+JSON.stringify(values)
+			var fingerprint: String = str(field)+":"+JSON.stringify(values)
 			if unique.has(fingerprint):
 				fail("modes %d and %d share the same %s signature" % [int(unique[fingerprint]),mode,field])
 				return
