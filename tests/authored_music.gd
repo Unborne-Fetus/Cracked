@@ -142,12 +142,12 @@ func _initialize() -> void:
 			push_error("QUEEN OPENING: light did not return individually")
 			quit(1)
 			return
-	if Queen.exposure(27.5)>0.001 or Queen.exposure(31.1)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(33.0)>-0.35:
+	if Queen.exposure(27.5)>0.001 or Queen.exposure(float(Queen.ON[3])+Queen.LIGHT_TRANSITION+0.01)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(33.0)>-0.35:
 		push_error("QUEEN OPENING: reveal, blackout or launch regression")
 		quit(1)
 		return
 	var hold := Queen.light_state(25.9)
-	var return_hold := Queen.light_state(29.95)
+	var return_hold := Queen.light_state((float(Queen.ON[1])+Queen.LIGHT_TRANSITION+float(Queen.ON[2]))*0.5)
 	if return_hold.x<0.99 or return_hold.y<0.99 or return_hold.z>0.01 or return_hold.w>0.01:
 		push_error("QUEEN OPENING: returning light pause regression")
 		quit(1)
