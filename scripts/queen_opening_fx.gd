@@ -2,6 +2,8 @@ extends Node3D
 const Opening = preload("res://scripts/queen_opening.gd")
 var fixtures: Array[MeshInstance3D] = []
 var lamps: Array[StandardMaterial3D] = []
+var beams: Array[MeshInstance3D] = []
+var beam_materials: Array[StandardMaterial3D] = []
 var curtain: ColorRect
 var projection: MeshInstance3D
 var projection_material: ShaderMaterial
@@ -31,6 +33,22 @@ func _ready() -> void:
 		add_child(lamp)
 		fixtures.append(lamp)
 		lamps.append(mat)
+		var beam := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius=1.5
+		cone.bottom_radius=12.0
+		cone.height=36.0
+		cone.radial_segments=16
+		beam.mesh=cone
+		var beam_mat := StandardMaterial3D.new()
+		beam_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		beam_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		beam_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		beam.material_override=beam_mat
+		beam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(beam)
+		beams.append(beam)
+		beam_materials.append(beam_mat)
 	projection=MeshInstance3D.new()
 	var plane := QuadMesh.new()
 	plane.size=Vector2(116.0,65.25)
@@ -57,6 +75,8 @@ func reset_view() -> void:
 		curtain.hide()
 	for fixture: MeshInstance3D in fixtures:
 		fixture.hide()
+	for beam: MeshInstance3D in beams:
+		beam.hide()
 	if is_instance_valid(projection):
 		projection.hide()
 
@@ -80,6 +100,9 @@ func update_scene(course: Node3D, distance: float, timeline: float, duration: fl
 		fixtures[i].global_transform=Transform3D(frame.basis,frame.origin+frame.basis.x*across+Vector3.UP*40.0)
 		lamps[i].albedo_color=Color(0.86,0.93,1.0)*float(state[i])
 		fixtures[i].visible=t<Opening.SAFE_END-1.0 and state[i]>0.01
+		beams[i].global_transform=Transform3D(frame.basis,fixtures[i].global_position-Vector3.UP*18.0)
+		beam_materials[i].albedo_color=Color(0.65,0.80,1.0,float(state[i])*0.075)
+		beams[i].visible=fixtures[i].visible
 	projection.hide()
 	if atlases.is_empty() or t<Opening.REVEAL_START or t>=float(Opening.OFF[0]):
 		return
