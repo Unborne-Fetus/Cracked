@@ -3,7 +3,7 @@ const Opening = preload("res://scripts/queen_opening.gd")
 # Enclosed opaque arch, open at the bottom where the actual riding mesh
 # already provides the floor. Top panels gradually peel away along the road.
 static func shell_point(frame: Transform3D, side: float, angle: float, remaining: float, at: float) -> Vector3:
-	return frame.origin+frame.basis.x*side*((Opening.road_half_width(at)+4.0)*cos(angle))+frame.basis.y*(Opening.roof_height(at)*sin(angle)+1.0)*remaining
+	return frame.origin+frame.basis.x*side*((Opening.road_half_width(at)+lerpf(0.15,4.0,Opening.reveal(at)))*pow(maxf(0.0,cos(angle)),0.35))+frame.basis.y*(Opening.roof_height(at)*sin(angle)+1.0)*remaining
 
 static func decorate(parent: Node3D, points: Array[Transform3D], start_s: float, step_length: float, course: Node3D, pre: float) -> void:
 	if points.size()<2:

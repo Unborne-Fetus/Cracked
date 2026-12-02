@@ -673,6 +673,10 @@ func _update_camera(delta: float) -> void:
 	var forward: Vector3 = -frame.basis.z
 	var pos: Vector3 = runner.position
 	var actively_sliding: bool = runner.is_grounded() and runner.is_sliding
+	var tunnel_view: float = 0.0
+	if course.song_layout and int(course.song_mode_id)==15:
+		var pre := float(course.song_sections[0].get("pre_roll",0.0)) if not course.song_sections.is_empty() else 0.0
+		tunnel_view=1.0-QueenPreview.reveal(QueenPreview.local_time(replay_time if replay_active else run_time,course.song_duration,pre))
 	var near_loop: bool=course.near_loop(player_s,32.0) or course.loop_world_near(pos,pos,22.0)
 	loop_camera_hold=0.45 if near_loop else maxf(0.0,loop_camera_hold-delta)
 	var loop_view: bool=not first_person and loop_camera_hold>0.0
@@ -724,10 +728,10 @@ func _update_camera(delta: float) -> void:
 		# Shorten the arm if its sightline would cross the road.
 		var selected := false
 		for trail: float in [11.0, 8.0, 5.0, 3.0]:
-			var s := maxf(0.0, player_s - trail)
-			var rear_lane := clampf(player_lane, -float(course.lane_limit(s)), float(course.lane_limit(s)))
+			var s := maxf(0.0, player_s - trail*lerpf(1.0,0.48,tunnel_view))
+			var rear_lane := clampf(player_lane, -float(course.lane_limit(s)), float(course.lane_limit(s)))*(1.0-tunnel_view)
 			var rear: Transform3D = course.surface_frame(s, rear_lane, int(runner.surface_side))
-			var candidate := rear.origin + rear.basis.y * (5.4 + camera_height)
+			var candidate := rear.origin + rear.basis.y * (lerpf(5.4,2.8,tunnel_view) + camera_height)
 			if _camera_line_clear(candidate, focus, s, player_s):
 				camera_track_s = s
 				view_camera.position = candidate
@@ -769,7 +773,8 @@ func _update_camera(delta: float) -> void:
 		if course.support_at(eye_projection.x,eye_projection.y) and eye_gap<1.22:
 			var eye_surface: Transform3D=course.surface_frame(eye_projection.x,eye_projection.y,int(runner.surface_side))
 			view_camera.position+=eye_surface.basis.y*(1.22-eye_gap)
-	_apply_camera_orbit(pos, up, forward, player_s)
+	if tunnel_view<0.05:
+		_apply_camera_orbit(pos, up, forward, player_s)
 	# Damp the relative arm, not world coordinates (safe during rebases).
 	var desired_arm := view_camera.position-pos
 	if camera_arm_ready and not mode_changed and not first_person and not loop_view:

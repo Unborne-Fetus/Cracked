@@ -142,12 +142,17 @@ func _initialize() -> void:
 			push_error("QUEEN OPENING: light did not return individually")
 			quit(1)
 			return
-	if Queen.exposure(27.5)>0.001 or Queen.exposure(31.0)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(33.0)>-0.35:
+	if Queen.exposure(27.5)>0.001 or Queen.exposure(31.1)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(33.0)>-0.35:
 		push_error("QUEEN OPENING: reveal, blackout or launch regression")
 		quit(1)
 		return
 	var hold := Queen.light_state(25.9)
-	if hold.x>0.01 or hold.y>0.01 or hold.z<0.99 or hold.w<0.99 or Queen.road_half_width(0.0)>20.0 or Queen.road_half_width(15.0)<59.9 or Queen.ambient(0.0)>0.3:
+	var return_hold := Queen.light_state(29.95)
+	if return_hold.x<0.99 or return_hold.y<0.99 or return_hold.z>0.01 or return_hold.w>0.01:
+		push_error("QUEEN OPENING: returning light pause regression")
+		quit(1)
+		return
+	if hold.x>0.01 or hold.y>0.01 or hold.z<0.99 or hold.w<0.99 or not is_equal_approx(Queen.road_half_width(0.0),1.5) or Queen.road_half_width(15.0)<59.9 or Queen.ambient(0.0)>0.3:
 		push_error("QUEEN OPENING: paired-light pause or narrow dim tunnel regression")
 		quit(1)
 		return
