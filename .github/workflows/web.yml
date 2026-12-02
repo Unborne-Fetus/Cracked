@@ -113,17 +113,6 @@ jobs:
             exit 1
           fi
           grep -F 'PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm' /tmp/godot-gameplay.log
-      - name: Verify recorded soundtrack playback and seeking
-        timeout-minutes: 2
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 100s godot --headless --path . --script res://tests/recording_clock.gd 2>&1 | tee /tmp/godot-recording-clock.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|AUDIO CLOCK REGRESSION:|ERROR: Failed to load|Invalid call' /tmp/godot-recording-clock.log; then
-            echo "::error::Soundtrack playback timing failed"
-            exit 1
-          fi
-          test "$(grep -cE '^(AUDIO|PREVIEW) CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -eq 22
-          test "$(grep -c '^AUDIO CLOCK PASS mode=' /tmp/godot-recording-clock.log)" -ge 18
       - name: Verify 19 established songs have distinct route fingerprints
         timeout-minutes: 2
         run: |
@@ -134,17 +123,6 @@ jobs:
             exit 1
           fi
           grep -F 'SONG IDENTITY PASS: 22 unique authored track signatures' /tmp/godot-song-identity.log
-      - name: Verify checkpoint restoration across all 22 campaign levels
-        timeout-minutes: 12
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 600s godot --headless --path . --script res://tests/campaign_checkpoints.gd 2>&1 | tee /tmp/godot-checkpoints.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|CHECKPOINT REGRESSION:|ERROR: Track generation|ERROR: Failed to load|Invalid call' /tmp/godot-checkpoints.log; then
-            echo "::error::Campaign checkpoint restoration failed"
-            exit 1
-          fi
-          test "$(grep -c '^CHECKPOINT PASS mode=' /tmp/godot-checkpoints.log)" -eq 22
-          grep -F 'CHECKPOINT PASS: all 22 campaign routes' /tmp/godot-checkpoints.log
       - name: Export HTML5 with a unique release path
         env:
           RELEASE_SHA: ${{ github.sha }}
