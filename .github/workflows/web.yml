@@ -3,6 +3,8 @@ name: Build & Publish Browser Prototype
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'preview/queen-opening.json'
   workflow_dispatch:
 
 concurrency:
@@ -220,6 +222,11 @@ jobs:
           printf 'V. %s\n' "$VERSION" > build/web/version.txt
           cp CHANGELOG.md build/web/CHANGELOG.md
           cp tools/thunder_cue_editor.html build/web/thunder-cue-editor.html
+          python3 - "$RELEASE_KEY" <<'PY'
+          import pathlib, sys
+          page = pathlib.Path("web/playtest.html").read_text(encoding="utf-8")
+          pathlib.Path("build/web/playtest.html").write_text(page.replace("__RELEASE_KEY__", sys.argv[1]), encoding="utf-8")
+          PY
           python3 - <<'PY'
           from pathlib import Path
           from html import escape

@@ -32,6 +32,7 @@ const SongStage = preload("res://scripts/song_stage.gd")
 const SongInstallations = preload("res://scripts/song_installations.gd")
 const SongDirector = preload("res://scripts/song_director.gd")
 const QueenOpeningFX = preload("res://scripts/queen_opening_fx.gd")
+const QueenPreview = preload("res://scripts/queen_opening.gd")
 var queen_opening_fx: Node3D
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
@@ -167,6 +168,15 @@ var message_label: Label
 var restart_button: Button
 
 func _ready() -> void:
+	QueenPreview.reset_preview()
+	if OS.has_feature("web"):
+		var payload: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('vv_preview')",true)
+		if payload is String and not payload.is_empty() and payload.length()<=4096:
+			if QueenPreview.configure_preview(JSON.parse_string(payload)):
+				print("QUEEN PREVIEW: live choreography loaded")
+				JavaScriptBridge.eval("window.parent.postMessage({type:'velocity-preview-ready'},window.location.origin)",true)
+			else:
+				JavaScriptBridge.eval("window.parent.postMessage({type:'velocity-preview-invalid'},window.location.origin)",true)
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	# A world-fixed sky makes vertical orientation visible even on an empty ribbon.

@@ -85,7 +85,7 @@ func update_scene(course: Node3D, distance: float, timeline: float, duration: fl
 		reset_view()
 		return
 	var t := Opening.local_time(timeline,duration,pre)
-	if t>=Opening.SAFE_END:
+	if t>=Opening.safe_end():
 		reset_view()
 		return
 	var state := Opening.light_state(t)
@@ -99,14 +99,14 @@ func update_scene(course: Node3D, distance: float, timeline: float, duration: fl
 		var across := (float(i)-1.5)*31.0
 		fixtures[i].global_transform=Transform3D(frame.basis,frame.origin+frame.basis.x*across+Vector3.UP*40.0)
 		lamps[i].albedo_color=Color(0.86,0.93,1.0)*float(state[i])
-		fixtures[i].visible=t<Opening.SAFE_END-1.0 and state[i]>0.01
+		fixtures[i].visible=t<Opening.safe_end()-1.0 and state[i]>0.01
 		beams[i].global_transform=Transform3D(frame.basis,fixtures[i].global_position-Vector3.UP*18.0)
 		beam_materials[i].albedo_color=Color(0.65,0.80,1.0,float(state[i])*0.075)
 		beams[i].visible=fixtures[i].visible
 	projection.hide()
-	if atlases.is_empty() or t<Opening.REVEAL_START or t>=float(Opening.OFF[0]):
+	if atlases.is_empty() or t<Opening.reveal_start() or t>=float(Opening.off_times()[0]):
 		return
-	var index := clampi(floori((t-Opening.REVEAL_START)*FRAME_RATE),0,atlases.size()*FRAMES_PER_ATLAS-1)
+	var index := clampi(floori((t-Opening.reveal_start())*FRAME_RATE),0,atlases.size()*FRAMES_PER_ATLAS-1)
 	var sheet := int(index/FRAMES_PER_ATLAS)
 	projection_material.set_shader_parameter("atlas",atlases[sheet])
 	projection_material.set_shader_parameter("frame_index",float(index%FRAMES_PER_ATLAS))

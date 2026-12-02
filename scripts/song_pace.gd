@@ -35,7 +35,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 		times = PackedFloat64Array(ordered)
 	if mode == QueenOpening.MODE and master_matches:
 		var factor := QueenOpening.scale(duration,pre_roll)
-		for at: float in [0.0,QueenOpening.REVEAL_START,QueenOpening.REVEAL_END,QueenOpening.LAUNCH_START,QueenOpening.LAUNCH_START+2.0,QueenOpening.LAUNCH_START+4.0,QueenOpening.LAUNCH_START+6.0,QueenOpening.SAFE_END,QueenOpening.SAFE_END+2.0]:
+		for at: float in [0.0,QueenOpening.reveal_start(),QueenOpening.reveal_end(),QueenOpening.launch_start(),QueenOpening.launch_start()+2.0,QueenOpening.launch_start()+4.0,QueenOpening.launch_start()+6.0,QueenOpening.safe_end(),QueenOpening.safe_end()+2.0]:
 			var knot := pre_roll+at*factor
 			if knot>0.001 and knot<duration-0.001:
 				var exists := false
@@ -64,10 +64,10 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 	if mode == QueenOpening.MODE and master_matches:
 		for i in range(times.size()):
 			var at := QueenOpening.local_time(times[i],duration,pre_roll)
-			if at<=QueenOpening.SAFE_END:
+			if at<=QueenOpening.safe_end():
 				speeds[i]=QueenOpening.velocity_factor(at)
-			elif at<QueenOpening.SAFE_END+2.0:
-				speeds[i]=lerpf(QueenOpening.velocity_factor(QueenOpening.SAFE_END),speeds[i],smoothstep(QueenOpening.SAFE_END,QueenOpening.SAFE_END+2.0,at))
+			elif at<QueenOpening.safe_end()+2.0:
+				speeds[i]=lerpf(QueenOpening.velocity_factor(QueenOpening.safe_end()),speeds[i],smoothstep(QueenOpening.safe_end(),QueenOpening.safe_end()+2.0,at))
 	var area := 0.0
 	for i in range(times.size()-1):
 		area += (times[i+1]-times[i])*(speeds[i]+speeds[i+1])*0.5

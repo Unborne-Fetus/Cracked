@@ -159,6 +159,29 @@ func _initialize() -> void:
 			push_error("QUEEN OPENING: hazard-free section was not reserved")
 			quit(1)
 			return
+	# Preview overrides are bounded data and do not change stable defaults.
+	var preview_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://preview/queen-opening.json"))
+	if not Queen.valid_preview(preview_data):
+		push_error("QUEEN PREVIEW: bundled configuration invalid")
+		quit(1)
+		return
+	var changed := preview_data.duplicate(true)
+	changed["safe_end"] = 31.0
+	changed["hill_pitch"] = 0.55
+	if not Queen.configure_preview(changed) or not is_equal_approx(Queen.safe_end(),31.0) or not is_equal_approx(Queen.end_time(217.873,0.0),31.0):
+		push_error("QUEEN PREVIEW: live config failed")
+		quit(1)
+		return
+	changed["safe_end"] = 100.0
+	if Queen.configure_preview(changed) or not is_equal_approx(Queen.safe_end(),31.0):
+		push_error("QUEEN PREVIEW: invalid data accepted")
+		quit(1)
+		return
+	Queen.reset_preview()
+	if not is_equal_approx(Queen.safe_end(),Queen.SAFE_END):
+		push_error("QUEEN PREVIEW: stable defaults not restored")
+		quit(1)
+		return
 	# Check actual authored set piece placement, not just configuration.
 	var loops := 0
 	for mode in range(6,28):
