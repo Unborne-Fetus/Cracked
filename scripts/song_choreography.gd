@@ -4,6 +4,7 @@ extends RefCounted
 ## Tempo estimates guide the gate placement, not a verified beat grid.
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 const RoadScore = preload("res://scripts/song_road_score.gd")
+const QueenOpening = preload("res://scripts/queen_opening.gd")
 # Track fingerprints: each song owns its steering rhythm, obstacle vocabulary,
 # low-energy breathing shapes and high-energy set-piece shapes. All lane values
 # are normalized to the authored safe offset; these are design signatures, not
@@ -294,6 +295,8 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 			sections.append({"start":start,"end":finish,"kind":kind,"phase":phase,"sub":sub,"cue_accent":str(cue.get("accent","")) if sub == 0 else "", "hue":float(cue.get("hue",0.60)), "chorus":chorus, "hook_variant":hook_variant, "checkpoint":false, "energy":energy, "pre_roll":pre_roll, "profile_mode":profile, "label":str(cue.get("label","Opening"))})
 	_place_checkpoints(sections,duration,pre_roll)
 	_place_set_pieces(mode,sections,cues,duration,intro,pre_roll)
+	if mode == QueenOpening.MODE:
+		QueenOpening.apply_sections(sections,duration,pre_roll)
 	if mode == 22:
 		_place_lifelines(sections,duration,intro,pre_roll)
 	return sections

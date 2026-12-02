@@ -31,6 +31,8 @@ const SongReactivity = preload("res://scripts/song_reactivity.gd")
 const SongStage = preload("res://scripts/song_stage.gd")
 const SongInstallations = preload("res://scripts/song_installations.gd")
 const SongDirector = preload("res://scripts/song_director.gd")
+const QueenOpeningFX = preload("res://scripts/queen_opening_fx.gd")
+var queen_opening_fx: Node3D
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
 var choosing_initial_level := false
@@ -193,6 +195,8 @@ func _ready() -> void:
 	view_camera.near = 0.075
 	view_camera.far = 5200.0
 	add_child(view_camera)
+	queen_opening_fx=QueenOpeningFX.new()
+	add_child(queen_opening_fx)
 	extras = ExtrasScript.new()
 	add_child(extras)
 	effects = EffectsScript.new()
@@ -383,6 +387,7 @@ func _restart() -> void:
 	message_label.visible = false
 	restart_button.visible = false
 	_update_fame_lighting()
+	_update_queen_opening()
 	_update_camera(1.0)
 	_update_hud()
 
@@ -480,6 +485,7 @@ func _create_mountains() -> void:
 func _process(delta: float) -> void:
 	_poll_song_import()
 	_update_fame_lighting()
+	_update_queen_opening()
 	if is_instance_valid(mountain_mesh) and mountain_mesh.visible:
 		# Follow the course altitude, not the rider's jumps, rolls or free fall.
 		# Work in absolute altitude so floating-origin shifts cannot jerk the horizon.
@@ -2274,6 +2280,13 @@ Full history is available in the online changelog."""
 # Endless track switches derive the same exposure from song progress.
 static func fame_exposure(progress: float) -> float:
 	return lerpf(0.16,1.0,pow(clampf(progress,0.0,1.0),0.90))
+
+func _update_queen_opening() -> void:
+	if not is_instance_valid(queen_opening_fx) or not is_instance_valid(course) or not is_instance_valid(runner):
+		return
+	var pre := float(course.song_sections[0].get("pre_roll",0.0)) if not course.song_sections.is_empty() else 0.0
+	var active := not choosing_initial_level and course.song_layout and int(course.song_mode_id)==15
+	queen_opening_fx.update_scene(course,runner.distance,replay_time if replay_active else run_time,course.song_duration,pre,active)
 
 func _update_fame_lighting() -> void:
 	if not is_instance_valid(reactive_sky) or not is_instance_valid(runner):

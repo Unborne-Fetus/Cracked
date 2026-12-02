@@ -10,6 +10,8 @@ const RoadScore = preload("res://scripts/song_road_score.gd")
 const Installations = preload("res://scripts/song_installations.gd")
 const Director = preload("res://scripts/song_director.gd")
 const Portals = preload("res://scripts/song_portals.gd")
+const Queen = preload("res://scripts/queen_opening.gd")
+const Pace = preload("res://scripts/song_pace.gd")
 
 func _initialize() -> void:
 	for mode in range(6,28):
@@ -125,6 +127,38 @@ func _initialize() -> void:
 				quit(1)
 				return
 		portal.free()
+	# Benchmark opening: independent ordered lights, complete blackout,
+	# smooth roof reveal, safe flat runway and one continuous launch hill.
+	for i in range(4):
+		var before := Queen.light_state(float(Queen.OFF[i])-0.01)
+		var after := Queen.light_state(float(Queen.OFF[i])+Queen.LIGHT_TRANSITION+0.01)
+		if before[i]<0.99 or after[i]>0.01:
+			push_error("QUEEN OPENING: light did not switch off individually")
+			quit(1)
+			return
+		var restored := Queen.light_state(float(Queen.ON[i])+Queen.LIGHT_TRANSITION+0.01)
+		if restored[i]<0.99:
+			push_error("QUEEN OPENING: light did not return individually")
+			quit(1)
+			return
+	if Queen.exposure(18.5)>0.001 or Queen.exposure(22.0)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(24.0)>-0.35:
+		push_error("QUEEN OPENING: reveal, blackout or launch regression")
+		quit(1)
+		return
+	var queen_entry := Level.metadata_for(9)
+	var queen_duration := float(queen_entry["preview_seconds"])
+	var queen_cues := Chart.resolve(15,str(queen_entry["file"]),queen_duration,0.0,true)
+	var queen_sections := Choreography.build(15,queen_duration,0.0,queen_cues,queen_entry["route"])
+	var queen_pace := Pace.build(15,queen_duration,360.0,queen_cues)
+	if Pace.speed_at(queen_pace,0.0)>120.0 or Pace.speed_at(queen_pace,28.0)<Pace.speed_at(queen_pace,19.0)*3.0:
+		push_error("QUEEN OPENING: slow start or acceleration regression")
+		quit(1)
+		return
+	for section: Dictionary in queen_sections:
+		if float(section["start"])<Queen.SAFE_END-0.0001 and (not bool(section.get("queen_opening",false)) or section["kind"]!="QUEEN OPENING" or section.has("set_piece") or not str(section["cue_accent"]).is_empty()):
+			push_error("QUEEN OPENING: hazard-free section was not reserved")
+			quit(1)
+			return
 	# Check actual authored set piece placement, not just configuration.
 	var loops := 0
 	for mode in range(6,28):

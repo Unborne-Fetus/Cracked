@@ -3,6 +3,7 @@ extends RefCounted
 ## curve for distance-based geometry, gates, hazards and musical colors.
 ## Mean velocity is exactly the requested travel-speed target.
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
+const QueenOpening = preload("res://scripts/queen_opening.gd")
 
 static func build(mode: int, duration: float, mean_speed: float, cues: Array, pre_roll: float = 0.0, master_matches: bool = true) -> Dictionary:
 	var profile := AudioProfile.profile_mode(mode,duration-pre_roll,master_matches)
@@ -32,6 +33,22 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 			ordered.append(value)
 		ordered.sort()
 		times = PackedFloat64Array(ordered)
+	if mode == QueenOpening.MODE:
+		var factor := QueenOpening.scale(duration,pre_roll)
+		for at: float in [0.0,QueenOpening.REVEAL_START,QueenOpening.REVEAL_END,QueenOpening.LAUNCH_START,QueenOpening.LAUNCH_START+2.0,QueenOpening.LAUNCH_START+4.0,QueenOpening.LAUNCH_START+6.0,QueenOpening.SAFE_END,QueenOpening.SAFE_END+2.0]:
+			var knot := pre_roll+at*factor
+			if knot>0.001 and knot<duration-0.001:
+				var exists := false
+				for value: float in times:
+					if absf(value-knot)<0.0001:
+						exists = true
+						break
+				if not exists:
+					times.append(knot)
+		var sorted: Array[float] = []
+		sorted.assign(times)
+		sorted.sort()
+		times = PackedFloat64Array(sorted)
 	var pattern: Array[float] = [0.86,1.14,0.92,1.23,0.88,1.15,1.04,0.78]
 	if mode == 6:
 		pattern.assign([0.68,1.18,0.84,1.34,0.78,1.28,1.06,0.72])
@@ -44,6 +61,13 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 			speeds.append(lerpf(0.90,1.06,intensity) if mode == 25 else lerpf(0.58,1.34,intensity))
 		else:
 			speeds.append(pattern[posmod(i,pattern.size())])
+	if mode == QueenOpening.MODE:
+		for i in range(times.size()):
+			var at := QueenOpening.local_time(times[i],duration,pre_roll)
+			if at<=QueenOpening.SAFE_END:
+				speeds[i]=QueenOpening.velocity_factor(at)
+			elif at<QueenOpening.SAFE_END+2.0:
+				speeds[i]=lerpf(QueenOpening.velocity_factor(QueenOpening.SAFE_END),speeds[i],smoothstep(QueenOpening.SAFE_END,QueenOpening.SAFE_END+2.0,at))
 	var area := 0.0
 	for i in range(times.size()-1):
 		area += (times[i+1]-times[i])*(speeds[i]+speeds[i+1])*0.5

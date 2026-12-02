@@ -76,6 +76,8 @@ const SongStage = preload("res://scripts/song_stage.gd")
 const SongInstallations = preload("res://scripts/song_installations.gd")
 const SongDirector = preload("res://scripts/song_director.gd")
 const SongPortals = preload("res://scripts/song_portals.gd")
+const QueenOpening = preload("res://scripts/queen_opening.gd")
+const QueenTunnel = preload("res://scripts/queen_tunnel.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -556,6 +558,8 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	mesh_endless_style = {}
 	if not style.is_empty():
 		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
+	elif song_layout and index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
+		QueenTunnel.decorate(node,points,start_s,step_length,self,float(song_sections[index].get("pre_roll",0.0)))
 	elif song_layout:
 		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
 		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
@@ -595,6 +599,8 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 
 func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: float, strength: float, step_length: float, index: int = -1, start_s: float = 0.0) -> Array[Transform3D]:
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
+	var queen := bool(section.get("queen_opening",false))
+	var pre := float(section.get("pre_roll",0.0))
 	var authored := not section.is_empty() and not song_cues.is_empty()
 	# Keep unusual banks, checkpoint approaches and opening practice intact.
 	if bool(section.get("checkpoint",false)) or float(section.get("start",0.0)) < song_intro_duration or is_extreme_bank(kind) or kind in SPECIAL_TRACKS or is_sustained_roll(kind):
@@ -604,13 +610,23 @@ func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: 
 	for i in range(STEPS + 1):
 		var u := float(i) / float(STEPS)
 		var basis := _orientation(kind, u, start_yaw, target_yaw, bank_sign, strength)
-		basis = _music_basis(basis,authored,u,start_s+float(i)*step_length)
+		if queen:
+			basis = _queen_opening_basis(basis,start_s+float(i)*step_length,pre)
+		else:
+			basis = _music_basis(basis,authored,u,start_s+float(i)*step_length)
 		points.append(Transform3D(basis, p))
 		if i < STEPS:
 			var mid := _orientation(kind, (float(i) + 0.5) / float(STEPS), start_yaw, target_yaw, bank_sign, strength)
-			mid = _music_basis(mid,authored,(float(i)+0.5)/float(STEPS),start_s+(float(i)+0.5)*step_length)
+			if queen:
+				mid = _queen_opening_basis(mid,start_s+(float(i)+0.5)*step_length,pre)
+			else:
+				mid = _music_basis(mid,authored,(float(i)+0.5)/float(STEPS),start_s+(float(i)+0.5)*step_length)
 			p += -mid.z * step_length
 	return points
+
+func _queen_opening_basis(basis: Basis, distance: float, pre: float) -> Basis:
+	var at := QueenOpening.local_time(song_time_at(distance),song_duration,pre)
+	return basis.rotated(basis.x,QueenOpening.grade(at)).orthonormalized()
 
 func _music_basis(basis: Basis, authored: bool, u: float, distance: float) -> Basis:
 	if not authored:
@@ -690,6 +706,8 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 		var authored: Array[Dictionary] = []
 		var count := _song_section_count()
 		if index >= count-1 or index < 1:
+			return authored
+		if index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
 			return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
@@ -2264,6 +2282,8 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 			hazard = str(["meteor","wave","lightning","spotlight","heat","comet"][posmod(index,6)])
 		return {"s":lerpf(chunk_starts[index],chunk_starts[index+1],0.58),"lane":float([-24.0,0.0,24.0][posmod(index,3)]),"radius":17.0 if hazard == "spotlight" else 13.0,"kind":hazard}
 	if not song_layout or index < 1 or index >= _song_section_count()-1 or index >= chunk_starts.size():
+		return {}
+	if index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
 		return {}
 	var kind := str(song_modifier.get("hazard",""))
 	var length := known_length
