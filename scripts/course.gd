@@ -1,4 +1,5 @@
 extends Node3D
+const Preview = preload("res://scripts/game_preview.gd")
 ## Endless ribbon generator. Progress is arc length, not world X.
 ## Each chunk owns its mesh, collision surface and obstacles.
 
@@ -668,7 +669,10 @@ func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], 
 		safe_lane = recovery_center(index)
 	elif has_shortcut(kind):
 		safe_lane = shortcut_center(index)
-	var spacing := clampf(maxf(22.0, planned_speed * 0.68) / step_length, 14.0, 54.0)
+	var density := float(Preview.endless("obstacle_density",1.0))
+	if density<=0.0:
+		return layout
+	var spacing := clampf(maxf(22.0, planned_speed * 0.68) / step_length / density, 14.0, 110.0 if Preview.active() else 54.0)
 	var at := 35.0 if index == 0 else rng.randf_range(18.0, 28.0)
 	while at < 180.0:
 		var bound := width_for_kind(kind, at / CHUNK_LENGTH) - 9.0
@@ -707,8 +711,10 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 		var count := _song_section_count()
 		if index >= count-1 or index < 1:
 			return authored
-		if index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
-			return authored
+		if index<song_sections.size():
+			var reserved: Dictionary = song_sections[index]
+			if bool(reserved.get("queen_opening",false)) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+				return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
 		# Lifeline is a continuous navigation challenge. No competing
@@ -747,9 +753,10 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			var chorus := bool(section.get("chorus",false))
 			var pattern := SongChoreography.challenge(song_mode_id,int(section["phase"]),int(section["sub"]),chorus,int(section.get("hook_variant",0)))
 			var lane_offset := float(extra_song.get("offset",22.0 if tutorial_layout else 30.0))
-			var gap := maxf(38.0,float(extra_song.get("gap",44.0 if tutorial_layout else 38.0)))
+			var gap := Preview.factor(song_mode_id,"gap",maxf(38.0,float(extra_song.get("gap",44.0 if tutorial_layout else 38.0))))
 			var energy := float(section.get("energy",0.58))
 			var rows := 1 if tutorial_layout or energy < 0.25 else (3 if (chorus or energy > 0.76) and span >= 2.8 and not tutorial_layout else (2 if span >= 2.4 else 1))
+			rows = clampi(roundi(float(rows)*Preview.factor(song_mode_id,"obstacle_density")),0,4)
 			var previous_time := -100.0
 			for row in range(rows):
 				var fraction := SongChoreography.row_fraction(song_mode_id,row,rows)
@@ -2283,8 +2290,10 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		return {"s":lerpf(chunk_starts[index],chunk_starts[index+1],0.58),"lane":float([-24.0,0.0,24.0][posmod(index,3)]),"radius":17.0 if hazard == "spotlight" else 13.0,"kind":hazard}
 	if not song_layout or index < 1 or index >= _song_section_count()-1 or index >= chunk_starts.size():
 		return {}
-	if index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
-		return {}
+	if index<song_sections.size():
+		var reserved: Dictionary = song_sections[index]
+		if bool(reserved.get("queen_opening",false)) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+			return {}
 	var kind := str(song_modifier.get("hazard",""))
 	var length := known_length
 	if length <= 0.0:
@@ -2380,7 +2389,7 @@ func _song_centerpiece(index: int) -> String:
 	return ""
 
 func set_endless_style(song_mode: int, entry: Dictionary, profile: Dictionary, cues: Array) -> void:
-	var route: Array = entry.get("route",[])
+	var route: Array = Preview.endless("route",entry.get("route",[]))
 	if route.is_empty():
 		route = TUTORIAL_COURSE if song_mode == 25 else (FAME_COURSE if song_mode == 8 else SONG_COURSE)
 	var hues: Array = entry.get("hues",[])

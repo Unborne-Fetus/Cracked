@@ -1,4 +1,5 @@
 extends RefCounted
+const Preview = preload("res://scripts/game_preview.gd")
 ## Per-recording creative direction. Every cue is assigned a deliberate
 ## sequence of terrain/lighting gestures. These are authored interpretations
 ## on the existing arrangement candidates, not verified transcriptions.
@@ -66,7 +67,7 @@ const PORTALS := {
 }
 
 static func sample(mode: int, index: int, u: float) -> Vector4:
-	var score: Array = SCORES.get(mode,[])
+	var score: Array = Preview.track(mode,"director",SCORES.get(mode,[]))
 	if index<0 or index>=score.size():
 		return Vector4(0.0,0.0,0.0,1.0)
 	var phrase := str(score[index])
@@ -77,7 +78,7 @@ static func sample(mode: int, index: int, u: float) -> Vector4:
 	var weight := smoothstep(0.0,1.0,pos-float(i))
 	# Zero at cue boundaries for continuous pitch and bank.
 	var seam := smoothstep(0.0,0.08,u)*(1.0-smoothstep(0.92,1.0,u))
-	return Vector4(lerpf(float(a[0]),float(b[0]),weight)*seam,lerpf(float(a[1]),float(b[1]),weight)*seam,lerpf(float(a[2]),float(b[2]),weight),lerpf(float(a[3]),float(b[3]),weight))
+	return Vector4(clampf(lerpf(float(a[0]),float(b[0]),weight)*seam*Preview.factor(mode,"grade"),-0.23,0.23),clampf(lerpf(float(a[1]),float(b[1]),weight)*seam*Preview.factor(mode,"bank"),-0.18,0.18),clampf(lerpf(float(a[2]),float(b[2]),weight)*Preview.factor(mode,"light"),0.0,1.0),clampf(lerpf(float(a[3]),float(b[3]),weight)*Preview.factor(mode,"scenery"),0.6,1.55))
 
 static func from_phase(mode: int, phase: Dictionary) -> Vector4:
 	if phase.is_empty() or str(phase["cue"].get("timing_source",""))=="custom":

@@ -1,4 +1,5 @@
 extends RefCounted
+const Preview = preload("res://scripts/game_preview.gd")
 ## Hand-authored dramatic arc for every level. Each row defines the first
 ## cue index of act II and III, three act names, three slope biases,
 ## three environmental scales, and a unique sky treatment.
@@ -40,5 +41,5 @@ static func state(mode: int, cues: Array, time: float, duration: float) -> Dicti
 	var blend := smoothstep(0.0,2.0,maxf(0.0,time-start))
 	var prior := maxi(0,act-1)
 	var bias := lerpf(float(data[3][prior]),float(data[3][act]),blend)
-	var scale := lerpf(float(data[4][prior]),float(data[4][act]),blend)
+	var scale := lerpf(float(data[4][prior]),float(data[4][act]),blend)*Preview.factor(mode,"scenery")
 	return {"act":act,"name":str(data[2][act]),"bias":bias,"scale":scale,"effect":int(data[5]),"blend":blend,"peak":sin(PI*u)}

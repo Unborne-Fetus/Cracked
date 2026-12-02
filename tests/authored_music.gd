@@ -11,6 +11,7 @@ const Installations = preload("res://scripts/song_installations.gd")
 const Director = preload("res://scripts/song_director.gd")
 const Portals = preload("res://scripts/song_portals.gd")
 const Queen = preload("res://scripts/queen_opening.gd")
+const GamePreview = preload("res://scripts/game_preview.gd")
 const Pace = preload("res://scripts/song_pace.gd")
 
 func _initialize() -> void:
@@ -182,6 +183,28 @@ func _initialize() -> void:
 		push_error("QUEEN PREVIEW: stable defaults not restored")
 		quit(1)
 		return
+	var game_config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://preview/game.json"))
+	if not GamePreview.configure(game_config):
+		push_error("GAME PREVIEW: default data invalid")
+		quit(1)
+		return
+	for mode in range(6,28):
+		game_config["tracks"][str(mode)]={"speed":1.1,"road":RoadScore.SCORES[mode],"director":Director.SCORES[mode],"safe_windows":[[1.0,5.0]]}
+	if not GamePreview.configure(game_config):
+		push_error("GAME PREVIEW: 22-song override validation failed")
+		quit(1)
+		return
+	for mode in range(6,28):
+		if not is_equal_approx(GamePreview.factor(mode,"speed"),1.1) or not GamePreview.safe(mode,2.0,3.0,0.0) or RoadScore.phrase(mode,0)!=RoadScore.SCORES[mode][0]:
+			push_error("GAME PREVIEW: song override failed")
+			quit(1)
+			return
+	game_config["tracks"]["6"]["road"]=["bad"]
+	if GamePreview.configure(game_config):
+		push_error("GAME PREVIEW: invalid score accepted")
+		quit(1)
+		return
+	GamePreview.reset()
 	# Check actual authored set piece placement, not just configuration.
 	var loops := 0
 	for mode in range(6,28):

@@ -1,4 +1,5 @@
 extends Node3D
+const Preview = preload("res://scripts/game_preview.gd")
 ## Deterministic song-only gameplay modifiers; physics progression stays on the audio clock.
 const SongChart = preload("res://scripts/song_cue_chart.gd")
 const SongReactivity = preload("res://scripts/song_reactivity.gd")
@@ -106,7 +107,8 @@ static func steering(p: Dictionary, time: float, input: float, bank: float) -> V
 			var magnitude := absf(input)
 			target = signf(input)*STEER_SPEED*(0.45*magnitude+0.55*magnitude*magnitude)
 			response = lerpf(190.0,340.0,magnitude)
-	return Vector2(clampf(target,-62.0,62.0), response)
+	var handling := Preview.factor(int(p.get("mode",-1)),"steering")
+	return Vector2(clampf(target*handling,-62.0,62.0), response*handling)
 
 static func status(p: Dictionary, time: float) -> String:
 	var kind := steering_kind(p,time)

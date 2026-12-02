@@ -1,4 +1,5 @@
 extends RefCounted
+const Preview = preload("res://scripts/game_preview.gd")
 const SongLevel = preload("res://scripts/song_level.gd")
 ## Arrangement charts. Thirteen modes use measured recording transition candidates; checkpoint flags remain estimates.
 ## Other fractions are design placeholders; cue labels describe game choreography, not transcribed song sections.
@@ -152,6 +153,10 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float, m
 			cue["grade_keys"] = item["grade_keys"]
 		cues.append(cue)
 	cues.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a["time"]) < float(b["time"]))
+	var hues: Array = Preview.track(mode,"hues",[])
+	if hues.size()==cues.size():
+		for i in range(cues.size()):
+			cues[i]["hue"] = float(hues[i])
 	if master_matches and SongLevel.MASTER_SHA256.has(mode):
 		for path in ["user://"+stem+".visuals.json","res://audio/levels/"+stem+".visuals.json"]:
 			if not FileAccess.file_exists(path):
@@ -160,6 +165,10 @@ static func resolve(mode: int, stem: String, duration: float, pre_roll: float, m
 			if parsed is Dictionary and str(parsed.get("sha256",""))==str(SongLevel.MASTER_SHA256[mode]) and parsed.get("events",null) is Array:
 				if attach_visual_events(cues,parsed["events"],duration,pre_roll):
 					break
+	if master_matches and mode in [12,16]:
+		var events: Variant = Preview.track(mode,"visual_events",null)
+		if events is Array:
+			attach_visual_events(cues,events,duration,pre_roll)
 	return cues
 
 static func phase_at(cues: Array, time: float) -> Dictionary:

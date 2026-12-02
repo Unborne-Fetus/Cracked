@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - 'preview/queen-opening.json'
+      - 'preview/game.json'
   workflow_dispatch:
 
 concurrency:

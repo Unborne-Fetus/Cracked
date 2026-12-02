@@ -1,4 +1,5 @@
 extends RefCounted
+const Preview = preload("res://scripts/game_preview.gd")
 ## Arrangement-driven road phrases, separate from the Endless generator.
 ## Eighteen cue charts contain measured audio transition candidates.
 ## Tempo estimates guide the gate placement, not a verified beat grid.
@@ -159,7 +160,7 @@ static func _place_set_pieces(mode: int, sections: Array[Dictionary], cues: Arra
 		if cue.has("set_piece"):
 			requested.append([i,0.5,str(cue["set_piece"]),str(cue.get("label","SET PIECE"))])
 	if not custom:
-		requested = SET_PIECES.get(mode,[])
+		requested = Preview.track(mode,"set_pieces",SET_PIECES.get(mode,[]))
 	for design: Array in requested:
 		var cue_index := int(design[0])
 		if cue_index < 0 or cue_index >= cues.size():
@@ -226,7 +227,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 		var end := anchors[phase+1]
 		var span := end-begin
 		var activity := AudioProfile.intensity(profile,maxf(0.0,(begin+end)*0.5-pre_roll))
-		var count := maxi(1,ceili(span/phrase_seconds(mode,profile,activity)))
+		var count := maxi(1,ceili(span/(phrase_seconds(mode,profile,activity)*Preview.factor(mode,"phrase_length"))))
 		var cue: Dictionary = {}
 		var cue_index := -1
 		for i in range(cues.size()):
@@ -282,7 +283,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 			# hazard planners and exact cue entrance shapes. Custom charts
 			# use their own geometry and do not inherit a mismatched score.
 			var authored_kind := RoadScore.shape(mode,cue_index,sub)
-			if not authored_kind.is_empty() and str(cue.get("timing_source",""))!="custom" and not mode in [6,21,22,27]:
+			if not authored_kind.is_empty() and str(cue.get("timing_source",""))!="custom" and (not mode in [6,21,22,27] or Preview.track(mode,"road",null)!=null):
 				kind = authored_kind
 			if sub == 0 and not str(cue.get("geometry","")).is_empty():
 				kind = str(cue["geometry"])

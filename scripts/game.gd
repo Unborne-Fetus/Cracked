@@ -33,6 +33,7 @@ const SongInstallations = preload("res://scripts/song_installations.gd")
 const SongDirector = preload("res://scripts/song_director.gd")
 const QueenOpeningFX = preload("res://scripts/queen_opening_fx.gd")
 const QueenPreview = preload("res://scripts/queen_opening.gd")
+const GamePreview = preload("res://scripts/game_preview.gd")
 var queen_opening_fx: Node3D
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
@@ -169,11 +170,15 @@ var restart_button: Button
 
 func _ready() -> void:
 	QueenPreview.reset_preview()
+	GamePreview.reset()
 	if OS.has_feature("web"):
-		var payload: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('vv_preview')",true)
-		if payload is String and not payload.is_empty() and payload.length()<=4096:
-			if QueenPreview.configure_preview(JSON.parse_string(payload)):
-				print("QUEEN PREVIEW: live choreography loaded")
+		var payload: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('vv_preview')==='2' ? sessionStorage.getItem('vv-preview-game-v2') : null",true)
+		if payload is String and not payload.is_empty() and payload.length()<=65536:
+			var parsed: Variant = JSON.parse_string(payload)
+			if GamePreview.valid(parsed) and QueenPreview.valid_preview(parsed.get("queen",{})):
+				GamePreview.configure(parsed)
+				QueenPreview.configure_preview(parsed["queen"])
+				print("GAME PREVIEW: live configuration loaded")
 				JavaScriptBridge.eval("window.parent.postMessage({type:'velocity-preview-ready'},window.location.origin)",true)
 			else:
 				JavaScriptBridge.eval("window.parent.postMessage({type:'velocity-preview-invalid'},window.location.origin)",true)
@@ -349,7 +354,7 @@ func _restart() -> void:
 	if _is_song_mode():
 		run_seed = SongLevelScript.seed_for(mode - FIRST_SONG_MODE)
 		song_level.prepare(mode - FIRST_SONG_MODE)
-	course.song_speed = 4.0 * SongLevelScript.speed_for(mode - FIRST_SONG_MODE) if _is_song_mode() else 0.0
+	course.song_speed = 4.0 * SongLevelScript.speed_for(mode - FIRST_SONG_MODE)*GamePreview.factor(mode,"speed") if _is_song_mode() else 0.0
 	course.song_duration = song_level.timeline_duration() if _is_song_mode() else 0.0
 	course.song_intro_duration = song_level.pre_roll + song_level.intro_seconds if _is_song_mode() else 0.0
 	course.song_layout = _is_song_mode()
@@ -1746,6 +1751,8 @@ func _bound_pad(action: String, code: int, default_value: int) -> bool:
 	return extras.pads.get(action, [default_value]).has(code)
 
 func _submit_daily(meters: float) -> void:
+	if GamePreview.active():
+		return
 	if leaderboard_url.is_empty() or not is_instance_valid(board_request):
 		return
 	var body := {"day": run_day, "seed": run_seed, "distance": meters, "speed": extras.top_speed, "seconds": run_time, "player": extras.player_id}
