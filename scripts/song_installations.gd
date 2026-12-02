@@ -178,7 +178,7 @@ static func decorate(parent: Node3D, points: Array[Transform3D], mode: int, sect
 		return
 	var act := clampi(int(section.get("stage_act",0)),0,2)
 	var hook := bool(section.get("chorus",false))
-	var scale := (0.86+float(act)*0.14)*(1.12 if hook else 1.0)
+	var scale := (0.86+float(act)*0.14)*(1.12 if hook else 1.0)*clampf(float(section.get("director_spread",1.0)),0.85,1.26)
 	var a := Color.from_hsv(float(design[4]),0.72,0.64)
 	var b := Color.from_hsv(float(design[5]),0.69,0.82)
 	var tool := SurfaceTool.new()

@@ -8,6 +8,8 @@ const SongWorld = preload("res://scripts/song_world.gd")
 const SongStage = preload("res://scripts/song_stage.gd")
 const RoadScore = preload("res://scripts/song_road_score.gd")
 const Installations = preload("res://scripts/song_installations.gd")
+const Director = preload("res://scripts/song_director.gd")
+const Portals = preload("res://scripts/song_portals.gd")
 
 func _initialize() -> void:
 	for mode in range(6,28):
@@ -26,6 +28,27 @@ func _initialize() -> void:
 			for i in range(notes.length()):
 				if not RoadScore.SHAPES.has(notes.substr(i,1)):
 					push_error("AUTHORED MUSIC: invalid road score note")
+					quit(1)
+					return
+		if Director.SCORES[mode].size()!=cues.size():
+			push_error("AUTHORED MUSIC: incomplete director score mode=%d" % mode)
+			quit(1)
+			return
+		for cue_index in range(cues.size()):
+			var notes: String = Director.SCORES[mode][cue_index]
+			if notes.length()<4:
+				push_error("AUTHORED MUSIC: underdeveloped director phrase")
+				quit(1)
+				return
+			for j in range(notes.length()):
+				if not Director.NOTES.has(notes.substr(j,1)):
+					push_error("AUTHORED MUSIC: invalid director note")
+					quit(1)
+					return
+			for j in range(21):
+				var direction := Director.sample(mode,cue_index,float(j)/20.0)
+				if not direction.is_finite() or absf(direction.x)>0.181 or absf(direction.y)>0.141 or direction.z<0.0 or direction.z>1.0:
+					push_error("AUTHORED MUSIC: unsafe director score")
 					quit(1)
 					return
 		var start_stage := SongStage.state(mode,cues,0.0,duration)
@@ -87,6 +110,21 @@ func _initialize() -> void:
 				quit(1)
 				return
 		installation.free()
+		var portal := Node3D.new()
+		Portals.decorate(portal,fixture,mode,{"sub":0,"hue":0.6},"WIDE BASIN")
+		var arch := portal.get_child(0) as MeshInstance3D if portal.get_child_count()==1 else null
+		if arch==null or arch.mesh==null or arch.mesh.surface_get_array_len(0)<24:
+			portal.free()
+			push_error("AUTHORED MUSIC: missing architectural portal mode=%d" % mode)
+			quit(1)
+			return
+		for vertex: Vector3 in arch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if not vertex.is_finite() or (absf(vertex.x)<79.0 and vertex.y<60.0):
+				portal.free()
+				push_error("AUTHORED MUSIC: portal enters riding clearance mode=%d" % mode)
+				quit(1)
+				return
+		portal.free()
 	# Check actual authored set piece placement, not just configuration.
 	var loops := 0
 	for mode in range(6,28):

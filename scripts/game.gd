@@ -30,6 +30,7 @@ const SongSky = preload("res://scripts/song_sky.gd")
 const SongReactivity = preload("res://scripts/song_reactivity.gd")
 const SongStage = preload("res://scripts/song_stage.gd")
 const SongInstallations = preload("res://scripts/song_installations.gd")
+const SongDirector = preload("res://scripts/song_director.gd")
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
 var choosing_initial_level := false
@@ -541,6 +542,9 @@ func _process(delta: float) -> void:
 		reactive_sky.set_shader_parameter("stage_peak",float(stage["peak"]))
 		reactive_sky.set_shader_parameter("song_clock",maxf(0.0,cue_time))
 		SongInstallations.clock(cue_time,energy,strike)
+		var detail := SongDirector.from_phase(profile_id,SongReactivity.phase(profile_id,cues,cue_time,visual_duration))
+		reactive_sky.set_shader_parameter("director_light",detail.z)
+		reactive_sky.set_shader_parameter("director_spread",detail.w)
 		reactive_sky.set_shader_parameter("world_progress",clampf(cue_time/maxf(visual_duration,0.01),0.0,1.0) if profile_id>=0 else 0.0)
 		if is_instance_valid(course.line_mat):
 			var accent := Color.from_hsv(hue,0.24,1.0)

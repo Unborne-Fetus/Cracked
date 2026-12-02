@@ -14,6 +14,8 @@ uniform vec4 hero_high : source_color = vec4(1.0,0.86,0.14,1.0);
 uniform float stage_effect = 0.0;
 uniform float stage_act = 0.0;
 uniform float stage_peak = 0.0;
+uniform float director_light = 0.0;
+uniform float director_spread = 1.0;
 uniform float song_clock = 0.0;
 uniform float world_progress = 0.0;
 uniform float audio_energy = 0.0;
@@ -226,7 +228,11 @@ void sky(){
 	color += bright*vec3(0.78,0.64,1.0)*0.55*(1.0-clamp(mask,0.0,1.0));
 	color += sky_objects(d,sky_variant,song_tint.rgb)*(1.0-clamp(mask,0.0,1.0));
 	color += world_atmosphere(d,a,y,sky_variant,song_clock,world_progress,song_tint.rgb);
-	color += stage_signature(a,y,stage_effect,song_clock,song_tint.rgb);
+	color += stage_signature(a,y,stage_effect,song_clock,song_tint.rgb) * (0.6+director_light*0.65);
+	if (stage_effect > 0.5) {
+		float canopy = smoothstep(0.05,0.4,y)*(1.0-smoothstep(0.6,0.95,y));
+		color += song_tint.rgb*canopy*director_light*max(0.0,director_spread-0.8)*0.08;
+	}
 	// Smooth chromatic transitions, not full-screen flashes.
 	color=mix(color,color*0.65+song_tint.rgb*0.35,song_mix);
 	// Local cloud/bolt illumination, not a full-screen white strobe.

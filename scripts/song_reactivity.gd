@@ -1,4 +1,5 @@
 extends RefCounted
+const Director = preload("res://scripts/song_director.gd")
 ## Artist-authored choreography, not a pitch or amplitude classifier.
 ## Each gesture is [slope keyframes, stage intensity, sky register, color richness].
 ## Grade samples are signed radians. Keyframes are evenly spaced inside the
@@ -70,7 +71,7 @@ static func phase(mode: int, cues: Array, time: float, duration: float) -> Dicti
 		var prior: Dictionary = cues[index-1]
 		var prior_name := str(prior.get("gesture",names[mini(index-1,names.size()-1)]))
 		previous = GESTURES.get(prior_name,GESTURES["coast"])
-	return {"spec":spec,"previous":previous,"u":clampf((time-start)/maxf(0.01,finish-start),0.0,1.0),"age":maxf(0.0,time-start),"cue":cue}
+	return {"spec":spec,"previous":previous,"index":index,"u":clampf((time-start)/maxf(0.01,finish-start),0.0,1.0),"age":maxf(0.0,time-start),"cue":cue}
 
 static func grade(mode: int, cues: Array, time: float, duration: float) -> float:
 	var state := phase(mode,cues,time,duration)
@@ -85,7 +86,13 @@ static func grade(mode: int, cues: Array, time: float, duration: float) -> float
 	var i := mini(int(pos),keys.size()-2)
 	var blend := smoothstep(0.0,1.0,pos-float(i))
 	var limit := 0.25 if mode in [9,10] else (0.045 if mode == 25 else 0.15)
-	return clampf(lerpf(float(keys[i]),float(keys[i+1]),blend),-limit,limit)
+	var base := lerpf(float(keys[i]),float(keys[i+1]),blend)
+	# Explicit custom notes win; otherwise use the finer hand-authored
+	# phrase contour, blended with the existing macro gesture.
+	if not cue.has("grade_keys") and not cue.has("gesture") and str(cue.get("timing_source",""))!="custom":
+		var detail := Director.from_phase(mode,state)
+		base = lerpf(base,detail.x,0.65)
+	return clampf(base,-limit,limit)
 
 static func visual(mode: int, cues: Array, time: float, duration: float) -> Vector3:
 	var state := phase(mode,cues,time,duration)
@@ -97,6 +104,10 @@ static func visual(mode: int, cues: Array, time: float, duration: float) -> Vect
 	var energy := lerpf(float(prior[1]),float(spec[1]),blend)
 	var color := lerpf(float(prior[3]),float(spec[3]),blend)
 	var register := lerpf(float(prior[2]),float(spec[2]),blend)
+	var detail := Director.from_phase(mode,state)
+	if str(state["cue"].get("timing_source",""))!="custom":
+		energy = lerpf(energy,detail.z,0.58)
+		color = lerpf(color,detail.z,0.32)
 	if mode in [9,10]:
 		register = clampf(0.5+grade(mode,cues,time,duration)*1.7,0.0,1.0)
 	return Vector3(energy,color,register)

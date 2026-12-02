@@ -74,6 +74,8 @@ const SongScenery = preload("res://scripts/song_scenery.gd")
 const SongWorld = preload("res://scripts/song_world.gd")
 const SongStage = preload("res://scripts/song_stage.gd")
 const SongInstallations = preload("res://scripts/song_installations.gd")
+const SongDirector = preload("res://scripts/song_director.gd")
+const SongPortals = preload("res://scripts/song_portals.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -563,6 +565,11 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 			staged["stage_scale"] = stage["scale"]
 			staged["stage_act"] = stage["act"]
 			staged["stage_peak"] = stage["peak"]
+			var cue_state := SongReactivity.phase(song_mode_id,song_cues,(float(phrase["start"])+float(phrase["end"]))*0.5,song_duration)
+			var direction := SongDirector.from_phase(song_mode_id,cue_state)
+			staged["director_spread"] = direction.w
+			staged["director_light"] = direction.z
+			SongPortals.decorate(node,points,song_mode_id,staged,kind)
 			SongWorld.decorate(node,points,song_mode_id,staged,song_duration)
 			SongInstallations.decorate(node,points,song_mode_id,staged,kind)
 			_decorate_song_phrase(node,points,phrase,kind,start_s)
@@ -625,7 +632,13 @@ func _music_basis(basis: Basis, authored: bool, u: float, distance: float) -> Ba
 		# Voice-led songs favor the explicitly arranged rise/fall over
 		# stock rollercoaster profiles, while keeping original banking.
 		change -= existing*0.66
-	return basis.rotated(basis.x,change*envelope).orthonormalized()
+	var result := basis.rotated(basis.x,change*envelope)
+	# Music-directed lateral motion, only on ordinary safe geometry.
+	# Do not perturb orbital jumps, Vegas gates, lifelines or tutorial.
+	if not song_mode_id in [6,21,22,25,27]:
+		var director := SongDirector.from_phase(song_mode_id,SongReactivity.phase(song_mode_id,song_cues,t,song_duration))
+		result = result.rotated(-result.z,clampf(director.y,-0.10,0.10)*envelope)
+	return result.orthonormalized()
 
 func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], step_length: float, planned_speed: float) -> Array[Dictionary]:
 	var layout: Array[Dictionary] = []
