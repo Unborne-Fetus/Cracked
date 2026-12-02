@@ -33,7 +33,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 			ordered.append(value)
 		ordered.sort()
 		times = PackedFloat64Array(ordered)
-	if mode == QueenOpening.MODE:
+	if mode == QueenOpening.MODE and master_matches:
 		var factor := QueenOpening.scale(duration,pre_roll)
 		for at: float in [0.0,QueenOpening.REVEAL_START,QueenOpening.REVEAL_END,QueenOpening.LAUNCH_START,QueenOpening.LAUNCH_START+2.0,QueenOpening.LAUNCH_START+4.0,QueenOpening.LAUNCH_START+6.0,QueenOpening.SAFE_END,QueenOpening.SAFE_END+2.0]:
 			var knot := pre_roll+at*factor
@@ -61,7 +61,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 			speeds.append(lerpf(0.90,1.06,intensity) if mode == 25 else lerpf(0.58,1.34,intensity))
 		else:
 			speeds.append(pattern[posmod(i,pattern.size())])
-	if mode == QueenOpening.MODE:
+	if mode == QueenOpening.MODE and master_matches:
 		for i in range(times.size()):
 			var at := QueenOpening.local_time(times[i],duration,pre_roll)
 			if at<=QueenOpening.SAFE_END:
