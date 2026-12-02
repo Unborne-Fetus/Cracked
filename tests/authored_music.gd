@@ -142,7 +142,7 @@ func _initialize() -> void:
 			push_error("QUEEN OPENING: light did not return individually")
 			quit(1)
 			return
-	if Queen.exposure(18.5)>0.001 or Queen.exposure(22.0)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(24.0)>-0.35:
+	if Queen.exposure(28.5)>0.001 or Queen.exposure(32.0)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(34.0)>-0.35:
 		push_error("QUEEN OPENING: reveal, blackout or launch regression")
 		quit(1)
 		return
@@ -151,7 +151,7 @@ func _initialize() -> void:
 	var queen_cues := Chart.resolve(15,str(queen_entry["file"]),queen_duration,0.0,true)
 	var queen_sections := Choreography.build(15,queen_duration,0.0,queen_cues,queen_entry["route"])
 	var queen_pace := Pace.build(15,queen_duration,360.0,queen_cues)
-	if Pace.speed_at(queen_pace,0.0)>120.0 or Pace.speed_at(queen_pace,28.0)<Pace.speed_at(queen_pace,19.0)*3.0:
+	if Pace.speed_at(queen_pace,0.0)>120.0 or Pace.speed_at(queen_pace,38.0)<Pace.speed_at(queen_pace,29.0)*3.0:
 		push_error("QUEEN OPENING: slow start or acceleration regression")
 		quit(1)
 		return
@@ -167,14 +167,14 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var changed := preview_data.duplicate(true)
-	changed["safe_end"] = 31.0
+	changed["safe_end"] = 41.0
 	changed["hill_pitch"] = 0.55
-	if not Queen.configure_preview(changed) or not is_equal_approx(Queen.safe_end(),31.0) or not is_equal_approx(Queen.end_time(217.873,0.0),31.0):
+	if not Queen.configure_preview(changed) or not is_equal_approx(Queen.safe_end(),41.0) or not is_equal_approx(Queen.end_time(217.873,0.0),41.0):
 		push_error("QUEEN PREVIEW: live config failed")
 		quit(1)
 		return
 	changed["safe_end"] = 100.0
-	if Queen.configure_preview(changed) or not is_equal_approx(Queen.safe_end(),31.0):
+	if Queen.configure_preview(changed) or not is_equal_approx(Queen.safe_end(),41.0):
 		push_error("QUEEN PREVIEW: invalid data accepted")
 		quit(1)
 		return

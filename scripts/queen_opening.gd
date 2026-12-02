@@ -5,10 +5,10 @@ const MODE := 15
 const REFERENCE_DURATION := 217.873
 const REVEAL_START := 8.5
 const REVEAL_END := 14.7
-const OFF := [16.45,16.86,17.27,17.68]
-const ON := [19.95,20.36,20.77,21.18]
-const LAUNCH_START := 19.95
-const SAFE_END := 29.0
+const OFF := [26.45,26.86,27.27,27.68]
+const ON := [29.95,30.36,30.77,31.18]
+const LAUNCH_START := 29.95
+const SAFE_END := 39.0
 const LIGHT_TRANSITION := 0.13
 # Only the explicitly opted-in browser preview can override defaults.
 # Bounded numeric data; never load or execute remote scripts.

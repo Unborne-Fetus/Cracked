@@ -1,9 +1,6 @@
 extends Node3D
 const Opening = preload("res://scripts/queen_opening.gd")
-var fixtures: Array[MeshInstance3D] = []
-var lamps: Array[StandardMaterial3D] = []
-var beams: Array[MeshInstance3D] = []
-var beam_materials: Array[StandardMaterial3D] = []
+var lighting_material: ShaderMaterial
 var curtain: ColorRect
 var projection: MeshInstance3D
 var projection_material: ShaderMaterial
@@ -21,34 +18,12 @@ func _ready() -> void:
 	curtain.color=Color(0,0,0,0)
 	layer.add_child(curtain)
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for i in range(4):
-		var lamp := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size=Vector3(4.0,1.8,12.0)
-		lamp.mesh=mesh
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		lamp.material_override=mat
-		lamp.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(lamp)
-		fixtures.append(lamp)
-		lamps.append(mat)
-		var beam := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius=1.5
-		cone.bottom_radius=12.0
-		cone.height=36.0
-		cone.radial_segments=16
-		beam.mesh=cone
-		var beam_mat := StandardMaterial3D.new()
-		beam_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		beam_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		beam_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-		beam.material_override=beam_mat
-		beam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(beam)
-		beams.append(beam)
-		beam_materials.append(beam_mat)
+	# No lamp meshes, cones or visible light sources. The composited
+	# illumination works with the game's unshaded neon materials.
+	lighting_material=ShaderMaterial.new()
+	lighting_material.shader=preload("res://shaders/queen_illumination.gdshader")
+	curtain.material=lighting_material
+	curtain.color=Color.WHITE
 	projection=MeshInstance3D.new()
 	var plane := QuadMesh.new()
 	plane.size=Vector2(116.0,65.25)
@@ -73,10 +48,6 @@ func _ready() -> void:
 func reset_view() -> void:
 	if is_instance_valid(curtain):
 		curtain.hide()
-	for fixture: MeshInstance3D in fixtures:
-		fixture.hide()
-	for beam: MeshInstance3D in beams:
-		beam.hide()
 	if is_instance_valid(projection):
 		projection.hide()
 
@@ -90,19 +61,10 @@ func update_scene(course: Node3D, distance: float, timeline: float, duration: fl
 		return
 	var state := Opening.light_state(t)
 	var exposure := Opening.exposure(t)
-	curtain.color=Color(0,0,0,1.0-exposure)
+	# Four overlapping pools of illumination, individually faded by the
+	# word cues. With every source off, the world is completely black.
+	lighting_material.set_shader_parameter("light_levels",state)
 	curtain.visible=exposure<0.999
-	# Keep fixtures above the road, two on either side of the centerline.
-	# Individual luminance follows the four word cues, not a random pulse.
-	var frame: Transform3D = course.call("sample",distance+105.0)
-	for i in range(4):
-		var across := (float(i)-1.5)*31.0
-		fixtures[i].global_transform=Transform3D(frame.basis,frame.origin+frame.basis.x*across+Vector3.UP*40.0)
-		lamps[i].albedo_color=Color(0.86,0.93,1.0)*float(state[i])
-		fixtures[i].visible=t<Opening.safe_end()-1.0 and state[i]>0.01
-		beams[i].global_transform=Transform3D(frame.basis,fixtures[i].global_position-Vector3.UP*18.0)
-		beam_materials[i].albedo_color=Color(0.65,0.80,1.0,float(state[i])*0.075)
-		beams[i].visible=fixtures[i].visible
 	projection.hide()
 	if atlases.is_empty() or t<Opening.reveal_start() or t>=float(Opening.off_times()[0]):
 		return

@@ -3,19 +3,19 @@
   "reveal_start": 8.5,
   "reveal_end": 14.7,
   "lights_off": [
-    16.45,
-    16.86,
-    17.27,
-    17.68
+    26.45,
+    26.86,
+    27.27,
+    27.68
   ],
   "lights_on": [
-    19.95,
-    20.36,
-    20.77,
-    21.18
+    29.95,
+    30.36,
+    30.77,
+    31.18
   ],
-  "launch_start": 19.95,
-  "safe_end": 29,
+  "launch_start": 29.95,
+  "safe_end": 39,
   "light_transition": 0.13,
   "initial_speed": 0.19,
   "opening_speed": 0.27,
