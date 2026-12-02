@@ -142,8 +142,13 @@ func _initialize() -> void:
 			push_error("QUEEN OPENING: light did not return individually")
 			quit(1)
 			return
-	if Queen.exposure(28.5)>0.001 or Queen.exposure(32.0)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(34.0)>-0.35:
+	if Queen.exposure(27.5)>0.001 or Queen.exposure(31.0)<0.999 or Queen.reveal(0.0)>0.0 or Queen.reveal(15.0)<0.99 or Queen.grade(10.0)!=0.0 or Queen.grade(33.0)>-0.35:
 		push_error("QUEEN OPENING: reveal, blackout or launch regression")
+		quit(1)
+		return
+	var hold := Queen.light_state(25.9)
+	if hold.x>0.01 or hold.y>0.01 or hold.z<0.99 or hold.w<0.99 or Queen.road_half_width(0.0)>20.0 or Queen.road_half_width(15.0)<59.9 or Queen.ambient(0.0)>0.3:
+		push_error("QUEEN OPENING: paired-light pause or narrow dim tunnel regression")
 		quit(1)
 		return
 	var queen_entry := Level.metadata_for(9)
@@ -151,7 +156,7 @@ func _initialize() -> void:
 	var queen_cues := Chart.resolve(15,str(queen_entry["file"]),queen_duration,0.0,true)
 	var queen_sections := Choreography.build(15,queen_duration,0.0,queen_cues,queen_entry["route"])
 	var queen_pace := Pace.build(15,queen_duration,360.0,queen_cues)
-	if Pace.speed_at(queen_pace,0.0)>120.0 or Pace.speed_at(queen_pace,38.0)<Pace.speed_at(queen_pace,29.0)*3.0:
+	if Pace.speed_at(queen_pace,0.0)>120.0 or Pace.speed_at(queen_pace,37.0)<Pace.speed_at(queen_pace,28.0)*3.0:
 		push_error("QUEEN OPENING: slow start or acceleration regression")
 		quit(1)
 		return

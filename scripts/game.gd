@@ -34,6 +34,9 @@ const SongDirector = preload("res://scripts/song_director.gd")
 const QueenOpeningFX = preload("res://scripts/queen_opening_fx.gd")
 const QueenPreview = preload("res://scripts/queen_opening.gd")
 const GamePreview = preload("res://scripts/game_preview.gd")
+var preview_poll_left := 0.0
+var browser_preview_enabled := false
+var preview_initial_status := ""
 var queen_opening_fx: Node3D
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
@@ -172,16 +175,9 @@ func _ready() -> void:
 	QueenPreview.reset_preview()
 	GamePreview.reset()
 	if OS.has_feature("web"):
-		var payload: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('vv_preview')==='2' ? sessionStorage.getItem('vv-preview-game-v2') : null",true)
-		if payload is String and not payload.is_empty() and payload.length()<=65536:
-			var parsed: Variant = JSON.parse_string(payload)
-			if GamePreview.valid(parsed) and QueenPreview.valid_preview(parsed.get("queen",{})):
-				GamePreview.configure(parsed)
-				QueenPreview.configure_preview(parsed["queen"])
-				print("GAME PREVIEW: live configuration loaded")
-				JavaScriptBridge.eval("window.parent.postMessage({type:'velocity-preview-ready'},window.location.origin)",true)
-			else:
-				JavaScriptBridge.eval("window.parent.postMessage({type:'velocity-preview-invalid'},window.location.origin)",true)
+		browser_preview_enabled=bool(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('vv_preview')==='2'",true))
+		if browser_preview_enabled:
+			preview_initial_status="velocity-preview-ready" if _read_browser_preview() else "velocity-preview-invalid"
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	# A world-fixed sky makes vertical orientation visible even on an empty ribbon.
@@ -249,6 +245,43 @@ func _ready() -> void:
 		_update_camera(1.0)
 	if OS.has_feature("web"):
 		_install_web_focus_guard()
+		if browser_preview_enabled:
+			# Report only after the scene and level selector are actually ready.
+			_preview_reply(preview_initial_status)
+
+func _read_browser_preview() -> bool:
+	var payload: Variant = JavaScriptBridge.eval("sessionStorage.getItem('vv-preview-game-v2')",true)
+	if not payload is String or payload.is_empty() or payload.length()>65536:
+		return false
+	var parsed: Variant = JSON.parse_string(payload)
+	if not GamePreview.valid(parsed) or not QueenPreview.valid_preview(parsed.get("queen",{})):
+		return false
+	GamePreview.configure(parsed)
+	QueenPreview.configure_preview(parsed["queen"])
+	return true
+
+func _preview_reply(status: String) -> void:
+	if not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("window.parent.postMessage({type:"+JSON.stringify(status)+"},window.location.origin)",true)
+
+func _poll_browser_preview(delta: float) -> void:
+	if not browser_preview_enabled:
+		return
+	preview_poll_left-=delta
+	if preview_poll_left>0.0:
+		return
+	preview_poll_left=0.25
+	var pending: Variant = JavaScriptBridge.eval("(()=>{const pending=window.velocityPreviewPending===true;window.velocityPreviewPending=false;return pending})()",true)
+	if not bool(pending):
+		return
+	if not _read_browser_preview():
+		_preview_reply("velocity-preview-invalid")
+		return
+	# Reload only the selected run, not WASM, PCK, audio or the engine.
+	if not choosing_initial_level:
+		_restart()
+	_preview_reply("velocity-preview-ready")
 
 # A backgrounded browser or unfocused window can suspend physics without
 # suspending the audio backend. Pause both clocks; resume is always explicit.
@@ -498,6 +531,7 @@ func _create_mountains() -> void:
 	add_child(mountain_mesh)
 
 func _process(delta: float) -> void:
+	_poll_browser_preview(delta)
 	_poll_song_import()
 	_update_fame_lighting()
 	_update_queen_opening()

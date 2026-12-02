@@ -5,10 +5,10 @@ const MODE := 15
 const REFERENCE_DURATION := 217.873
 const REVEAL_START := 8.5
 const REVEAL_END := 14.7
-const OFF := [26.45,26.86,27.27,27.68]
-const ON := [29.95,30.36,30.77,31.18]
-const LAUNCH_START := 29.95
-const SAFE_END := 39.0
+const OFF := [24.95,25.36,26.27,26.68]
+const ON := [28.45,28.86,29.77,30.18]
+const LAUNCH_START := 28.45
+const SAFE_END := 37.5
 const LIGHT_TRANSITION := 0.13
 # Only the explicitly opted-in browser preview can override defaults.
 # Bounded numeric data; never load or execute remote scripts.
@@ -43,6 +43,13 @@ static func valid_preview(data: Variant) -> bool:
 		var v: Variant = data.get(key,null)
 		if not (v is float or v is int) or not is_finite(float(v)) or float(v)<float(bounds[key][0]) or float(v)>float(bounds[key][1]):
 			return false
+	# Optional tunnel controls retain compatibility with earlier preview files.
+	for key: String in ["tunnel_half_width","tunnel_height","tunnel_dim"]:
+		if data.has(key):
+			var limits: Array = {"tunnel_half_width":[14.0,40.0],"tunnel_height":[10.0,32.0],"tunnel_dim":[0.18,0.65]}[key]
+			var v: Variant = data[key]
+			if not (v is int or v is float) or not is_finite(float(v)) or float(v)<float(limits[0]) or float(v)>float(limits[1]):
+				return false
 	for key: String in ["lights_off","lights_on"]:
 		var times: Variant = data.get(key,null)
 		if not times is Array or times.size()!=4:
@@ -91,6 +98,15 @@ static func exposure(t: float) -> float:
 
 static func reveal(t: float) -> float:
 	return smoothstep(reveal_start(),reveal_end(),t)
+
+static func road_half_width(t: float) -> float:
+	return lerpf(value("tunnel_half_width",18.0),60.0,reveal(t))
+
+static func roof_height(t: float) -> float:
+	return lerpf(value("tunnel_height",14.0),38.0,reveal(t))
+
+static func ambient(t: float) -> float:
+	return lerpf(value("tunnel_dim",0.28),1.0,reveal(t))
 
 static func tunnel_remaining(t: float) -> float:
 	return 1.0-smoothstep(launch_start(),launch_start()+value("tunnel_exit_seconds",2.5),t)

@@ -7,7 +7,7 @@
 const game=document.getElementById("game"), status=document.getElementById("status"), button=document.getElementById("reload");
 const engine="./releases/__RELEASE_KEY__/index.html";
 const endpoint="https://api.github.com/repos/Unborne-Fetus/Cracked/contents/preview/game.json";
-let loaded=null, request=null, stamp=0;
+let loaded=null, pendingRevision=null, request=null, stamp=0, engineReady=false, replyTimer=null;
 function show(message,error=false){status.textContent=message;status.classList.toggle("error",error)}
 async function latest(){
   if(request)request.abort();
@@ -26,21 +26,31 @@ async function latest(){
     const data=JSON.parse(new TextDecoder().decode(bytes));
     const json=JSON.stringify(data);
     if(data.schema!==2||json.length>65536)throw Error("Invalid configuration");
-    if(loaded===file.sha){show("Already current · "+loaded.slice(0,8));return}
-    loaded=file.sha;stamp=start;
+    if(loaded===file.sha&&engineReady){show("Already current · "+loaded.slice(0,8));return}
+    pendingRevision=file.sha;stamp=start;
     sessionStorage.setItem("vv-preview-game-v2",json);
-    game.src=engine+"?vv_preview=2";
-    show("Loaded "+loaded.slice(0,8)+" · launching game…");
+    if(engineReady){
+      game.contentWindow.velocityPreviewPending=true;
+      show("Applying "+pendingRevision.slice(0,8)+" · restarting current level…");
+    }else{
+      game.src=engine+"?vv_preview=2";
+      show("Loaded "+pendingRevision.slice(0,8)+" · starting engine…");
+    }
+    clearTimeout(replyTimer);
+    replyTimer=setTimeout(()=>{show("Game has not acknowledged the revision. If needed, refresh the page once.",true);button.disabled=false},engineReady?12000:120000);
   }catch(e){if(!signal.aborted||request.signal===signal){show("Preview update unavailable; "+(loaded?"retaining previous version. ":"retry or use stable game. ")+e.message,true)}}
-  finally{clearTimeout(timeout);if(request.signal===signal)button.disabled=false}
+  finally{clearTimeout(timeout);if(request.signal===signal&&!pendingRevision)button.disabled=false}
 }
 window.addEventListener("message",event=>{
   if(event.origin!==location.origin||event.source!==game.contentWindow)return;
   if(event.data?.type==="velocity-preview-ready"){
-    show("Preview "+loaded.slice(0,8)+" · engine started in "+((performance.now()-stamp)/1000).toFixed(1)+"s");
+    const warm=engineReady;
+    engineReady=true;loaded=pendingRevision||loaded;pendingRevision=null;
+    clearTimeout(replyTimer);button.disabled=false;
+    show("Preview "+(loaded||"unknown").slice(0,8)+" · "+(warm?"level updated":"engine ready")+" in "+((performance.now()-stamp)/1000).toFixed(1)+"s");
     game.focus();
   }else if(event.data?.type==="velocity-preview-invalid"){
-    show("Configuration rejected by game; stable defaults loaded. Report this preview revision.",true);
+    pendingRevision=null;clearTimeout(replyTimer);button.disabled=false;show("Configuration rejected; previous settings retained (stable defaults on first launch).",true);
   }
 });
 button.onclick=latest;

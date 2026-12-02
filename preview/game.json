@@ -7,14 +7,14 @@
     "lights_off": [
       24.95,
       25.36,
-      25.77,
-      26.18
+      26.27,
+      26.68
     ],
     "lights_on": [
       28.45,
       28.86,
-      29.27,
-      29.68
+      29.77,
+      30.18
     ],
     "launch_start": 28.45,
     "safe_end": 37.5,
@@ -23,7 +23,10 @@
     "opening_speed": 0.27,
     "launch_speed": 1.42,
     "hill_pitch": 0.49,
-    "tunnel_exit_seconds": 2.5
+    "tunnel_exit_seconds": 2.5,
+    "tunnel_half_width": 18,
+    "tunnel_height": 14,
+    "tunnel_dim": 0.28
   },
   "global": {},
   "tracks": {

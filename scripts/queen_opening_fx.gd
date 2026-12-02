@@ -64,7 +64,9 @@ func update_scene(course: Node3D, distance: float, timeline: float, duration: fl
 	# Four overlapping pools of illumination, individually faded by the
 	# word cues. With every source off, the world is completely black.
 	lighting_material.set_shader_parameter("light_levels",state)
-	curtain.visible=exposure<0.999
+	var ambient := Opening.ambient(t)
+	lighting_material.set_shader_parameter("ambient_level",ambient)
+	curtain.visible=exposure*ambient<0.999
 	projection.hide()
 	if atlases.is_empty() or t<Opening.reveal_start() or t>=float(Opening.off_times()[0]):
 		return

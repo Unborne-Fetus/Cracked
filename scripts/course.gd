@@ -308,6 +308,14 @@ func width_for_kind(kind: String, u: float) -> float:
 		return lerpf(HALF_WIDTH, 78.0, envelope)
 	return HALF_WIDTH
 
+# The opening widens continuously in song time. Use exactly the same
+# width for the mesh, collision lane mapping and runner constraints.
+func _width_at_distance(kind: String, u: float, distance: float) -> float:
+	if kind=="QUEEN OPENING" and song_layout:
+		var pre := float(song_sections[0].get("pre_roll",0.0)) if not song_sections.is_empty() else 0.0
+		return QueenOpening.road_half_width(QueenOpening.local_time(song_time_at(distance),song_duration,pre))
+	return width_for_kind(kind,u)
+
 func chunk_index_at(distance: float) -> int:
 	return clampi(chunk_starts.bsearch(maxf(0.0, distance), false) - 1, 0, maxi(0, next_index - 1))
 
@@ -324,7 +332,7 @@ func half_width_at(distance: float) -> float:
 	var kind := section_name(distance)
 	var length := chunk_starts[index + 1] - chunk_starts[index]
 	var u := clampf((distance - chunk_starts[index]) / length, 0.0, 1.0)
-	return width_for_kind(kind, u)
+	return _width_at_distance(kind,u,distance)
 
 func _roll_ease(u: float) -> float:
 	# Integrate a softly eased angular velocity with a long constant-rate
@@ -1533,7 +1541,7 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 	grid_bottom.resize(vertex_count)
 	for row in range(STEPS + 1):
 		var local_s := float(row)
-		var width := width_for_kind(kind, local_s / float(STEPS))
+		var width := _width_at_distance(kind,local_s/float(STEPS),start_s+local_s*step_length)
 		var frame := points[row]
 		for column in range(stride):
 			var across := lerpf(-width, width, float(column) / float(CROSS_STEPS))
@@ -1577,8 +1585,8 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 	for i in range(STEPS):
 		var s0 := start_s + float(i) * step_length
 		var s1 := s0 + step_length
-		var width0 := width_for_kind(kind, float(i) / float(STEPS))
-		var width1 := width_for_kind(kind, float(i + 1) / float(STEPS))
+		var width0 := _width_at_distance(kind,float(i)/float(STEPS),s0)
+		var width1 := _width_at_distance(kind,float(i+1)/float(STEPS),s1)
 		var dark0 := track_color(s0, 0.0, 0.72, 0.105)
 		var dark1 := track_color(s1, 0.0, 0.72, 0.105)
 		var art0 := dark0
@@ -2111,7 +2119,7 @@ func loop_mesh_sweep(from_pos: Vector3,to_pos: Vector3,all_roads: bool=false) ->
 			if not query.intersects(bounds[row]):
 				continue
 			for column in range(CROSS_STEPS):
-				var width:=width_for_kind(kind,float(row)/float(STEPS))
+				var width:=_width_at_distance(kind,float(row)/float(STEPS),lerpf(chunk_starts[int(key)],chunk_starts[int(key)+1],float(row)/float(STEPS)))
 				var cell_width:=2.0*width/float(CROSS_STEPS)
 				var lane0: float=-width+float(column)*cell_width
 				if not _cell_supported(kind,float(row)+0.5,lane0+cell_width*0.5):
@@ -2150,7 +2158,7 @@ func loop_mesh_sweep(from_pos: Vector3,to_pos: Vector3,all_roads: bool=false) ->
 						var u:=clampf(w1 if triangle==0 else 1.0-w1,0.0,1.0)
 						var v:=clampf(w0 if triangle==0 else 1.0-w0,0.0,1.0)
 						var s:=chunk_starts[int(key)]+(float(row)+u)*(chunk_starts[int(key)+1]-chunk_starts[int(key)])/float(STEPS)
-						var hit_width:=width_for_kind(kind,(float(row)+u)/float(STEPS))
+						var hit_width:=_width_at_distance(kind,(float(row)+u)/float(STEPS),s)
 						var across:=lerpf(-hit_width,hit_width,(float(column)+v)/float(CROSS_STEPS))
 						var face:=surface_frame(s,across,side)
 						var geometric_normal:=edge0.cross(edge1).normalized()
@@ -2197,7 +2205,7 @@ func nearest_loop_surface(world_pos: Vector3, radius: float, all_roads: bool=fal
 			if not box.grow(sqrt(best_sq)).has_point(p):
 				continue
 			for column in range(CROSS_STEPS):
-				var width:=width_for_kind(kind,float(row)/float(STEPS))
+				var width:=_width_at_distance(kind,float(row)/float(STEPS),lerpf(chunk_starts[int(key)],chunk_starts[int(key)+1],float(row)/float(STEPS)))
 				var cell_width:=2.0*width/float(CROSS_STEPS)
 				var lane0: float=-width+float(column)*cell_width
 				if not _cell_supported(kind,float(row)+0.5,lane0+cell_width*0.5):
@@ -2232,7 +2240,7 @@ func nearest_loop_surface(world_pos: Vector3, radius: float, all_roads: bool=fal
 					var v:=clampf(w0 if tri==0 else 1.0-w0,0.0,1.0)
 					var s:=chunk_starts[int(key)]+(float(row)+u)*(chunk_starts[int(key)+1]-chunk_starts[int(key)])/float(STEPS)
 					best_sq=dist_sq
-					var hit_width:=width_for_kind(kind,(float(row)+u)/float(STEPS))
+					var hit_width:=_width_at_distance(kind,(float(row)+u)/float(STEPS),s)
 					best={"s":s,"lane":lerpf(-hit_width,hit_width,(float(column)+v)/float(CROSS_STEPS)),"distance":sqrt(dist_sq),"point":closest+node.position}
 	return best
 
