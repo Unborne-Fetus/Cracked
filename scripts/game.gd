@@ -2285,7 +2285,7 @@ func _update_queen_opening() -> void:
 	if not is_instance_valid(queen_opening_fx) or not is_instance_valid(course) or not is_instance_valid(runner):
 		return
 	var pre := float(course.song_sections[0].get("pre_roll",0.0)) if not course.song_sections.is_empty() else 0.0
-	var active := not choosing_initial_level and course.song_layout and int(course.song_mode_id)==15
+	var active: bool = not choosing_initial_level and bool(course.song_layout) and int(course.song_mode_id)==15
 	queen_opening_fx.update_scene(course,runner.distance,replay_time if replay_active else run_time,course.song_duration,pre,active)
 
 func _update_fame_lighting() -> void:
