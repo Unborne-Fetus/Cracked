@@ -27,6 +27,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      actions: read
       statuses: write
     environment:
       name: github-pages
@@ -110,30 +111,74 @@ jobs:
             echo "::error::Godot import or GDScript parser failed"
             exit 1
           fi
-      - name: Validate authored musical choreography
-        timeout-minutes: 2
+      - name: Run independent startup, collision, choreography, and route checks in parallel
+        timeout-minutes: 3
         run: |
           set -euo pipefail
-          godot --headless --path . --script res://tests/authored_music.gd 2>&1 | tee /tmp/godot-authored-music.log
-          grep -F 'AUTHORED MUSIC PASS: 22 song scores and exact cue effects' /tmp/godot-authored-music.log
-      - name: Headless game startup smoke test
-        run: |
-          set -euo pipefail
-          godot --headless --path . --quit-after 100 2>&1 | tee /tmp/godot-run.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load|Invalid call' /tmp/godot-run.log; then
-            echo "::error::Godot encountered script/runtime errors during startup"
-            exit 1
-          fi
-      - name: Verify the player lands on the collision mesh
-        timeout-minutes: 2
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --script res://tests/ground_contact.gd 2>&1 | tee /tmp/godot-collision.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|GAMEPLAY REGRESSION:|GROUND COLLISION REGRESSION:|ERROR: Failed to load|Invalid call' /tmp/godot-collision.log; then
-            echo "::error::Godot reported errors during regression testing"
-            exit 1
-          fi
-          grep -F 'PASS: terrain raycast hit and player grounded' /tmp/godot-collision.log
+          declare -a pids=() names=() logs=()
+          (
+            set -euo pipefail
+            isolated="$(mktemp -d)"
+            export XDG_DATA_HOME="$isolated/data" XDG_CONFIG_HOME="$isolated/config" XDG_CACHE_HOME="$isolated/cache"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            set -euo pipefail
+            godot --headless --path . --script res://tests/authored_music.gd 2>&1 | tee /tmp/godot-authored-music.log
+            grep -F 'AUTHORED MUSIC PASS: 22 song scores and exact cue effects' /tmp/godot-authored-music.log
+          ) > /tmp/velocity-ci-authored.log 2>&1 &
+          pids+=("$!") names+=("Validate authored musical choreography") logs+=("/tmp/velocity-ci-authored.log")
+          (
+            set -euo pipefail
+            isolated="$(mktemp -d)"
+            export XDG_DATA_HOME="$isolated/data" XDG_CONFIG_HOME="$isolated/config" XDG_CACHE_HOME="$isolated/cache"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            set -euo pipefail
+            godot --headless --path . --quit-after 100 2>&1 | tee /tmp/godot-run.log
+            if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load|Invalid call' /tmp/godot-run.log; then
+              echo "::error::Godot encountered script/runtime errors during startup"
+              exit 1
+            fi
+          ) > /tmp/velocity-ci-startup.log 2>&1 &
+          pids+=("$!") names+=("Headless game startup smoke test") logs+=("/tmp/velocity-ci-startup.log")
+          (
+            set -euo pipefail
+            isolated="$(mktemp -d)"
+            export XDG_DATA_HOME="$isolated/data" XDG_CONFIG_HOME="$isolated/config" XDG_CACHE_HOME="$isolated/cache"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            set -euo pipefail
+            timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --script res://tests/ground_contact.gd 2>&1 | tee /tmp/godot-collision.log
+            if grep -E 'SCRIPT ERROR:|Parse Error:|GAMEPLAY REGRESSION:|GROUND COLLISION REGRESSION:|ERROR: Failed to load|Invalid call' /tmp/godot-collision.log; then
+              echo "::error::Godot reported errors during regression testing"
+              exit 1
+            fi
+            grep -F 'PASS: terrain raycast hit and player grounded' /tmp/godot-collision.log
+          ) > /tmp/velocity-ci-collision.log 2>&1 &
+          pids+=("$!") names+=("Verify the player lands on the collision mesh") logs+=("/tmp/velocity-ci-collision.log")
+          (
+            set -euo pipefail
+            isolated="$(mktemp -d)"
+            export XDG_DATA_HOME="$isolated/data" XDG_CONFIG_HOME="$isolated/config" XDG_CACHE_HOME="$isolated/cache"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            set -euo pipefail
+            timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --script res://tests/song_identity.gd 2>&1 | tee /tmp/godot-song-identity.log
+            if grep -E 'SCRIPT ERROR:|Parse Error:|SONG IDENTITY REGRESSION:|ERROR: Failed to load|Invalid call' /tmp/godot-song-identity.log; then
+              echo "::error::Song-specific map identity verification failed"
+              exit 1
+            fi
+            grep -F 'SONG IDENTITY PASS: 22 unique authored track signatures' /tmp/godot-song-identity.log
+          ) > /tmp/velocity-ci-identity.log 2>&1 &
+          pids+=("$!") names+=("Verify 19 established songs have distinct route fingerprints") logs+=("/tmp/velocity-ci-identity.log")
+          failed=0
+          for i in "${!pids[@]}"; do
+            if wait "${pids[$i]}"; then
+              echo "::group::PASS: ${names[$i]}"
+            else
+              echo "::group::FAIL: ${names[$i]}"
+              failed=1
+            fi
+            cat "${logs[$i]}"
+            echo "::endgroup::"
+          done
+          test "$failed" -eq 0
       - name: Verify sliding, obstacles, and storm rules
         if: github.event_name == 'workflow_dispatch' && inputs.full_gameplay_regression
         timeout-minutes: 5
@@ -145,16 +190,6 @@ jobs:
             exit 1
           fi
           grep -F 'PASS: slide-only acceleration, unlimited speed, hazards, and advancing storm' /tmp/godot-gameplay.log
-      - name: Verify 19 established songs have distinct route fingerprints
-        timeout-minutes: 2
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --script res://tests/song_identity.gd 2>&1 | tee /tmp/godot-song-identity.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|SONG IDENTITY REGRESSION:|ERROR: Failed to load|Invalid call' /tmp/godot-song-identity.log; then
-            echo "::error::Song-specific map identity verification failed"
-            exit 1
-          fi
-          grep -F 'SONG IDENTITY PASS: 22 unique authored track signatures' /tmp/godot-song-identity.log
       - name: Export HTML5 with a unique release path
         env:
           RELEASE_SHA: ${{ github.sha }}
@@ -269,9 +304,27 @@ jobs:
         with:
           path: build/web/
 
+      # Artifact publication is eventually consistent; do not race the Pages API.
+      - name: Confirm Pages artifact is visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            visible="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length' 2>/dev/null || true)"
+            if [[ "$visible" =~ ^[1-9][0-9]*$ ]]; then
+              echo "Pages artifact is visible"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Pages artifact did not become visible"
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          reporting_interval: 1000
 
       - name: Publish readable CI result to commit status
         if: always()
