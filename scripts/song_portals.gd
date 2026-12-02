@@ -63,8 +63,8 @@ static func decorate(parent: Node3D, points: Array[Transform3D], mode: int, sect
 	# Crossbars over the center remain at least 60 units above the road.
 	# Vertical supports stay outside the maximum 78-unit half width.
 	for i in range(shape.size()-1):
-		var p := Vector3(float(shape[i][0])*w,float(shape[i][1])*h,0)
-		var q := Vector3(float(shape[i+1][0])*w,float(shape[i+1][1])*h,0)
+		var p := _clearance_point(shape[i],w,h)
+		var q := _clearance_point(shape[i+1],w,h)
 		var perpendicular := Vector3(-(q-p).y,(q-p).x,0).normalized()*2.5
 		Props.quad(tool,frame,p-perpendicular,p+perpendicular,q+perpendicular,q-perpendicular,a)
 		Props.quad(tool,frame,p-Vector3.FORWARD*4.0,p+Vector3.FORWARD*4.0,q+Vector3.FORWARD*4.0,q-Vector3.FORWARD*4.0,b)
@@ -74,3 +74,12 @@ static func decorate(parent: Node3D, points: Array[Transform3D], mode: int, sect
 	inst.mesh=tool.commit()
 	inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(inst)
+
+# Roof profiles must clear the driving corridor including the 2.5-unit
+# beam thickness. Preserve low outer pillars and the authored silhouette.
+static func _clearance_point(point: Array, width: float, height: float) -> Vector3:
+	var x := float(point[0])*width
+	var y := float(point[1])*height
+	if absf(x)<90.0 or y>height*0.5:
+		y = maxf(y,68.0)
+	return Vector3(x,y,0.0)
