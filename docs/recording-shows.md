@@ -90,7 +90,9 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   bonfire mounds, Lady dancers, sustained neon, roulette sign, paired
   slots, trailing coin shower, shoulder dice, and light show are tied to its own
   clock. The final refrains build the sky and track lights to a burnout
-  at the end of the level. The machines are scenic, never interactive.
+  at the end of the level. Roulette and slots only appear at their
+  hand-timed cues, never as repeated roadside scenery or on other tracks.
+  The machines are scenic, never interactive.
 - **Don't Stop Me Now:** Keeps its hand-built campaign show and existing
   user-provided word-timed captions.
 - Optional rights-cleared captions for a matched recording can be supplied

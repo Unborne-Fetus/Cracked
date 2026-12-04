@@ -49,6 +49,8 @@ func _run() -> void:
 		game.runner.distance = game.course.song_distance_at(game.run_time)
 		game.course.stream(game.runner.distance,game.course.song_velocity_at(game.run_time))
 		game._update_campaign_show()
+		assert(not game.campaign_fx.visible)
+		assert(game.course.find_children("TracksideCharacter_*","MultiMeshInstance3D",true,false).is_empty())
 		assert(game.vegas_fire_fx.visible==(stage[1]==0))
 		assert(game.vegas_crowd_fx.visible==(stage[1]==1))
 		assert(game.vegas_roulette_fx.visible==(t>=Show.ROULETTE_START and t<Show.ROULETTE_END))

@@ -1,6 +1,7 @@
 extends SceneTree
 const Score = preload("res://scripts/campaign_show_score.gd")
 const FX = preload("res://scripts/campaign_show_fx.gd")
+const Props = preload("res://scripts/campaign_props.gd")
 const Song = preload("res://scripts/song_level.gd")
 const Game = preload("res://scripts/game.gd")
 
@@ -44,6 +45,10 @@ func _run() -> void:
 			var duration := float(cue["span"])
 			assert(Score.active(score,at+duration*.5) == cue)
 			fx.update_scene(road,score,2800.0,at+duration*.5)
+			if mode == Props.VEGAS:
+				assert(not fx.visible and fx.parts == 0, "Vegas must not spawn copies from the generic cue pool")
+				count += 1
+				continue
 			assert(fx.active_name == cue["label"] and fx.active_shape == visual_type and fx.parts > 0 and fx.parts <= FX.MAX_PARTS)
 			assert(fx.find_children("*","CollisionObject3D",true,false).is_empty())
 			var exact: Vector3 = fx.active_positions[0]

@@ -9,7 +9,7 @@ func _audit() -> void:
 	var shapes: Dictionary = {}
 	var peak_triangles := 0
 	for mode in range(6,28):
-		if mode == 15:
+		if mode in [Props.QUEEN, Props.VEGAS]:
 			if Props.has_mode(mode) or Props.mesh_for(mode) != null:
 				quit(1)
 				return
@@ -39,10 +39,13 @@ func _audit() -> void:
 	var holder := Node3D.new()
 	root.add_child(holder)
 	var route: Array[Transform3D] = [Transform3D.IDENTITY,Transform3D(Basis.IDENTITY,Vector3(0,0,-192))]
+	for chunk_index in range(8):
+		Props.decorate(holder,route,Props.VEGAS,chunk_index)
+	assert(holder.get_child_count() == 0, "Vegas uses hand-timed props only")
 	Props.decorate(holder,route,6,0)
 	if holder.get_child_count() != 2 or not holder.find_children("*","CollisionObject3D",true,false).is_empty():
 		push_error("Static scenic draw-call/collision budget exceeded")
 		quit(1)
 		return
-	print("CAMPAIGN PROPS PASS: 42 geometrically distinct static/timed models; no Queen override or colliders. Peak %d triangles per mesh." % peak_triangles)
+	print("CAMPAIGN PROPS PASS: 40 geometrically distinct static/timed models; no automatic Queen or Vegas props, no colliders. Peak %d triangles per mesh." % peak_triangles)
 	quit()

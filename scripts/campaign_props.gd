@@ -1,8 +1,9 @@
 extends RefCounted
-## Two handmade roadside models per recording. All geometry is batched and decorative.
+## Batched decorative geometry for recordings that use default landmarks.
 const FIRST := 6
 const LAST := 27
 const QUEEN := 15
+const VEGAS := 21
 const EDGE := 101.0
 const PALETTES := {
 	6: ["#b6e8fc", "#5194ff"], 7: ["#f2ac83", "#cb447e"], 8: ["#f5e5bb", "#fe5e93"],
@@ -115,7 +116,9 @@ class Builder:
 			link(center + ray * (radius + .016), center + ray * radius * (1.62 if i%2==0 else 1.39), .028, ink)
 
 static func has_mode(mode: int) -> bool:
-	return PALETTES.has(mode)
+	# Vegas cabinets and wheels are reserved for the requested, timed
+	# set pieces. Neither procedural chunks nor the generic cue pool get them.
+	return mode != VEGAS and PALETTES.has(mode)
 
 static func mesh_for(mode: int, cue_shape: String = "", variant: int = 0) -> Mesh:
 	if not has_mode(mode):
@@ -171,7 +174,6 @@ static func _author(b: Builder, mode: int, form: int) -> void:
 		18: _kickstart(b, form)
 		19: _fireballs(b, form)
 		20: _music(b, form)
-		21: _vegas(b, form)
 		22: _alive(b, form)
 		23: _noize(b, form)
 		24: _war(b, form)
@@ -382,24 +384,6 @@ static func _music(b: Builder, form: int) -> void:
 		for y: float in [-.15,.03,.21]:
 			b.ring(Vector3(0,y,0),Vector3(.61,1.0,.61),b.trim,Basis.IDENTITY)
 		b.ring(Vector3(0,.04,0),Vector3(.84,1.0,.84),b.ink,Basis(Vector3.FORWARD,.58)*Basis(Vector3.RIGHT,PI*.5))
-
-static func _vegas(b: Builder, form: int) -> void:
-	if form == 0: # Tilted roulette wheel with individually modeled wedges.
-		b.disc(Vector3.ZERO,.455,.20,b.dark,18)
-		b.ring(Vector3(0,0,-.09),Vector3(.90,1.0,.90),b.ink)
-		for i in range(14):
-			var a := TAU*i/14.0
-			var r := Vector3(sin(a),cos(a),0)
-			b.link(r*.15-Vector3(0,0,.108),r*.404-Vector3(0,0,.108),.065,b.trim if i%2==0 else b.ink)
-		b.ball(Vector3(.24,.28,-.13),Vector3(.086,.085,.087),b.ink)
-	else: # Deco slot machine with pull lever and segmented reel windows.
-		b.sbox(0,-.04,0,.60,.81,.47,b.dark)
-		b.sbox(0,.40,0,.72,.16,.40,b.ink)
-		for x: float in [-.18,0,.18]:
-			b.sbox(x,.13,-.246,.14,.22,.04,b.ink)
-			b.sbox(x,.13,-.283,.07,.068,.04,b.trim,PI*.25)
-		b.link(Vector3(.30,-.14,0),Vector3(.46,.17,0),.048,b.trim)
-		b.ball(Vector3(.46,.19,0),Vector3(.12,.12,.12),b.ink)
 
 static func _alive(b: Builder, form: int) -> void:
 	if form == 0: # EKG cabinet with readable raised pulse line.
