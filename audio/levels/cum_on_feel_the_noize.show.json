@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 23,
+  "stem": "cum_on_feel_the_noize",
+  "duration": 288.648,
+  "master_sha256": "f72fb7bb45b40a7363987287bcbf76e84b152dd3e6c34b7faa3da10e5e7b948f",
+  "master_label": "Quiet Riot - 4:49 bundled cover recording (Metal Health era; remaster unconfirmed)",
+  "cues": [
+    {
+      "at": 0.4,
+      "span": 3.9,
+      "shape": "tower",
+      "label": "Dark amplifier scaffolds",
+      "color": "#8061bd",
+      "scale": 0.82,
+      "side": 0
+    },
+    {
+      "at": 5.05,
+      "span": 13.4,
+      "shape": "wave",
+      "label": "Bass pressure ridges",
+      "color": "#e75cf9",
+      "scale": 1.6,
+      "side": 0
+    },
+    {
+      "at": 29.35,
+      "span": 17.8,
+      "shape": "disc",
+      "label": "First cone wall",
+      "color": "#ffad69",
+      "scale": 1.68,
+      "side": 0
+    },
+    {
+      "at": 77.18,
+      "span": 14.1,
+      "shape": "burst",
+      "label": "House lights answer the crowd",
+      "color": "#ffc46d",
+      "scale": 1.6,
+      "side": 0
+    },
+    {
+      "at": 97.88,
+      "span": 17.4,
+      "shape": "tower",
+      "label": "Amplifier canyon",
+      "color": "#945dff",
+      "scale": 1.86,
+      "side": 0
+    },
+    {
+      "at": 134.58,
+      "span": 17.7,
+      "shape": "laser",
+      "label": "Cyan solo beams on the outside bank",
+      "color": "#61e8ff",
+      "scale": 1.9,
+      "side": 1
+    },
+    {
+      "at": 180.66,
+      "span": 16.6,
+      "shape": "spark",
+      "label": "Hot speaker crackle",
+      "color": "#ffbc71",
+      "scale": 1.6,
+      "side": -1
+    },
+    {
+      "at": 262.75,
+      "span": 17.0,
+      "shape": "disc",
+      "label": "Wall of sound finale",
+      "color": "#ff7c4e",
+      "scale": 2.29,
+      "side": 0
+    },
+    {
+      "at": 282.24,
+      "span": 5.8,
+      "shape": "cloud",
+      "label": "Violet feedback haze",
+      "color": "#9d72cf",
+      "scale": 0.82,
+      "side": 0
+    }
+  ]
+}

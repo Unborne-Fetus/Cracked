@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 17,
+  "stem": "king_of_rock_and_roll",
+  "duration": 194.481633,
+  "master_sha256": "04fab91f971c12f9802bc0d0ab33a54ebefbf3042916cfda1eab4a104b34ecf2",
+  "master_label": "Little Richard — bundled 3:14 master (release untagged)",
+  "cues": [
+    {
+      "at": 0.35,
+      "span": 11.6,
+      "shape": "gate",
+      "label": "Velvet curtain opens into gold footlights",
+      "color": "#E8A04E",
+      "scale": 1.12,
+      "side": 0
+    },
+    {
+      "at": 14.59,
+      "span": 11.3,
+      "shape": "tower",
+      "label": "Palace louvers light from bottom to top",
+      "color": "#B84C9E",
+      "scale": 1.3,
+      "side": 0
+    },
+    {
+      "at": 30.54,
+      "span": 12.7,
+      "shape": "road",
+      "label": "Ivory-and-gold avenue in alternating pools",
+      "color": "#FFD89A",
+      "scale": 1.07,
+      "side": 0
+    },
+    {
+      "at": 46.75,
+      "span": 10.2,
+      "shape": "orbit",
+      "label": "Raised crown halos above the royal turn",
+      "color": "#FFE18A",
+      "scale": 1.62,
+      "side": 0
+    },
+    {
+      "at": 57.17,
+      "span": 10.4,
+      "shape": "shard",
+      "label": "Ivory piano-key accents answer on the right",
+      "color": "#F3E8D5",
+      "scale": 1.24,
+      "side": 1
+    },
+    {
+      "at": 81.5,
+      "span": 11.6,
+      "shape": "wave",
+      "label": "Royal gallery ribbons sweep toward center",
+      "color": "#D079C4",
+      "scale": 1.33,
+      "side": 0
+    },
+    {
+      "at": 107.3,
+      "span": 13.1,
+      "shape": "fountain",
+      "label": "Palace footlights rise into a gold fan",
+      "color": "#FFA44E",
+      "scale": 2.0,
+      "side": 0
+    },
+    {
+      "at": 145.08,
+      "span": 16.0,
+      "shape": "tower",
+      "label": "Final throne-room promenade",
+      "color": "#D36D89",
+      "scale": 2.12,
+      "side": 0
+    },
+    {
+      "at": 175.72,
+      "span": 10.7,
+      "shape": "gate",
+      "label": "Velvet returns for a last bow",
+      "color": "#C9477D",
+      "scale": 1.42,
+      "side": 0
+    }
+  ]
+}

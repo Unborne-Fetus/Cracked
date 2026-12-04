@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 18,
+  "stem": "kickstart_my_heart",
+  "duration": 282.697143,
+  "master_sha256": "a4fdc90bcd650bc41406ee1c381f63b8c2c2ca7a732245162867f43f5e216ec2",
+  "master_label": "Mötley Crüe — bundled 4:43 master (release untagged)",
+  "cues": [
+    {
+      "at": 0.95,
+      "span": 13.6,
+      "shape": "spark",
+      "label": "Ignition sparks at the starting line",
+      "color": "#FF8B49",
+      "scale": 1.03,
+      "side": 0
+    },
+    {
+      "at": 16.09,
+      "span": 13.0,
+      "shape": "car",
+      "label": "Amber pace cars fan out from the grid",
+      "color": "#FBB445",
+      "scale": 1.54,
+      "side": 0
+    },
+    {
+      "at": 36.0,
+      "span": 11.4,
+      "shape": "road",
+      "label": "Redline lane under fast bands of orange",
+      "color": "#FF5E32",
+      "scale": 1.54,
+      "side": 0
+    },
+    {
+      "at": 66.07,
+      "span": 13.6,
+      "shape": "gate",
+      "label": "Tachometer gantries pulse down the straight",
+      "color": "#FF6761",
+      "scale": 1.47,
+      "side": 0
+    },
+    {
+      "at": 98.66,
+      "span": 13.1,
+      "shape": "tower",
+      "label": "Hot engine district streaks past outside",
+      "color": "#E97B90",
+      "scale": 1.23,
+      "side": -1
+    },
+    {
+      "at": 148.0,
+      "span": 17.3,
+      "shape": "road",
+      "label": "Cool pit-lane light after the hard run",
+      "color": "#65B8E8",
+      "scale": 0.92,
+      "side": 0
+    },
+    {
+      "at": 176.82,
+      "span": 16.0,
+      "shape": "laser",
+      "label": "Starter rails relight in a left-to-right wave",
+      "color": "#FC8A4A",
+      "scale": 1.88,
+      "side": 0
+    },
+    {
+      "at": 229.65,
+      "span": 16.8,
+      "shape": "car",
+      "label": "Endurance pack runs level on both shoulders",
+      "color": "#FF5C60",
+      "scale": 2.02,
+      "side": 0
+    },
+    {
+      "at": 267.73,
+      "span": 13.5,
+      "shape": "burst",
+      "label": "Final rev throws light beyond the finish line",
+      "color": "#FFC96C",
+      "scale": 2.21,
+      "side": 0
+    }
+  ]
+}

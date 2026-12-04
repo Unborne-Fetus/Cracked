@@ -46,6 +46,11 @@ const QueenShow = preload("res://scripts/queen_show.gd")
 const QueenRaceFX = preload("res://scripts/queen_race_fx.gd")
 const QueenTrackFire = preload("res://scripts/queen_track_fire.gd")
 const QueenLightFX = preload("res://scripts/queen_light_fx.gd")
+const CampaignScore = preload("res://scripts/campaign_show_score.gd")
+const CampaignFX = preload("res://scripts/campaign_show_fx.gd")
+var campaign_fx: Node3D
+var campaign_title: Label
+var campaign_lyrics: Array = []
 var queen_opening_fx: Node3D
 var queen_race_fx: Node3D
 var queen_track_fire: Node3D
@@ -231,6 +236,8 @@ func _ready() -> void:
 	add_child(queen_track_fire)
 	queen_light_fx = QueenLightFX.new()
 	add_child(queen_light_fx)
+	campaign_fx = CampaignFX.new()
+	add_child(campaign_fx)
 	queen_lyrics = QueenShow.load_lyrics()
 	extras = ExtrasScript.new()
 	add_child(extras)
@@ -419,6 +426,14 @@ func _restart() -> void:
 	course.fame_layout = mode == FAME_MODE
 	course.extra_song = SongLevelScript.metadata_for(mode - FIRST_SONG_MODE) if mode > FAME_MODE else {}
 	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - FIRST_SONG_MODE)["file"]), song_level.duration, song_level.pre_roll,song_level.master_matches) if _is_song_mode() else []
+	campaign_lyrics.clear()
+	if _is_song_mode() and mode != QueenPreview.MODE:
+		var show_score := CampaignScore.load_for(mode,song_level.duration,song_level.pre_roll,song_level.master_matches)
+		if not show_score.is_empty() and not course.song_cues.is_empty():
+			# Cues are archived with the replay so older recordings do not
+			# silently switch to another chart or a later score revision.
+			course.song_cues[0]["campaign_show"] = show_score
+			campaign_lyrics = QueenShow.load_for_stem(str(show_score["stem"]))
 	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll,song_level.master_matches) if _is_song_mode() else {}
 	course.configure_song_sections(mode,song_level.pre_roll,song_level.master_matches)
 	course.song_modifier = SongModifiers.for_mode(mode,song_level.duration,song_level.master_matches) if song_modifiers_enabled and _is_song_mode() else {}
@@ -559,6 +574,7 @@ func _process(delta: float) -> void:
 	_poll_song_import()
 	_update_fame_lighting()
 	_update_queen_opening()
+	_update_campaign_show()
 	if is_instance_valid(mountain_mesh) and mountain_mesh.visible:
 		# Follow the course altitude, not the rider's jumps, rolls or free fall.
 		# Work in absolute altitude so floating-origin shifts cannot jerk the horizon.
@@ -1320,6 +1336,17 @@ func _create_hud() -> void:
 	queen_caption.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.10))
 	queen_caption.add_theme_constant_override("outline_size", 8)
 	queen_caption.hide()
+	campaign_title = _label("", 18, Color.WHITE)
+	root.add_child(campaign_title)
+	campaign_title.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	campaign_title.offset_left = 52
+	campaign_title.offset_right = -52
+	campaign_title.offset_top = 42
+	campaign_title.offset_bottom = 67
+	campaign_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	campaign_title.add_theme_color_override("font_outline_color", Color("#111326"))
+	campaign_title.add_theme_constant_override("outline_size",5)
+	campaign_title.hide()
 	fullscreen_button = Button.new()
 	fullscreen_button.text = "FULLSCREEN"
 	fullscreen_button.focus_mode = Control.FOCUS_NONE
@@ -2425,19 +2452,43 @@ func _update_queen_opening() -> void:
 	queen_track_fire.update_scene(course, runner.distance, t, showing and t >= QueenShow.TRACK_FIRE and t < QueenShow.TRACK_FIRE_END)
 	queen_light_fx.update_scene(course, runner.rider_model, runner.distance, t, showing and t >= QueenShow.THIRD_LIGHT and t < QueenShow.THIRD_LIGHT_END)
 	_update_queen_blast(t, pre, showing)
-	if is_instance_valid(queen_caption):
-		var span := QueenShow.caption_window(t, queen_lyrics) if showing else []
-		var line := str(span[2]) if not span.is_empty() else ""
-		var yellow := QueenShow.sung_characters(t, span)
-		if queen_caption_line != line or queen_caption_yellow != yellow:
-			queen_caption_line = line
-			queen_caption_yellow = yellow
-			queen_caption.clear()
-			queen_caption.push_color(Color("#ffe35f"))
-			queen_caption.add_text(line.left(yellow))
-			queen_caption.pop()
-			queen_caption.add_text(line.substr(yellow))
-		queen_caption.visible = not line.is_empty()
+	if course.song_mode_id == QueenPreview.MODE:
+		_update_karaoke(t,queen_lyrics,showing)
+
+func _update_karaoke(t: float, lyrics: Array, showing: bool) -> void:
+	if not is_instance_valid(queen_caption):
+		return
+	var span := QueenShow.caption_window(t,lyrics) if showing else []
+	var line := str(span[2]) if not span.is_empty() else ""
+	var yellow := QueenShow.sung_characters(t,span)
+	if queen_caption_line != line or queen_caption_yellow != yellow:
+		queen_caption_line = line
+		queen_caption_yellow = yellow
+		queen_caption.clear()
+		queen_caption.push_color(Color("#ffe35f"))
+		queen_caption.add_text(line.left(yellow))
+		queen_caption.pop()
+		queen_caption.add_text(line.substr(yellow))
+	queen_caption.visible = not line.is_empty()
+
+func _update_campaign_show() -> void:
+	if not is_instance_valid(campaign_fx) or not is_instance_valid(campaign_title):
+		return
+	var score: Dictionary = {}
+	if course.song_layout and course.song_mode_id != QueenPreview.MODE and not choosing_initial_level and (replay_active or not run_finished) and not course.song_cues.is_empty():
+		score = course.song_cues[0].get("campaign_show",{})
+	var timeline := replay_time if replay_active else run_time
+	campaign_fx.update_scene(course,score,float(runner.distance),timeline)
+	var cue := CampaignScore.active(score,timeline)
+	if cue.is_empty():
+		campaign_title.hide()
+	else:
+		var t := timeline-float(score.get("pre",0.0))-float(cue["at"])
+		campaign_title.text = str(cue["label"])
+		campaign_title.modulate.a = smoothstep(0.0,.28,t)*(1.0-smoothstep(2.25,3.0,t))
+		campaign_title.visible = campaign_title.modulate.a>.001
+	if course.song_mode_id != QueenPreview.MODE:
+		_update_karaoke(timeline-float(score.get("pre",0.0)),campaign_lyrics,not score.is_empty() and not campaign_lyrics.is_empty())
 
 # Sky-only display, with no physical object, shake, or whole-screen flash.
 func _update_queen_blast(t: float, pre: float, showing: bool) -> void:

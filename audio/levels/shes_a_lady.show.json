@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 7,
+  "stem": "shes_a_lady",
+  "duration": 174.18449,
+  "master_sha256": "73d99e4444f703133d8d7c16e279533c485a70afb6f68c9676907ce0e2d1f5f5",
+  "master_label": "Tom Jones · bundled 2:54 master",
+  "cues": [
+    {
+      "at": 0.0,
+      "span": 8.1,
+      "shape": "tower",
+      "label": "Ballroom entrance lamps",
+      "color": "#e6a96a",
+      "scale": 0.9,
+      "side": 0
+    },
+    {
+      "at": 13.53,
+      "span": 12.4,
+      "shape": "road",
+      "label": "Red-carpet glass runway",
+      "color": "#e95a8d",
+      "scale": 1.12,
+      "side": 0
+    },
+    {
+      "at": 40.98,
+      "span": 8.4,
+      "shape": "laser",
+      "label": "Alternating gold footlights",
+      "color": "#ffd188",
+      "scale": 0.82,
+      "side": 0
+    },
+    {
+      "at": 51.5,
+      "span": 7.4,
+      "shape": "disc",
+      "label": "Champagne mirrorball parade",
+      "color": "#ffdc90",
+      "scale": 1.28,
+      "side": -1
+    },
+    {
+      "at": 72.43,
+      "span": 13.0,
+      "shape": "orbit",
+      "label": "Rose-and-gold ballroom duet",
+      "color": "#ffaebe",
+      "scale": 1.32,
+      "side": 0
+    },
+    {
+      "at": 105.0,
+      "span": 7.6,
+      "shape": "wave",
+      "label": "Orchestra balconies answer",
+      "color": "#f5a358",
+      "scale": 1.55,
+      "side": -1
+    },
+    {
+      "at": 126.0,
+      "span": 7.0,
+      "shape": "disc",
+      "label": "Pink mirrorball return",
+      "color": "#fba7cf",
+      "scale": 1.5,
+      "side": 1
+    },
+    {
+      "at": 142.0,
+      "span": 7.0,
+      "shape": "burst",
+      "label": "Golden confetti on the last callback",
+      "color": "#fbd589",
+      "scale": 1.35,
+      "side": 0
+    },
+    {
+      "at": 167.29,
+      "span": 5.5,
+      "shape": "gate",
+      "label": "Closing velvet proscenium",
+      "color": "#d1868b",
+      "scale": 0.78,
+      "side": 0
+    }
+  ]
+}

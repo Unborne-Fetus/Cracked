@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 25,
+  "stem": "old_time_rock_and_roll",
+  "duration": 194.184,
+  "master_sha256": "d725f541f636f7d96ff4b2bb661c44e81d966bf65961ffab4f386c2bd3fb9bf6",
+  "master_label": "Bob Seger & The Silver Bullet Band - Stranger In Town (bundled tags 2018, 3:14)",
+  "cues": [
+    {
+      "at": 1.11,
+      "span": 5.6,
+      "shape": "gate",
+      "label": "A jukebox gate wakes with the piano",
+      "color": "#eaa44c",
+      "scale": 0.8,
+      "side": 0
+    },
+    {
+      "at": 7.47,
+      "span": 13.3,
+      "shape": "disc",
+      "label": "Vinyl stack beside the learning straight",
+      "color": "#df9c58",
+      "scale": 0.96,
+      "side": 1
+    },
+    {
+      "at": 24.9,
+      "span": 11.1,
+      "shape": "road",
+      "label": "Warm tiles trace a broad first turn",
+      "color": "#f1c27c",
+      "scale": 0.98,
+      "side": 0
+    },
+    {
+      "at": 37.42,
+      "span": 13.9,
+      "shape": "fountain",
+      "label": "Footlight taps at the first chorus",
+      "color": "#f1bc71",
+      "scale": 1.05,
+      "side": 0
+    },
+    {
+      "at": 65.57,
+      "span": 10.8,
+      "shape": "car",
+      "label": "Vintage boulevard cruise",
+      "color": "#d77458",
+      "scale": 1.0,
+      "side": 0
+    },
+    {
+      "at": 94.28,
+      "span": 10.5,
+      "shape": "tower",
+      "label": "Roadhouse silhouette at the reprise",
+      "color": "#e6a96a",
+      "scale": 1.17,
+      "side": 0
+    },
+    {
+      "at": 114.96,
+      "span": 12.9,
+      "shape": "wave",
+      "label": "Sax passage rolls past the shoulders",
+      "color": "#ffc77e",
+      "scale": 1.26,
+      "side": -1
+    },
+    {
+      "at": 156.98,
+      "span": 16.9,
+      "shape": "disc",
+      "label": "Gold record crown above the last chorus",
+      "color": "#ffdc9b",
+      "scale": 1.43,
+      "side": 0
+    },
+    {
+      "at": 188.98,
+      "span": 4.55,
+      "shape": "gate",
+      "label": "Dim amber jukebox goodbye",
+      "color": "#e8a661",
+      "scale": 0.84,
+      "side": 0
+    }
+  ]
+}

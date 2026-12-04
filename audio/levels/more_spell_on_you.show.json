@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 10,
+  "stem": "more_spell_on_you",
+  "duration": 310.726531,
+  "master_sha256": "804afcd90ceeb82de04009f48fa486538cadd7cc6d174b25e94b2835ce8a6a1e",
+  "master_label": "Eddie Johns · bundled 5:10 master",
+  "cues": [
+    {
+      "at": 0.0,
+      "span": 11.6,
+      "shape": "shard",
+      "label": "Amber rune stones wake",
+      "color": "#caa0e1",
+      "scale": 0.83,
+      "side": 0
+    },
+    {
+      "at": 18.52,
+      "span": 13.8,
+      "shape": "orbit",
+      "label": "A slow violet spell winds around the route",
+      "color": "#bf91f9",
+      "scale": 1.18,
+      "side": 0
+    },
+    {
+      "at": 54.46,
+      "span": 13.6,
+      "shape": "burst",
+      "label": "Broken enchantment scatters mint sparks",
+      "color": "#79e3be",
+      "scale": 1.13,
+      "side": 1
+    },
+    {
+      "at": 83.42,
+      "span": 16.0,
+      "shape": "cloud",
+      "label": "Indigo incense fills the hollow",
+      "color": "#81a0ea",
+      "scale": 1.53,
+      "side": -1
+    },
+    {
+      "at": 112.87,
+      "span": 14.0,
+      "shape": "disc",
+      "label": "Two future-reflection mirrors",
+      "color": "#bc95e9",
+      "scale": 1.45,
+      "side": 0
+    },
+    {
+      "at": 177.77,
+      "span": 17.1,
+      "shape": "laser",
+      "label": "The second spell draws thin emerald threads",
+      "color": "#7ceec5",
+      "scale": 1.28,
+      "side": -1
+    },
+    {
+      "at": 206.23,
+      "span": 15.0,
+      "shape": "tower",
+      "label": "Runestones rise at the passage mouth",
+      "color": "#95b6de",
+      "scale": 1.6,
+      "side": 0
+    },
+    {
+      "at": 235.18,
+      "span": 16.2,
+      "shape": "orbit",
+      "label": "The hidden circle turns counter to the first",
+      "color": "#f498d5",
+      "scale": 1.8,
+      "side": 0
+    },
+    {
+      "at": 304.08,
+      "span": 5.9,
+      "shape": "cloud",
+      "label": "The last incense bank dissolves",
+      "color": "#8dd7c4",
+      "scale": 0.75,
+      "side": 1
+    }
+  ]
+}

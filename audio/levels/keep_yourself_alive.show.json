@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 22,
+  "stem": "keep_yourself_alive",
+  "duration": 227.63102,
+  "master_sha256": "f4f6885b6f189469d249b379a836e3062938d1046e660c6571deabd8a9fe2e74",
+  "master_label": "Queen - 3:48 bundled studio-length recording (remaster unconfirmed)",
+  "cues": [
+    {
+      "at": 1.21,
+      "span": 9.7,
+      "shape": "laser",
+      "label": "Two distant guitar filaments",
+      "color": "#64bbc7",
+      "scale": 0.86,
+      "side": 0
+    },
+    {
+      "at": 12.64,
+      "span": 10.2,
+      "shape": "wave",
+      "label": "Guitar terraces unfold",
+      "color": "#65e6eb",
+      "scale": 1.28,
+      "side": 0
+    },
+    {
+      "at": 24.98,
+      "span": 14.0,
+      "shape": "gate",
+      "label": "First pulse arch",
+      "color": "#f1dd79",
+      "scale": 1.42,
+      "side": 0
+    },
+    {
+      "at": 52.85,
+      "span": 12.0,
+      "shape": "cloud",
+      "label": "Quiet violet recovery banks",
+      "color": "#9f81d1",
+      "scale": 0.98,
+      "side": 0
+    },
+    {
+      "at": 74.04,
+      "span": 12.3,
+      "shape": "spark",
+      "label": "Blue sparks climb the bank",
+      "color": "#8ad8fc",
+      "scale": 1.34,
+      "side": 1
+    },
+    {
+      "at": 88.7,
+      "span": 12.8,
+      "shape": "road",
+      "label": "Lifeline floor traced in gold",
+      "color": "#ffe285",
+      "scale": 1.3,
+      "side": 0
+    },
+    {
+      "at": 135.79,
+      "span": 14.8,
+      "shape": "orbit",
+      "label": "Cold rotating solo halo",
+      "color": "#b091ec",
+      "scale": 1.84,
+      "side": 1
+    },
+    {
+      "at": 195.16,
+      "span": 16.7,
+      "shape": "gate",
+      "label": "Pulse arches return in emerald",
+      "color": "#80f5c5",
+      "scale": 1.95,
+      "side": 0
+    },
+    {
+      "at": 220.0,
+      "span": 6.7,
+      "shape": "cloud",
+      "label": "Quiet blue coast to the finish",
+      "color": "#81addc",
+      "scale": 0.82,
+      "side": 0
+    }
+  ]
+}

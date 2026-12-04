@@ -101,13 +101,20 @@ static func sung_characters(t: float, span: Array) -> int:
 	return highlighted
 
 static func load_lyrics() -> Array:
-	if not FileAccess.file_exists(LYRICS_PATH):
+	return load_for_stem("dont_stop_me_now")
+
+static func load_for_stem(stem: String) -> Array:
+	if not stem.is_valid_identifier():
 		return []
-	var source := FileAccess.open(LYRICS_PATH, FileAccess.READ)
+	var lyric_path := "res://audio/levels/"+stem+".lrc"
+	var word_path := "res://audio/levels/"+stem+".words.json"
+	if not FileAccess.file_exists(lyric_path):
+		return []
+	var source := FileAccess.open(lyric_path, FileAccess.READ)
 	if source == null or source.get_length() > 65536:
 		return []
 	var lyrics := parse_lyrics(source.get_as_text())
-	var timing := FileAccess.open(WORD_TIMING_PATH, FileAccess.READ) if FileAccess.file_exists(WORD_TIMING_PATH) else null
+	var timing := FileAccess.open(word_path, FileAccess.READ) if FileAccess.file_exists(word_path) else null
 	if timing == null or timing.get_length() > 65536:
 		return lyrics
 	var parsed: Variant = JSON.parse_string(timing.get_as_text())

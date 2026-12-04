@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 19,
+  "stem": "great_balls_of_fire",
+  "duration": 153.36,
+  "master_sha256": "436ca929949a7bb6315dcd93f3d36e8c33e7c95eda8bb7cc7ee651e15d2b4b91",
+  "master_label": "Jerry Lee Lewis (catalog credit) — bundled 2:33 master; release unverified",
+  "cues": [
+    {
+      "at": 1.1,
+      "span": 9.1,
+      "shape": "road",
+      "label": "Warm piano-key runway before the first break",
+      "color": "#FFE1B2",
+      "scale": 0.95,
+      "side": 0
+    },
+    {
+      "at": 12.35,
+      "span": 12.5,
+      "shape": "comet",
+      "label": "Single coral ember slides past the right shoulder",
+      "color": "#FF7843",
+      "scale": 1.4,
+      "side": 1
+    },
+    {
+      "at": 32.34,
+      "span": 11.1,
+      "shape": "shard",
+      "label": "Ivory keycaps ricochet beyond the left rail",
+      "color": "#FECDA7",
+      "scale": 1.15,
+      "side": -1
+    },
+    {
+      "at": 51.33,
+      "span": 11.0,
+      "shape": "burst",
+      "label": "Amber fireballs bloom beyond both shoulders",
+      "color": "#FFAD37",
+      "scale": 1.77,
+      "side": 0
+    },
+    {
+      "at": 63.95,
+      "span": 11.0,
+      "shape": "wave",
+      "label": "Piano-break wash alternates hot and dark",
+      "color": "#FFA46D",
+      "scale": 1.39,
+      "side": 0
+    },
+    {
+      "at": 82.01,
+      "span": 12.5,
+      "shape": "fountain",
+      "label": "Hammer sparks rise in opposing banks",
+      "color": "#FFC65D",
+      "scale": 1.7,
+      "side": 0
+    },
+    {
+      "at": 105.6,
+      "span": 10.9,
+      "shape": "comet",
+      "label": "Long ruby tail cuts above the far ridge",
+      "color": "#FE5770",
+      "scale": 1.91,
+      "side": -1
+    },
+    {
+      "at": 119.2,
+      "span": 9.1,
+      "shape": "spark",
+      "label": "Last key run throws sparks outside the pavement",
+      "color": "#FFD395",
+      "scale": 1.48,
+      "side": 0
+    },
+    {
+      "at": 130.89,
+      "span": 16.9,
+      "shape": "burst",
+      "label": "Wide amber piano-finale fireball",
+      "color": "#FF9C33",
+      "scale": 2.21,
+      "side": 0
+    }
+  ]
+}

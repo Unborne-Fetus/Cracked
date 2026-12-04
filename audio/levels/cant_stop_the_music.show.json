@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 20,
+  "stem": "cant_stop_the_music",
+  "duration": 219.898776,
+  "master_sha256": "de21f7703ecccec35ccaff9b5f9924598d8540198e9a72a86a46ebda7fbf04ff",
+  "master_label": "Village People — original soundtrack-tagged 3:40 game master",
+  "cues": [
+    {
+      "at": 0.8,
+      "span": 13.2,
+      "shape": "disc",
+      "label": "Mirrorball foyer in aqua and lilac",
+      "color": "#9EF2E3",
+      "scale": 1.12,
+      "side": 0
+    },
+    {
+      "at": 22.44,
+      "span": 14.7,
+      "shape": "road",
+      "label": "Candy-pink floor comes alive across the lanes",
+      "color": "#FD82C8",
+      "scale": 1.32,
+      "side": 0
+    },
+    {
+      "at": 50.53,
+      "span": 13.5,
+      "shape": "orbit",
+      "label": "Vinyl carousel sweeps above the rail",
+      "color": "#CFACFD",
+      "scale": 1.34,
+      "side": -1
+    },
+    {
+      "at": 80.26,
+      "span": 12.8,
+      "shape": "gate",
+      "label": "Rainbow dance pavilion opens",
+      "color": "#6CF0C6",
+      "scale": 1.56,
+      "side": 0
+    },
+    {
+      "at": 101.8,
+      "span": 14.9,
+      "shape": "wave",
+      "label": "Light ripples through the main dance floor",
+      "color": "#FD8BD1",
+      "scale": 1.52,
+      "side": 0
+    },
+    {
+      "at": 129.34,
+      "span": 14.3,
+      "shape": "disc",
+      "label": "Side-by-side spinning mirror islands",
+      "color": "#94C4FF",
+      "scale": 1.8,
+      "side": 0
+    },
+    {
+      "at": 153.88,
+      "span": 13.1,
+      "shape": "fountain",
+      "label": "Gold dance floor fountains answer the bass",
+      "color": "#FFC377",
+      "scale": 1.5,
+      "side": 0
+    },
+    {
+      "at": 178.22,
+      "span": 15.6,
+      "shape": "laser",
+      "label": "Lavender ceiling beams rake the roller turn",
+      "color": "#CB9AFF",
+      "scale": 1.94,
+      "side": 0
+    },
+    {
+      "at": 195.31,
+      "span": 16.0,
+      "shape": "disc",
+      "label": "Full color mirrorball finale",
+      "color": "#FCAFDF",
+      "scale": 2.06,
+      "side": 0
+    }
+  ]
+}

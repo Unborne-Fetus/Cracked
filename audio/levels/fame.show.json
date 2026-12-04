@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 8,
+  "stem": "fame",
+  "duration": 316.081633,
+  "master_sha256": "a25ed584816cf083b5c6f29aa722c1d6b8452086b33b8754bd8f52f3fd56dcd6",
+  "master_label": "Irene Cara · bundled 5:16 master",
+  "cues": [
+    {
+      "at": 0.0,
+      "span": 7.9,
+      "shape": "cloud",
+      "label": "Empty theatre before the lights",
+      "color": "#655594",
+      "scale": 0.9,
+      "side": 0
+    },
+    {
+      "at": 8.78,
+      "span": 12.0,
+      "shape": "laser",
+      "label": "Two white followspots cross the wings",
+      "color": "#ffe1b7",
+      "scale": 0.92,
+      "side": 0
+    },
+    {
+      "at": 42.49,
+      "span": 11.5,
+      "shape": "gate",
+      "label": "Sapphire rehearsal frames",
+      "color": "#76a7f9",
+      "scale": 1.12,
+      "side": 0
+    },
+    {
+      "at": 64.97,
+      "span": 14.8,
+      "shape": "tower",
+      "label": "Fly-tower lights climb in sequence",
+      "color": "#f995d1",
+      "scale": 1.36,
+      "side": 0
+    },
+    {
+      "at": 88.98,
+      "span": 15.6,
+      "shape": "disc",
+      "label": "Mirror panels spin offstage",
+      "color": "#91ddf0",
+      "scale": 1.25,
+      "side": 1
+    },
+    {
+      "at": 146.19,
+      "span": 14.0,
+      "shape": "road",
+      "label": "Show-floor marks light the center aisle",
+      "color": "#f9c56c",
+      "scale": 1.5,
+      "side": 0
+    },
+    {
+      "at": 208.0,
+      "span": 14.0,
+      "shape": "fountain",
+      "label": "Apron fountains lift the curtain",
+      "color": "#f3b8fe",
+      "scale": 1.48,
+      "side": 0
+    },
+    {
+      "at": 243.25,
+      "span": 16.4,
+      "shape": "burst",
+      "label": "Finale marquee blooms past the stage",
+      "color": "#ffe0a2",
+      "scale": 2.1,
+      "side": 0
+    },
+    {
+      "at": 306.09,
+      "span": 8.9,
+      "shape": "gate",
+      "label": "One last ivory exit frame",
+      "color": "#d1baf9",
+      "scale": 0.95,
+      "side": 0
+    }
+  ]
+}

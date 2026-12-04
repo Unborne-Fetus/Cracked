@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 26,
+  "stem": "sexbomb",
+  "duration": 211.92,
+  "master_sha256": "f95b8828ab196efc464295d7541b23db0b3a01ac5ec282eca15f94c488ef2315",
+  "master_label": "Tom Jones and Mousse T. - Reload (bundled tags 2018, 3:32 album-length)",
+  "cues": [
+    {
+      "at": 1.28,
+      "span": 8.9,
+      "shape": "disc",
+      "label": "Violet turntable rings on the groove",
+      "color": "#ae71ff",
+      "scale": 1.06,
+      "side": 0
+    },
+    {
+      "at": 10.55,
+      "span": 13.4,
+      "shape": "laser",
+      "label": "Staggered gold funk beams",
+      "color": "#ffc366",
+      "scale": 1.12,
+      "side": -1
+    },
+    {
+      "at": 32.02,
+      "span": 13.7,
+      "shape": "shard",
+      "label": "Secret-code glass along the avenue",
+      "color": "#ff60b1",
+      "scale": 1.42,
+      "side": 1
+    },
+    {
+      "at": 47.64,
+      "span": 16.7,
+      "shape": "fountain",
+      "label": "Magenta-and-gold chorus fountains",
+      "color": "#ff66b6",
+      "scale": 1.62,
+      "side": 0
+    },
+    {
+      "at": 74.95,
+      "span": 14.2,
+      "shape": "road",
+      "label": "Funk tile run under blue light",
+      "color": "#7e8bff",
+      "scale": 1.34,
+      "side": 0
+    },
+    {
+      "at": 102.53,
+      "span": 16.8,
+      "shape": "orbit",
+      "label": "Second-hook mirrored light rotors",
+      "color": "#ffc57a",
+      "scale": 1.82,
+      "side": 0
+    },
+    {
+      "at": 136.43,
+      "span": 16.2,
+      "shape": "wave",
+      "label": "Gold frieze over the instrumental sweep",
+      "color": "#ffd57d",
+      "scale": 1.49,
+      "side": -1
+    },
+    {
+      "at": 176.45,
+      "span": 17.8,
+      "shape": "burst",
+      "label": "Fuchsia floor-show finale",
+      "color": "#ff68cb",
+      "scale": 2.15,
+      "side": 0
+    },
+    {
+      "at": 195.48,
+      "span": 15.5,
+      "shape": "disc",
+      "label": "Last violet rotation",
+      "color": "#bf7cf4",
+      "scale": 1.23,
+      "side": 1
+    }
+  ]
+}

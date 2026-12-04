@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "mode": 9,
+  "stem": "magic_party",
+  "duration": 244.401633,
+  "master_sha256": "4b88981ef6ee7f6f0d70142a1c9eeba3b27e639dd36bb47e90d0448537a4d574",
+  "master_label": "Eddie Johns · bundled 4:04 master",
+  "cues": [
+    {
+      "at": 0.0,
+      "span": 7.1,
+      "shape": "gate",
+      "label": "Backstage sleight-of-hand entrance",
+      "color": "#b9a0fa",
+      "scale": 0.7,
+      "side": 0
+    },
+    {
+      "at": 8.03,
+      "span": 12.2,
+      "shape": "shard",
+      "label": "Floating cut-crystal deck unfolds",
+      "color": "#ffaad7",
+      "scale": 1.12,
+      "side": -1
+    },
+    {
+      "at": 29.0,
+      "span": 11.9,
+      "shape": "wave",
+      "label": "A tumbling shuffle of light",
+      "color": "#e4a378",
+      "scale": 1.22,
+      "side": 0
+    },
+    {
+      "at": 69.44,
+      "span": 15.8,
+      "shape": "disc",
+      "label": "Mirrors turn the backdrop sideways",
+      "color": "#7feafa",
+      "scale": 1.35,
+      "side": 0
+    },
+    {
+      "at": 116.37,
+      "span": 15.0,
+      "shape": "fountain",
+      "label": "Magician’s reveal in orchid silk",
+      "color": "#d58cf5",
+      "scale": 1.56,
+      "side": 0
+    },
+    {
+      "at": 173.78,
+      "span": 16.2,
+      "shape": "orbit",
+      "label": "Vanishing rings chase one another",
+      "color": "#ad8df7",
+      "scale": 2.03,
+      "side": 0
+    },
+    {
+      "at": 223.2,
+      "span": 13.8,
+      "shape": "burst",
+      "label": "Confetti apparition on the last trick",
+      "color": "#f7ce8f",
+      "scale": 1.86,
+      "side": 1
+    },
+    {
+      "at": 239.18,
+      "span": 4.4,
+      "shape": "shard",
+      "label": "One suspended card glints goodbye",
+      "color": "#b2e8f4",
+      "scale": 0.78,
+      "side": 0
+    }
+  ]
+}

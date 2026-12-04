@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 16,
+  "stem": "thunderstruck",
+  "duration": 293.067755,
+  "master_sha256": "e4f0bd3a51eaec36f0455e08f4ab84801d3b52aed78ab7c7f450bea8495a37e8",
+  "master_label": "AC/DC — bundled 4:53 master (release untagged)",
+  "cues": [
+    {
+      "at": 1.2,
+      "span": 14.6,
+      "shape": "shard",
+      "label": "Isolated blue charge needles",
+      "color": "#579CFF",
+      "scale": 0.86,
+      "side": 0
+    },
+    {
+      "at": 29.64,
+      "span": 10.8,
+      "shape": "tower",
+      "label": "Transmission pylons energize in order",
+      "color": "#63D2F5",
+      "scale": 1.7,
+      "side": 0
+    },
+    {
+      "at": 52.18,
+      "span": 10.9,
+      "shape": "cloud",
+      "label": "Storm front rolls in beyond the left rim",
+      "color": "#547FFF",
+      "scale": 1.96,
+      "side": -1
+    },
+    {
+      "at": 65.0,
+      "span": 14.3,
+      "shape": "laser",
+      "label": "Relay arc climbs at the first big hit",
+      "color": "#AFFDFA",
+      "scale": 1.65,
+      "side": 0
+    },
+    {
+      "at": 98.71,
+      "span": 13.0,
+      "shape": "wave",
+      "label": "Induction wave crosses the canyon",
+      "color": "#7493FE",
+      "scale": 1.4,
+      "side": 1
+    },
+    {
+      "at": 118.8,
+      "span": 13.6,
+      "shape": "laser",
+      "label": "Live cable banks carry the next surge",
+      "color": "#74F1FF",
+      "scale": 1.78,
+      "side": 0
+    },
+    {
+      "at": 162.88,
+      "span": 14.5,
+      "shape": "shard",
+      "label": "Ion lattice breaks through the cloud deck",
+      "color": "#D8BBF9",
+      "scale": 1.92,
+      "side": 0
+    },
+    {
+      "at": 222.0,
+      "span": 17.0,
+      "shape": "spark",
+      "label": "Switchyard reaches maximum load",
+      "color": "#C8F6FF",
+      "scale": 2.07,
+      "side": 0
+    },
+    {
+      "at": 282.0,
+      "span": 9.1,
+      "shape": "cloud",
+      "label": "Blue arc afterglow drains to black",
+      "color": "#796DF0",
+      "scale": 1.27,
+      "side": 0
+    }
+  ]
+}

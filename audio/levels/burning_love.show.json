@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 11,
+  "stem": "burning_love",
+  "duration": 202.736327,
+  "master_sha256": "251d989ba331d6bc84affec20107d6f7a20c978598cc8fafd72829f8b74cb9d3",
+  "master_label": "Elvis Presley & The Royal Philharmonic Orchestra · 2026 EPiC soundtrack version",
+  "cues": [
+    {
+      "at": 0.0,
+      "span": 13.0,
+      "shape": "cloud",
+      "label": "Orchestral smoke over dark basalt",
+      "color": "#b46772",
+      "scale": 0.84,
+      "side": 0
+    },
+    {
+      "at": 24.54,
+      "span": 12.4,
+      "shape": "spark",
+      "label": "The first side of the gorge catches",
+      "color": "#ff875f",
+      "scale": 1.18,
+      "side": -1
+    },
+    {
+      "at": 50.36,
+      "span": 10.3,
+      "shape": "fountain",
+      "label": "Red-hot caldera opens on both rails",
+      "color": "#ffb451",
+      "scale": 1.7,
+      "side": 0
+    },
+    {
+      "at": 63.65,
+      "span": 12.1,
+      "shape": "shard",
+      "label": "Black glass rises through the cooler break",
+      "color": "#b865a5",
+      "scale": 1.19,
+      "side": 1
+    },
+    {
+      "at": 89.19,
+      "span": 15.0,
+      "shape": "road",
+      "label": "A molten band runs under the switchback",
+      "color": "#ff713e",
+      "scale": 1.43,
+      "side": 0
+    },
+    {
+      "at": 115.38,
+      "span": 13.4,
+      "shape": "wave",
+      "label": "Heat-ripple walls answer from the far ridge",
+      "color": "#f69561",
+      "scale": 1.44,
+      "side": -1
+    },
+    {
+      "at": 141.13,
+      "span": 17.8,
+      "shape": "burst",
+      "label": "Caldera crown rises at the final full swell",
+      "color": "#ffba59",
+      "scale": 2.16,
+      "side": 0
+    },
+    {
+      "at": 163.62,
+      "span": 15.1,
+      "shape": "spark",
+      "label": "Firefront turns to a trail of loose coals",
+      "color": "#ed6b53",
+      "scale": 1.42,
+      "side": 1
+    },
+    {
+      "at": 193.7,
+      "span": 8.1,
+      "shape": "cloud",
+      "label": "Slow copper ash settles in the coda",
+      "color": "#bf7973",
+      "scale": 0.84,
+      "side": 0
+    }
+  ]
+}

@@ -167,3 +167,5 @@ Unison TTML for the 3:38 *Jazz* recording, via the
 [LiriQo public lookup](https://github.com/AlFarrizi-Studio/LiriQo). The game does
 not contact a lyrics service during play. Distant explosions, acceleration,
 and other choreography keep their own authored recording cues.
+
+For the other levels, see the [recording-specific show catalog](docs/recording-shows.md).

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 14,
+  "stem": "rock_and_roll_all_nite",
+  "duration": 167.836735,
+  "master_sha256": "63341e3715ebb2e6aac4ab453e3c1b229aa5aee86ba26b11b60c94474481f580",
+  "master_label": "KISS — Rock And Roll All Nite (2025 Remaster)",
+  "cues": [
+    {
+      "at": 1.1,
+      "span": 2.65,
+      "shape": "gate",
+      "label": "Road-case entrance under house lights",
+      "color": "#C78ACC",
+      "scale": 0.89,
+      "side": 0
+    },
+    {
+      "at": 4.18,
+      "span": 13.3,
+      "shape": "tower",
+      "label": "Red touring trusses power up",
+      "color": "#FF4A49",
+      "scale": 1.7,
+      "side": 0
+    },
+    {
+      "at": 23.08,
+      "span": 11.3,
+      "shape": "laser",
+      "label": "Guitar-side ribbon sweeps left",
+      "color": "#FF54A2",
+      "scale": 1.43,
+      "side": -1
+    },
+    {
+      "at": 43.0,
+      "span": 13.4,
+      "shape": "spark",
+      "label": "Arena crowd lights answer the band",
+      "color": "#FFD786",
+      "scale": 1.65,
+      "side": 0
+    },
+    {
+      "at": 62.93,
+      "span": 11.8,
+      "shape": "shard",
+      "label": "Electric violet guitar silhouettes",
+      "color": "#BE86FA",
+      "scale": 1.38,
+      "side": 1
+    },
+    {
+      "at": 106.35,
+      "span": 14.7,
+      "shape": "fountain",
+      "label": "Gold arena encore banks",
+      "color": "#F9A936",
+      "scale": 2.08,
+      "side": 0
+    },
+    {
+      "at": 126.27,
+      "span": 8.9,
+      "shape": "laser",
+      "label": "Main stage spotlights converge",
+      "color": "#FF9DD9",
+      "scale": 1.34,
+      "side": 0
+    },
+    {
+      "at": 136.49,
+      "span": 16.5,
+      "shape": "burst",
+      "label": "Double encore under a crimson sky",
+      "color": "#FF5654",
+      "scale": 2.22,
+      "side": 0
+    },
+    {
+      "at": 155.9,
+      "span": 8.0,
+      "shape": "road",
+      "label": "House lights dim on the last runway",
+      "color": "#BA84A9",
+      "scale": 1.0,
+      "side": 0
+    }
+  ]
+}

@@ -167,7 +167,7 @@ jobs:
             grep -F 'SONG IDENTITY PASS: 22 unique authored track signatures' /tmp/godot-song-identity.log
           ) > /tmp/velocity-ci-identity.log 2>&1 &
           pids+=("$!") names+=("Verify 19 established songs have distinct route fingerprints") logs+=("/tmp/velocity-ci-identity.log")
-          for suite in queen_gravity_loop mandatory_level_loop queen_race_fx queen_show queen_wall_pace queen_vertical_ascent queen_track_fire queen_light_fx queen_outro_tunnel queen_outro_pace; do
+          for suite in queen_gravity_loop mandatory_level_loop queen_race_fx queen_show queen_wall_pace queen_vertical_ascent queen_track_fire queen_light_fx queen_outro_tunnel queen_outro_pace campaign_show; do
             (
               set -euo pipefail
               isolated="$(mktemp -d)"
@@ -181,6 +181,20 @@ jobs:
             ) > "/tmp/velocity-ci-$suite.log" 2>&1 &
             pids+=("$!") names+=("$suite") logs+=("/tmp/velocity-ci-$suite.log")
           done
+          if command -v xvfb-run >/dev/null && command -v xauth >/dev/null; then
+            (
+              set -euo pipefail
+              isolated="$(mktemp -d)"
+              export XDG_DATA_HOME="$isolated/data" XDG_CONFIG_HOME="$isolated/config" XDG_CACHE_HOME="$isolated/cache"
+              mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+              timeout --signal=TERM --kill-after=5s 75s xvfb-run -a godot --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 800x450 --script res://tests/campaign_show_render.gd 2>&1 | tee "$isolated/render.log"
+              if grep -E 'SHADER ERROR:|SCRIPT ERROR:|CAMPAIGN RENDER FAIL:' "$isolated/render.log"; then
+                exit 1
+              fi
+              grep -F 'CAMPAIGN RENDER PASS:' "$isolated/render.log"
+            ) > /tmp/velocity-campaign-render.log 2>&1 &
+            pids+=("$!") names+=("Render six campaign show families") logs+=("/tmp/velocity-campaign-render.log")
+          fi
           failed=0
           for i in "${!pids[@]}"; do
             if wait "${pids[$i]}"; then
@@ -224,6 +238,9 @@ jobs:
           # The text file is loaded by Godot FileAccess, not the browser or an external server.
           LC_ALL=C grep -aqF 'audio/levels/dont_stop_me_now.lrc' "$RELEASE_DIR/index.pck"
           LC_ALL=C grep -aqF 'audio/levels/dont_stop_me_now.words.json' "$RELEASE_DIR/index.pck"
+          for score in audio/levels/*.show.json; do
+            LC_ALL=C grep -aqF "$score" "$RELEASE_DIR/index.pck"
+          done
           cp web/music.js "$RELEASE_DIR/music.js"
           cp audio/generated/soundtrack.ogg "$RELEASE_DIR/soundtrack.ogg"
           cp audio/generated/soundtrack_intensity.ogg "$RELEASE_DIR/soundtrack_intensity.ogg"

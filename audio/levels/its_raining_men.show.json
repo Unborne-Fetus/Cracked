@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 12,
+  "stem": "its_raining_men",
+  "duration": 325.464,
+  "master_sha256": "ec2eacef311033a09aa2f1df0c45fd58ee9fdc46978bf52506610b6eaee88106",
+  "master_label": "The Weather Girls · bundled 5:25 recording",
+  "cues": [
+    {
+      "at": 0.0,
+      "span": 10.8,
+      "shape": "cloud",
+      "label": "Weather station sees the blue front",
+      "color": "#8faeff",
+      "scale": 0.84,
+      "side": 0
+    },
+    {
+      "at": 24.1,
+      "span": 15.3,
+      "shape": "wave",
+      "label": "Radar sweeps the incoming storm",
+      "color": "#7196df",
+      "scale": 1.27,
+      "side": -1
+    },
+    {
+      "at": 46.07,
+      "span": 15.1,
+      "shape": "fountain",
+      "label": "First curtain of cold rain",
+      "color": "#83c6fd",
+      "scale": 1.28,
+      "side": 0
+    },
+    {
+      "at": 72.63,
+      "span": 16.5,
+      "shape": "tower",
+      "label": "Rain towers descend at the first refrain",
+      "color": "#9b91f5",
+      "scale": 1.53,
+      "side": 0
+    },
+    {
+      "at": 97.11,
+      "span": 5.1,
+      "shape": "laser",
+      "label": "Sheet lightning beyond the right barrier",
+      "color": "#bbd7ff",
+      "scale": 1.31,
+      "side": 1
+    },
+    {
+      "at": 137.0,
+      "span": 16.6,
+      "shape": "fountain",
+      "label": "Two offset waves of hard rain",
+      "color": "#8bb4f6",
+      "scale": 1.7,
+      "side": 0
+    },
+    {
+      "at": 179.4,
+      "span": 12.0,
+      "shape": "disc",
+      "label": "A slit of color in the eye",
+      "color": "#f1c5d4",
+      "scale": 1.44,
+      "side": -1
+    },
+    {
+      "at": 249.89,
+      "span": 17.0,
+      "shape": "wave",
+      "label": "The final full-width front rolls away",
+      "color": "#a497f5",
+      "scale": 2.0,
+      "side": 0
+    },
+    {
+      "at": 310.17,
+      "span": 13.0,
+      "shape": "cloud",
+      "label": "Rose dawn after the downpour",
+      "color": "#efb0d9",
+      "scale": 0.88,
+      "side": 0
+    }
+  ]
+}

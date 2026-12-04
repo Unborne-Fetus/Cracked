@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 21,
+  "stem": "viva_las_vegas",
+  "duration": 144.864,
+  "master_sha256": "458c7a76146ce9a56569bbaeb4d8c0fb4cd29faff4e7c75edd2cbb843062cc9c",
+  "master_label": "Elvis Presley - 2:25 bundled soundtrack recording (release master unconfirmed)",
+  "cues": [
+    {
+      "at": 1.88,
+      "span": 4.92,
+      "shape": "gate",
+      "label": "Marquee switch-on",
+      "color": "#ffb855",
+      "scale": 1.25,
+      "side": 0
+    },
+    {
+      "at": 7.08,
+      "span": 14.1,
+      "shape": "tower",
+      "label": "Pink neon hotel row",
+      "color": "#ff55a6",
+      "scale": 1.22,
+      "side": 0
+    },
+    {
+      "at": 28.73,
+      "span": 14.9,
+      "shape": "fountain",
+      "label": "Casino court water and light",
+      "color": "#5cf2ee",
+      "scale": 1.65,
+      "side": 0
+    },
+    {
+      "at": 49.74,
+      "span": 8.4,
+      "shape": "disc",
+      "label": "Roulette rotor left of the strip",
+      "color": "#ffbb55",
+      "scale": 1.85,
+      "side": -1
+    },
+    {
+      "at": 60.4,
+      "span": 11.1,
+      "shape": "road",
+      "label": "Gold tile jackpot runway",
+      "color": "#ffdb86",
+      "scale": 1.52,
+      "side": 0
+    },
+    {
+      "at": 73.4,
+      "span": 8.0,
+      "shape": "car",
+      "label": "Convertible parade lanes",
+      "color": "#ff5f96",
+      "scale": 1.35,
+      "side": 0
+    },
+    {
+      "at": 83.64,
+      "span": 15.4,
+      "shape": "laser",
+      "label": "Magenta searchlights over the strip",
+      "color": "#ee62dd",
+      "scale": 1.58,
+      "side": 0
+    },
+    {
+      "at": 108.04,
+      "span": 16.7,
+      "shape": "burst",
+      "label": "Finale fireworks off the boulevard",
+      "color": "#ffd365",
+      "scale": 2.1,
+      "side": 0
+    },
+    {
+      "at": 139.18,
+      "span": 5.1,
+      "shape": "gate",
+      "label": "Last neon gateway",
+      "color": "#e674db",
+      "scale": 1.2,
+      "side": 0
+    }
+  ]
+}

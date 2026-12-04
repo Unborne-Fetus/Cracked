@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "mode": 6,
+  "stem": "starman",
+  "duration": 254.328163,
+  "master_sha256": "0fd5d5fccbc866ecd823c47e588a40caf0191ffaaddfab4f4d48e533bac59070",
+  "master_label": "David Bowie · bundled 4:14 master",
+  "cues": [
+    {
+      "at": 0.0,
+      "span": 13.0,
+      "shape": "gate",
+      "label": "Lunar observatory airlock",
+      "color": "#a3b9ff",
+      "scale": 0.95,
+      "side": 0
+    },
+    {
+      "at": 20.51,
+      "span": 10.0,
+      "shape": "shard",
+      "label": "Silver antenna ridge",
+      "color": "#97a8f2",
+      "scale": 1.22,
+      "side": -1
+    },
+    {
+      "at": 56.46,
+      "span": 15.0,
+      "shape": "orbit",
+      "label": "Far-orbit signal opens",
+      "color": "#abdcff",
+      "scale": 1.82,
+      "side": 0
+    },
+    {
+      "at": 99.89,
+      "span": 10.7,
+      "shape": "comet",
+      "label": "Ice-tail pass beyond the rail",
+      "color": "#aeb7fb",
+      "scale": 1.48,
+      "side": 1
+    },
+    {
+      "at": 135.84,
+      "span": 13.0,
+      "shape": "disc",
+      "label": "Lunar eclipse procession",
+      "color": "#957ab8",
+      "scale": 1.95,
+      "side": -1
+    },
+    {
+      "at": 186.26,
+      "span": 17.0,
+      "shape": "comet",
+      "label": "Constellation of return beacons",
+      "color": "#c4e9ff",
+      "scale": 2.1,
+      "side": 0
+    },
+    {
+      "at": 242.17,
+      "span": 10.8,
+      "shape": "tower",
+      "label": "Three landing receivers",
+      "color": "#bbccd9",
+      "scale": 0.92,
+      "side": 0
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "mode": 27,
+  "stem": "ymca",
+  "duration": 287.111837,
+  "master_sha256": "891f770006fd61eb3541e51243b1bbfa0f1f86e9333f350d92645e5bfc48e795",
+  "master_label": "Village People - Block Party: Village People (bundled tags 2026, 4:47 album-length)",
+  "cues": [
+    {
+      "at": 0.94,
+      "span": 10.6,
+      "shape": "gate",
+      "label": "Rainbow parade start",
+      "color": "#ffc56d",
+      "scale": 1.21,
+      "side": 0
+    },
+    {
+      "at": 15.82,
+      "span": 15.1,
+      "shape": "tower",
+      "label": "Blue formations rise at the first verse",
+      "color": "#62b5fb",
+      "scale": 1.35,
+      "side": 0
+    },
+    {
+      "at": 41.02,
+      "span": 6.5,
+      "shape": "road",
+      "label": "Amber approach to the dance square",
+      "color": "#f8ab57",
+      "scale": 1.24,
+      "side": 0
+    },
+    {
+      "at": 48.15,
+      "span": 18.0,
+      "shape": "disc",
+      "label": "First chorus disco canopy",
+      "color": "#ff73ca",
+      "scale": 1.72,
+      "side": 0
+    },
+    {
+      "at": 83.99,
+      "span": 15.4,
+      "shape": "wave",
+      "label": "Blue and green formation waves",
+      "color": "#59e4cd",
+      "scale": 1.44,
+      "side": 0
+    },
+    {
+      "at": 117.23,
+      "span": 13.9,
+      "shape": "fountain",
+      "label": "Gold plaza fountains",
+      "color": "#ffd576",
+      "scale": 1.55,
+      "side": 0
+    },
+    {
+      "at": 167.1,
+      "span": 15.5,
+      "shape": "orbit",
+      "label": "Third verse lantern formations",
+      "color": "#967fff",
+      "scale": 1.65,
+      "side": -1
+    },
+    {
+      "at": 232.62,
+      "span": 17.7,
+      "shape": "burst",
+      "label": "Rainbow celebration opens the sky",
+      "color": "#ff8bc9",
+      "scale": 2.2,
+      "side": 0
+    },
+    {
+      "at": 277.01,
+      "span": 9.5,
+      "shape": "gate",
+      "label": "Last parade arch, lights roll down",
+      "color": "#91ffe5",
+      "scale": 1.38,
+      "side": 0
+    }
+  ]
+}
