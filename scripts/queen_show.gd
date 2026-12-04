@@ -26,6 +26,8 @@ static func blast_age(t: float) -> float:
 # Color only: keep caption boundaries and all choreography at their cues.
 const KARAOKE_LEAD := 0.12
 const LYRICS_PATH := "res://audio/levels/dont_stop_me_now.lrc"
+const WORD_TIMING_PATH := "res://audio/levels/dont_stop_me_now.words.json"
+const CAPTION_LOOKAHEAD := 0.22
 # Only supplied cue excerpts, until a timed lyric file is present.
 const CUE_CAPTIONS := [
 	[8.5, 13.0, "I feel alive"],
@@ -78,36 +80,25 @@ static func caption_window(t: float, lyrics: Array) -> Array:
 		return []
 	var start := float(lyrics[lo-1][0])
 	var finish := minf(start+9.0, float(lyrics[lo][0])) if lo < lyrics.size() else start+9.0
-	return [start, finish, str(lyrics[lo-1][1])]
+	var current: Array = lyrics[lo-1]
+	return [start, finish, str(current[1]), current[2] if current.size()>2 else []]
 
 static func sung_characters(t: float, span: Array) -> int:
-	if span.is_empty():
+	if span.size() < 4 or t < float(span[0]):
 		return 0
-	var start := float(span[0])
-	var finish := float(span[1])
-	var line := str(span[2])
-	if t < start or line.is_empty():
-		return 0
-	t += KARAOKE_LEAD
-	# Use known internal vocal anchors on lines with named events. Most
-	# lines have a line timestamp only, so interpolate their karaoke fill.
-	var next_mark := -1.0
-	var split_at := -1
-	if is_equal_approx(start, 0.05):
-		next_mark = 1.65
-		split_at = line.find("I'm")
-	elif is_equal_approx(start, 38.06):
-		next_mark = 38.72
-		split_at = line.find("defying")
-	elif is_equal_approx(start, 101.47):
-		next_mark = EXPLODE
-		split_at = line.find("explode")
-	var pace_end := finish - minf(0.25,(finish-start)*0.09)
-	if split_at > 0 and next_mark > start and next_mark < finish:
-		if t < next_mark:
-			return clampi(int(remap(t,start,next_mark,0.0,float(split_at)))+1,1,split_at)
-		return clampi(int(remap(t,next_mark,maxf(pace_end,next_mark+0.01),float(split_at),float(line.length())))+1,split_at,line.length())
-	return clampi(int(remap(t,start,maxf(pace_end,start+0.01),0.0,float(line.length())))+1,1,line.length())
+	var at := (t+KARAOKE_LEAD)*1000.0
+	var highlighted := 0
+	for word: Array in span[3]:
+		if at < float(word[2]):
+			break
+		if at < float(word[3]):
+			var proportion := inverse_lerp(float(word[2]),float(word[3]),at)
+			return clampi(int(lerpf(float(word[0]),float(word[1]),proportion))+1,int(word[0])+1,int(word[1]))
+		highlighted = int(word[1])
+	var timings: Array = span[3]
+	if not timings.is_empty() and at >= float(timings[-1][3]):
+		return str(span[2]).length()
+	return highlighted
 
 static func load_lyrics() -> Array:
 	if not FileAccess.file_exists(LYRICS_PATH):
@@ -115,7 +106,54 @@ static func load_lyrics() -> Array:
 	var source := FileAccess.open(LYRICS_PATH, FileAccess.READ)
 	if source == null or source.get_length() > 65536:
 		return []
-	return parse_lyrics(source.get_as_text())
+	var lyrics := parse_lyrics(source.get_as_text())
+	var timing := FileAccess.open(WORD_TIMING_PATH, FileAccess.READ) if FileAccess.file_exists(WORD_TIMING_PATH) else null
+	if timing == null or timing.get_length() > 65536:
+		return lyrics
+	var parsed: Variant = JSON.parse_string(timing.get_as_text())
+	if not parsed is Dictionary or parsed.get("schema",0) != 1 or not parsed.get("rows") is Dictionary:
+		return lyrics
+	return apply_word_timing(lyrics,parsed["rows"])
+
+static func apply_word_timing(lyrics: Array, timed: Dictionary) -> Array:
+	var result: Array = []
+	var prior := -1.0
+	var prior_sung_until := -1.0
+	for row: Array in lyrics:
+		var cue := float(row[0])
+		var line := str(row[1])
+		var raw: Variant = timed.get(str(roundi(cue*1000.0)), [])
+		var words: Array = []
+		if raw is Array and raw.size() <= 64:
+			var position := 0
+			var last_t := 0.0
+			for word: Variant in raw:
+				if not word is Array or word.size() != 4 or not (word[0] is float or word[0] is int) or not (word[1] is float or word[1] is int) or not (word[2] is float or word[2] is int) or not (word[3] is float or word[3] is int):
+					continue
+				var a := int(word[0])
+				var b := int(word[1])
+				var from := float(word[2])
+				var to := float(word[3])
+				if not is_finite(from) or not is_finite(to) or a < position or b <= a or b > line.length() or from < last_t or to <= from or to > 240000.0:
+					continue
+				words.append([a,b,from,to])
+				position = b
+				last_t = from
+		# Show the upcoming text just ahead of the attack. With separated
+		# lead/backing rows, the next utterance takes over when it starts.
+		if not words.is_empty():
+			var attack := float(words[0][2])/1000.0
+			var earliest := attack-CAPTION_LOOKAHEAD
+			# Don't cut the preceding held word short just to preview
+			# this line. If vocals overlap, switch on the new attack.
+			cue = maxf(0.05,maxf(earliest,minf(prior_sung_until,attack)-KARAOKE_LEAD))
+			prior_sung_until = float(words[-1][3])/1000.0
+		else:
+			prior_sung_until = -1.0
+		cue = maxf(cue,prior+0.01)
+		result.append([cue,line,words])
+		prior = cue
+	return result
 
 static func parse_lyrics(source: String) -> Array:
 	var tag := RegEx.create_from_string("^\\[([0-9]{1,3}):([0-5][0-9])(?:[.:]([0-9]{1,3}))?\\]")

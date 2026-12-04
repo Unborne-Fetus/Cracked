@@ -160,3 +160,10 @@ Set both to matching points in the clip and recording. The game only uses the
 silent frames and hides them during the opening blackout. The bundled line-by-line captions are authored in
 `audio/levels/dont_stop_me_now.lrc` against the recording clock. The performance
 clip is separate: without it the sky uses the planet alone.
+
+The yellow karaoke fill reads a local per-word timestamp map next to the LRC.
+It uses the user-provided lyric text and timing aligned to the community
+Unison TTML for the 3:38 *Jazz* recording, via the
+[LiriQo public lookup](https://github.com/AlFarrizi-Studio/LiriQo). The game does
+not contact a lyrics service during play. Distant explosions, acceleration,
+and other choreography keep their own authored recording cues.

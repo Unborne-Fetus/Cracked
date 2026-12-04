@@ -42,17 +42,33 @@ func _run() -> void:
 	assert(lyrics.size() == 74, "All 72 supplied lines plus two clear cues are present")
 	assert(Show.caption(0.049, lyrics).is_empty())
 	assert(Show.caption(0.06, lyrics).begins_with("Tonight"))
-	assert(Show.caption(34.72, lyrics).contains("shooting star"))
+	assert(Show.caption(35.03, lyrics).contains("shooting star"))
 	assert(Show.caption(38.75, lyrics).contains("laws of gravity"))
 	var karaoke := Show.caption_window(35.1, lyrics)
-	assert(Show.sung_characters(35.1, karaoke) < Show.sung_characters(37.9, karaoke))
+	assert(Show.sung_characters(35.1, karaoke) < Show.sung_characters(37.75, karaoke))
+	assert(Show.sung_characters(35.1, karaoke) > 5 and Show.sung_characters(35.1, karaoke) < 15)
+	var intro := Show.caption_window(.9, lyrics)
+	assert(Show.sung_characters(.32, intro) < Show.sung_characters(1.32, intro), "A held word fills over its actual duration")
+	assert(Show.sung_characters(1.36, intro) == Show.sung_characters(1.52, intro), "The fill waits through the gap between words")
+	assert(Show.sung_characters(1.62, intro) > Show.sung_characters(1.52, intro), "The next onset advances the fill")
+	var synthetic := Show.apply_word_timing([[1.0,"Hold"],[2.0,"Next"]],{"1000":[[0,4,1000,1980]],"2000":[[0,4,2000,2500]]})
+	assert(Show.caption(1.80,synthetic) == "Hold", "Preview does not cut off the previous sustained word")
+	assert(Show.caption(1.95,synthetic) == "Next")
+	assert(Show.caption(10.3, lyrics).contains("Ah-lih-lih-live"))
+	var held := Show.caption_window(10.3, lyrics)
+	assert(Show.sung_characters(8.45,held) < Show.sung_characters(10.8,held), "A sustained vocal extends the same word")
 	var reveal := Show.caption_window(Show.EXPLODE, lyrics)
 	var final_word := str(reveal[2]).find("explode")
-	var yellow_word := Show.EXPLODE-Show.KARAOKE_LEAD
-	assert(Show.sung_characters(yellow_word-0.001, reveal) == final_word)
+	var yellow_word := 103.984-Show.KARAOKE_LEAD
+	assert(Show.sung_characters(yellow_word-0.001, reveal) <= final_word)
 	assert(Show.sung_characters(yellow_word+0.001, reveal) > final_word)
 	assert(Show.blast_age(yellow_word) < 0.0, "Karaoke lead must not move stage cues")
-
+	var word_count := 0
+	for row: Array in lyrics:
+		if not str(row[1]).is_empty():
+			assert(not row[2].is_empty(), "Every sung line has word timing")
+			word_count += row[2].size()
+	assert(word_count == 391, "The entire submitted lyric is word-timed")
 	assert(Show.caption(88.46, lyrics).contains("Mars"))
 	assert(Show.caption(138.0, lyrics).is_empty(), "Hide lyrics during the guitar solo")
 	assert(not Show.caption(150.0, lyrics).is_empty(), "Lyrics resume after the solo")
