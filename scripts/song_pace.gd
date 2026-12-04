@@ -8,6 +8,7 @@ const QueenOpening = preload("res://scripts/queen_opening.gd")
 const QueenShow = preload("res://scripts/queen_show.gd")
 const QueenWallPace = preload("res://scripts/queen_wall_pace.gd")
 const QueenOutroPace = preload("res://scripts/queen_outro_pace.gd")
+const VegasLaunch = preload("res://scripts/vegas_launch.gd")
 
 static func build(mode: int, duration: float, mean_speed: float, cues: Array, pre_roll: float = 0.0, master_matches: bool = true, queen_show: bool = true) -> Dictionary:
 	var profile := AudioProfile.profile_mode(mode,duration-pre_roll,master_matches)
@@ -58,6 +59,25 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 		sorted.assign(times)
 		sorted.sort()
 		times = PackedFloat64Array(sorted)
+	if mode == VegasLaunch.MODE and master_matches:
+		var anchors: Array[float] = [VegasLaunch.PEAK,VegasLaunch.JOIN,VegasLaunch.SETTLE]
+		for i in range(ceili(VegasLaunch.SETTLE*5.0)):
+			anchors.append(float(i)*0.20)
+		for at: float in anchors:
+			var knot := pre_roll+at
+			if knot >= duration:
+				continue
+			var exists := false
+			for time: float in times:
+				if absf(time-knot)<0.0001:
+					exists = true
+					break
+			if not exists:
+				times.append(knot)
+		var sorted: Array[float] = []
+		sorted.assign(times)
+		sorted.sort()
+		times = PackedFloat64Array(sorted)
 	var pattern: Array[float] = [0.86,1.14,0.92,1.23,0.88,1.15,1.04,0.78]
 	if mode == 6:
 		pattern.assign([0.68,1.18,0.84,1.34,0.78,1.28,1.06,0.72])
@@ -79,6 +99,9 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 				speeds[i]=lerpf(QueenOpening.velocity_factor(QueenOpening.safe_end()),speeds[i],smoothstep(QueenOpening.safe_end(),QueenOpening.safe_end()+2.0,at))
 			if queen_show:
 				speeds[i] = QueenOutroPace.factor(at, QueenWallPace.factor(at, speeds[i] * QueenShow.pace(at)))
+	if mode == VegasLaunch.MODE and master_matches:
+		for i in range(times.size()):
+			speeds[i] = VegasLaunch.speed_factor(times[i]-pre_roll,speeds[i])
 	var area := 0.0
 	for i in range(times.size()-1):
 		area += (times[i+1]-times[i])*(speeds[i]+speeds[i+1])*0.5

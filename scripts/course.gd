@@ -83,6 +83,7 @@ const LevelLoop = preload("res://scripts/level_loop.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const QueenOutro = preload("res://scripts/queen_outro.gd")
 const CampaignRide = preload("res://scripts/campaign_ride.gd")
+const VegasLaunch = preload("res://scripts/vegas_launch.gd")
 const CampaignProps = preload("res://scripts/campaign_props.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
@@ -111,6 +112,16 @@ func _ready() -> void:
 	line_mat = _material(Color.WHITE)
 	line_mat.vertex_color_use_as_albedo = true
 	reset_course(4731)
+
+# The Vegas score tints the existing track lights without adding light nodes.
+func set_vegas_track_lights(warm: float, rainbow: float, finale: Vector2, t: float) -> void:
+	if line_mat == null:
+		return
+	var hue := Color.from_hsv(fposmod(t*.7,.999),.72,1.0)
+	var palette := Color(1.0,.79,.42).lerp(hue,rainbow)
+	var pulse := maxf(warm,finale.x)
+	var lit := Color.WHITE.lerp(palette*1.7,pulse*.80)
+	line_mat.albedo_color = lit.lerp(Color(.17,.12,.19),finale.y*.97)
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -636,6 +647,8 @@ func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: 
 	if LevelLoop.is_required(kind):
 		return LevelLoop.points(_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS)
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
+	if kind == VegasLaunch.KIND:
+		return VegasLaunch.points(_orientation(kind,0.0,start_yaw,start_yaw),start_s,step_length,STEPS,song_time_at,float(section.get("pre_roll",0.0)))
 	if CampaignRide.is_kind(kind):
 		return CampaignRide.points(kind,_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS,section.get("campaign_ride",{}))
 	var queen := bool(section.get("queen_opening",false))

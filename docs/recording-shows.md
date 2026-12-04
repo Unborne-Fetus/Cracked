@@ -82,6 +82,15 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   The EPiC-specific [timing reference](https://www.lyricdown.com/lrc/elvis-presley-burning-love-epic-version-27762711)
   was used for numeric phrase cues only. The ordinary studio single's lyric
   timing is not used.
+- **Viva Las Vegas:** Uses the bundled 144.864-second Elvis recording.
+  A twelve-second waveform comparison matched the
+  [Elvis 30 #1 Hits (Expanded Edition) preview](https://music.apple.com/us/album/elvis-30-1-hits-expanded-edition/1609685063)
+  strongly, without assuming an exact pressing. Captions use the lyrics
+  supplied for this project and aligned word timings. The launch dip,
+  bonfire mounds, Lady dancers, sustained neon, roulette sign, paired
+  slots, trailing coin shower, shoulder dice, and light show are tied to its own
+  clock. The final refrains build the sky and track lights to a burnout
+  at the end of the level. The machines are scenic, never interactive.
 - **Don't Stop Me Now:** Keeps its hand-built campaign show and existing
   user-provided word-timed captions.
 - Optional rights-cleared captions for a matched recording can be supplied

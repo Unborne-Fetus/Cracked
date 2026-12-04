@@ -5,6 +5,9 @@ uniform float mountain_phase = 0.0;
 uniform vec4 song_tint : source_color = vec4(0.2,0.35,0.55,1.0);
 uniform float song_mix : hint_range(0.0,1.0) = 0.0;
 uniform float sky_variant = 0.0;
+uniform vec2 vegas_lighting = vec2(0.0);
+uniform vec3 vegas_day_night = vec3(0.0);
+uniform vec2 vegas_finale = vec2(0.0);
 uniform float queen_blast_age = -1.0;
 uniform vec3 queen_blast_heading = vec3(0.0, 0.0, -1.0);
 uniform vec3 queen_heading = vec3(0.0);
@@ -310,6 +313,33 @@ void sky(){
 	}
 	if(!AT_CUBEMAP_PASS && queen_blast_age >= 0.0){
 		color = queen_horizon_blast(color,d,queen_blast_age);
+	}
+	if(!AT_CUBEMAP_PASS && vegas_lighting.x > 0.0){
+		float pulse = vegas_lighting.x;
+		float rainbow = clamp(vegas_lighting.y/max(0.001,pulse),0.0,1.0);
+		float hue_phase = a*2.65 + y*7.2 + song_clock*.38;
+		vec3 prism = 0.55+0.45*cos(hue_phase+vec3(0.0,2.0944,4.1888));
+		vec3 vegas_ink = mix(vec3(1.0,.49,.15),prism,rainbow);
+		float canopy = (0.28+0.72*smoothstep(-0.065,0.19,y))*(1.0-smoothstep(.38,.88,y));
+		color += vegas_ink*pulse*(.05+canopy*.44);
+	}
+	if(!AT_CUBEMAP_PASS && vegas_day_night.x>0.0){
+		float weight = vegas_day_night.x;
+		float night = vegas_day_night.y;
+		float sweep = vegas_day_night.z + a*4.4+y*5.7;
+		vec3 sun_strip = mix(vec3(1.0,.42,.13),vec3(1.0,.81,.39),.5+.5*cos(sweep));
+		vec3 night_strip = mix(vec3(.25,.025,.66),vec3(.05,.64,.93),.5+.5*sin(sweep));
+		vec3 daynight = mix(sun_strip,night_strip,night);
+		float horizon_band = .4+.6*(1.0-smoothstep(.24,.86,abs(y-.12)));
+		color = mix(color,color*.32+daynight*(.27+.44*horizon_band),weight*.79);
+	}
+	if (!AT_CUBEMAP_PASS && (vegas_finale.x > 0.0 || vegas_finale.y > 0.0)) {
+		float shine = vegas_finale.x;
+		float stripe = .49+.51*cos(a*11.0+y*6.0);
+		vec3 gold_finish = mix(vec3(1.0,.22,.36),vec3(1.0,.72,.24),stripe);
+		vec3 streaked_canopy = gold_finish*(.20+.48*(1.0-smoothstep(.18,.67,abs(y-.15))));
+		color = color + shine*streaked_canopy;
+		color = mix(color,vec3(.007,.004,.012),vegas_finale.y*.88);
 	}
 	COLOR=mix(color,vec3(0.001,0.001,0.002),blackout);
 }

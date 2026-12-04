@@ -52,6 +52,23 @@ const QueenLightFX = preload("res://scripts/queen_light_fx.gd")
 const CampaignScore = preload("res://scripts/campaign_show_score.gd")
 const CampaignRide = preload("res://scripts/campaign_ride.gd")
 const CampaignFX = preload("res://scripts/campaign_show_fx.gd")
+const VegasPerformance = preload("res://scripts/vegas_performance.gd")
+const VegasFireFX = preload("res://scripts/vegas_fire_fx.gd")
+const VegasCrowdFX = preload("res://scripts/vegas_crowd_fx.gd")
+const VegasRouletteFX = preload("res://scripts/vegas_roulette_fx.gd")
+const VegasSlotsFX = preload("res://scripts/vegas_slots_fx.gd")
+const VegasCoinsFX = preload("res://scripts/vegas_coins_fx.gd")
+var vegas_fire_fx: Node3D
+var vegas_crowd_fx: Node3D
+var vegas_roulette_fx: Node3D
+var vegas_slots_fx: Node3D
+const VegasDiceFX = preload("res://scripts/vegas_dice_fx.gd")
+var vegas_dice_fx: Node3D
+var vegas_coins_fx: Node3D
+var vegas_holds: Array[Vector3] = []
+var vegas_stage_light := Vector2.ZERO
+var vegas_palette := Vector3.ZERO
+var vegas_finale := Vector2.ZERO
 var campaign_fx: Node3D
 var campaign_title: Label
 var campaign_lyrics: Array = []
@@ -242,6 +259,18 @@ func _ready() -> void:
 	add_child(queen_light_fx)
 	campaign_fx = CampaignFX.new()
 	add_child(campaign_fx)
+	vegas_fire_fx = VegasFireFX.new()
+	add_child(vegas_fire_fx)
+	vegas_crowd_fx = VegasCrowdFX.new()
+	add_child(vegas_crowd_fx)
+	vegas_roulette_fx = VegasRouletteFX.new()
+	add_child(vegas_roulette_fx)
+	vegas_slots_fx = VegasSlotsFX.new()
+	add_child(vegas_slots_fx)
+	vegas_coins_fx = VegasCoinsFX.new()
+	add_child(vegas_coins_fx)
+	vegas_dice_fx = VegasDiceFX.new()
+	add_child(vegas_dice_fx)
 	queen_lyrics = QueenShow.load_lyrics()
 	extras = ExtrasScript.new()
 	add_child(extras)
@@ -431,6 +460,7 @@ func _restart() -> void:
 	course.extra_song = SongLevelScript.metadata_for(mode - FIRST_SONG_MODE) if mode > FAME_MODE else {}
 	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - FIRST_SONG_MODE)["file"]), song_level.duration, song_level.pre_roll,song_level.master_matches) if _is_song_mode() else []
 	campaign_lyrics.clear()
+	vegas_holds.clear()
 	if _is_song_mode() and mode != QueenPreview.MODE:
 		var show_score := CampaignScore.load_for(mode,song_level.duration,song_level.pre_roll,song_level.master_matches)
 		if not show_score.is_empty() and not course.song_cues.is_empty():
@@ -438,6 +468,11 @@ func _restart() -> void:
 			# silently switch to another chart or a later score revision.
 			course.song_cues[0]["campaign_show"] = show_score
 			campaign_lyrics = QueenShow.load_for_stem(str(show_score["stem"]))
+			if mode == VEGAS_MODE:
+				show_score["vegas_show"] = true
+				show_score["vegas_left_wins"] = bool(randi_range(0,1))
+				show_score["vegas_dice_seed"] = randi()
+				vegas_holds = VegasPerformance.chorus_holds(campaign_lyrics)
 	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll,song_level.master_matches) if _is_song_mode() else {}
 	course.configure_song_sections(mode,song_level.pre_roll,song_level.master_matches)
 	course.song_modifier = SongModifiers.for_mode(mode,song_level.duration,song_level.master_matches) if _track_mods_allowed() and _is_song_mode() else {}
@@ -2483,10 +2518,12 @@ func _update_campaign_show() -> void:
 	if not is_instance_valid(campaign_fx) or not is_instance_valid(campaign_title):
 		return
 	var score: Dictionary = {}
-	if course.song_layout and course.song_mode_id != QueenPreview.MODE and not choosing_initial_level and (replay_active or not run_finished) and not course.song_cues.is_empty():
+	var vegas_completed: bool = course.song_mode_id==VEGAS_MODE and is_instance_valid(song_level) and song_level.complete
+	if course.song_layout and course.song_mode_id != QueenPreview.MODE and not choosing_initial_level and (replay_active or not run_finished or vegas_completed) and not course.song_cues.is_empty():
 		score = course.song_cues[0].get("campaign_show",{})
 	var timeline := replay_time if replay_active else run_time
 	campaign_fx.update_scene(course,score,float(runner.distance),timeline)
+	_update_vegas_performance(score,timeline-float(score.get("pre",0.0)))
 	var cue := CampaignScore.active(score,timeline)
 	if cue.is_empty():
 		campaign_title.hide()
@@ -2497,6 +2534,32 @@ func _update_campaign_show() -> void:
 		campaign_title.visible = campaign_title.modulate.a>.001
 	if course.song_mode_id != QueenPreview.MODE:
 		_update_karaoke(timeline-float(score.get("pre",0.0)),campaign_lyrics,not score.is_empty() and not campaign_lyrics.is_empty())
+
+func _update_vegas_performance(score: Dictionary, t: float) -> void:
+	var enabled := int(score.get("mode",0)) == VEGAS_MODE and bool(score.get("vegas_show",false))
+	var distance := float(runner.distance)
+	vegas_fire_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.FIRE_START and t < VegasPerformance.FIRE_END)
+	vegas_crowd_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.CROWD_START and t < VegasPerformance.CROWD_END)
+	vegas_roulette_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.ROULETTE_START and t < VegasPerformance.ROULETTE_END)
+	vegas_slots_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.SLOT_START and t < VegasPerformance.SLOT_END,bool(score.get("vegas_left_wins",false)))
+	vegas_coins_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.COIN_START and t < VegasPerformance.COIN_END)
+	vegas_dice_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.DICE_START and t < VegasPerformance.DICE_END,int(score.get("vegas_dice_seed",0)))
+	var light := VegasPerformance.stage_light(t,vegas_holds) if enabled else Vector2.ZERO
+	if light != vegas_stage_light and is_instance_valid(reactive_sky):
+		vegas_stage_light = light
+		reactive_sky.set_shader_parameter("vegas_lighting",light)
+	var palette := VegasPerformance.day_night(t) if enabled else Vector3.ZERO
+	if palette != vegas_palette and is_instance_valid(reactive_sky):
+		vegas_palette = palette
+		reactive_sky.set_shader_parameter("vegas_day_night",palette)
+	var final_light := VegasPerformance.finale(t,float(score.get("duration",0.0))) if enabled else Vector2.ZERO
+	if enabled or vegas_finale != Vector2.ZERO or course.line_mat.albedo_color != Color.WHITE:
+		course.set_vegas_track_lights(light.x,light.y,final_light,t)
+	if final_light != vegas_finale and is_instance_valid(reactive_sky):
+		vegas_finale = final_light
+		reactive_sky.set_shader_parameter("vegas_finale",final_light)
+
+
 
 # Sky-only display, with no physical object, shake, or whole-screen flash.
 func _update_queen_blast(t: float, pre: float, showing: bool) -> void:

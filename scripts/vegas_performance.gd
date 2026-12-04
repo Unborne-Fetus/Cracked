@@ -1,0 +1,71 @@
+extends RefCounted
+## The visual score is attached only to the master-matched Vegas level.
+const MODE := 21
+const FIRE_START := 9.71
+const FIRE_END := 19.47
+const CROWD_START := 20.045
+const CROWD_END := 29.83
+const ROULETTE_START := 43.15
+const ROULETTE_END := 54.0
+const SLOT_START := 52.80
+const SLOT_END := 57.20
+const COIN_START := 89.55
+const COIN_END := 94.0
+const AFTERGLOW := 2.45
+const DICE_START := 103.43
+const DICE_END := 108.50
+const FINALE_START := 110.0
+const BURNOUT_LENGTH := .58
+
+static func finale(t: float, duration: float) -> Vector2:
+	if t < FINALE_START or duration < FINALE_START+4.0:
+		return Vector2.ZERO
+	var end_rise := duration-BURNOUT_LENGTH
+	var ramp := smoothstep(FINALE_START,end_rise,t)
+	var burn := smoothstep(end_rise,duration-.035,t)
+	return Vector2(ramp*(1.0-burn),burn)
+
+const DUSK_START := 76.331
+const MIDNIGHT := 77.66
+const DAWN_START := 78.293
+const DAWN_PEAK := 79.53
+const PALETTE_END := 80.4
+
+static func day_night(t: float) -> Vector3:
+	if t < DUSK_START or t >= PALETTE_END:
+		return Vector3.ZERO
+	var strength := smoothstep(DUSK_START,DUSK_START+.28,t)*(1.0-smoothstep(DAWN_PEAK,PALETTE_END,t))
+	var night := smoothstep(DUSK_START,MIDNIGHT,t)*(1.0-smoothstep(DAWN_START,DAWN_PEAK,t))
+	return Vector3(strength,night,(t-DUSK_START)*5.4)
+
+
+static func chorus_holds(lyrics: Array) -> Array[Vector3]:
+	var holds: Array[Vector3] = []
+	var refrain := 0
+	for row: Array in lyrics:
+		if row.size()<3:
+			continue
+		var line := str(row[1]).to_lower()
+		if line.count("viva") < 2 or not line.contains("las vegas"):
+			continue
+		refrain += 1
+		for word: Array in row[2]:
+			var written := line.substr(int(word[0]),int(word[1])-int(word[0])).strip_edges().trim_suffix(",")
+			if written != "viva":
+				continue
+			var a := float(word[2])/1000.0
+			var b := float(word[3])/1000.0
+			holds.append(Vector3(a,maxf(a+.40,b),1.0 if refrain==2 else 0.0))
+	return holds
+
+static func stage_light(t: float, holds: Array[Vector3]) -> Vector2:
+	var amount := 0.0
+	var rainbow := 0.0
+	for hold: Vector3 in holds:
+		if t < hold.x or t >= hold.y+AFTERGLOW:
+			continue
+		var hit := smoothstep(hold.x,hold.y,t)*(1.0-smoothstep(hold.y,hold.y+AFTERGLOW,t))
+		amount = maxf(amount,hit)
+		if hold.z>0.0:
+			rainbow = maxf(rainbow,hit)
+	return Vector2(amount,rainbow)
