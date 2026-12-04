@@ -14,7 +14,7 @@ func _audit() -> void:
 				quit(1)
 				return
 			continue
-		for form in range(2):
+		for form in range(1 if mode==Props.WAR else 2):
 			var mesh := Props.mesh_for(mode,"",form)
 			if mesh == null or mesh.get_surface_count() != 1:
 				push_error("Missing song geometry %s/%s" % [mode,form])
@@ -42,10 +42,14 @@ func _audit() -> void:
 	for chunk_index in range(8):
 		Props.decorate(holder,route,Props.VEGAS,chunk_index)
 	assert(holder.get_child_count() == 0, "Vegas uses hand-timed props only")
+	assert(Props.mesh_for(Props.WAR,"gate")==Props.mesh_for(Props.WAR,"tower"))
+	Props.decorate(holder,route,Props.WAR,0)
+	assert(holder.get_child_count()==1,"No incidental War peace-sign model")
+	holder.get_child(0).free()
 	Props.decorate(holder,route,6,0)
 	if holder.get_child_count() != 2 or not holder.find_children("*","CollisionObject3D",true,false).is_empty():
 		push_error("Static scenic draw-call/collision budget exceeded")
 		quit(1)
 		return
-	print("CAMPAIGN PROPS PASS: 40 geometrically distinct static/timed models; no automatic Queen or Vegas props, no colliders. Peak %d triangles per mesh." % peak_triangles)
+	print("CAMPAIGN PROPS PASS: 39 geometrically distinct static/timed models; no automatic Queen or Vegas props, no colliders. Peak %d triangles per mesh." % peak_triangles)
 	quit()

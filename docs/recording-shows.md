@@ -107,6 +107,11 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   soldiers running with a hand on their helmets. They stay off the
   road and never use collision or combat. Separate ranks march on the
   beat only during the chorus responses, never on the shouted calls.
+  Three Undertaker lines reveal different grave markers along the
+  shoulders. A mandatory loop on the next verse is framed by spoked
+  wheels with separate hand rims. Teal wisps rise after the line about
+  taking life, and peaceful protesters line the shoulders from the
+  last verse through the final choruses.
 - **Don't Stop Me Now:** Keeps its hand-built campaign show and existing
   user-provided word-timed captions.
 - Optional rights-cleared captions for a matched recording can be supplied

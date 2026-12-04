@@ -1,11 +1,12 @@
 extends RefCounted
 ## Full-width vertical loop used by fixed-speed Levels. Endless keeps the
 ## existing choose-your-branch loop and bypass.
+const WarWheel = preload("res://scripts/war_wheel.gd")
 const Queen = preload("res://scripts/queen_loop.gd")
 const KIND := "LEVEL VERTICAL LOOP"
 
 static func is_required(kind: String) -> bool:
-	return kind == KIND or kind == Queen.KIND
+	return kind == KIND or kind == Queen.KIND or kind == WarWheel.KIND
 
 static func pitch(u: float) -> float:
 	var phase := TAU * clampf(u,0.0,1.0)

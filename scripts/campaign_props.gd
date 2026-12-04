@@ -4,6 +4,7 @@ const FIRST := 6
 const LAST := 27
 const QUEEN := 15
 const VEGAS := 21
+const WAR := 24
 const EDGE := 101.0
 const PALETTES := {
 	6: ["#b6e8fc", "#5194ff"], 7: ["#f2ac83", "#cb447e"], 8: ["#f5e5bb", "#fe5e93"],
@@ -123,7 +124,7 @@ static func has_mode(mode: int) -> bool:
 static func mesh_for(mode: int, cue_shape: String = "", variant: int = 0) -> Mesh:
 	if not has_mode(mode):
 		return null
-	var key := mode * 2 + posmod(int(MOTIF_ID.get(cue_shape, 0)) + variant, 2)
+	var key := mode*2 + (0 if mode==WAR else posmod(int(MOTIF_ID.get(cue_shape,0))+variant,2))
 	if not _models.has(key):
 		var b := Builder.new(PALETTES[mode])
 		_author(b, mode, key % 2)
@@ -138,7 +139,7 @@ static func mesh_for(mode: int, cue_shape: String = "", variant: int = 0) -> Mes
 static func decorate(parent: Node3D, points: Array[Transform3D], mode: int, index: int) -> void:
 	if points.size() < 2 or not has_mode(mode):
 		return
-	for form in range(2):
+	for form in range(1 if mode==WAR else 2):
 		var gpu := MultiMesh.new()
 		gpu.transform_format = MultiMesh.TRANSFORM_3D
 		gpu.mesh = mesh_for(mode, "", form)
@@ -176,7 +177,7 @@ static func _author(b: Builder, mode: int, form: int) -> void:
 		20: _music(b, form)
 		22: _alive(b, form)
 		23: _noize(b, form)
-		24: _war(b, form)
+		24: _war(b)
 		25: _classic(b, form)
 		26: _bomb(b, form)
 		27: _ymca(b, form)
@@ -412,18 +413,12 @@ static func _noize(b: Builder, form: int) -> void:
 			b.roundy(Vector3(side*.17,side*.18,0.0),Vector3(.48,.53,.49),b.trim,.095,13,orient)
 			b.link(Vector3(side*.07,side*.06,0),Vector3(side*.10,side*.29,.10),.071,b.ink)
 
-static func _war(b: Builder, form: int) -> void:
-	if form == 0: # Broken chain links symbolize restraint breaking.
-		b.ring(Vector3(-.15,.19,.03),Vector3(.41,.75,.58),b.ink,Basis(Vector3.FORWARD,.65)*Basis(Vector3.RIGHT,PI*.5))
-		b.ring(Vector3(.22,-.21,0),Vector3(.39,.75,.58),b.trim,Basis(Vector3.FORWARD,-.71)*Basis(Vector3.RIGHT,PI*.5))
-		for i in range(3): b.sbox(-.28+.21*i,.01,-.1,.09,.06,.08,b.dark,.51*i)
-	else: # Peace symbol held up on a split scaffold.
-		b.ring(Vector3(0,.04,-.12),Vector3(.78,1.0,.78),b.ink)
-		b.link(Vector3(0,-.30,-.14),Vector3(0,.38,-.14),.059,b.trim)
-		b.link(Vector3(0,.015,-.14),Vector3(-.28,-.23,-.14),.056,b.ink)
-		b.link(Vector3(0,.015,-.14),Vector3(.28,-.23,-.14),.056,b.ink)
-		for x: float in [-.27,.27]:
-			b.link(Vector3(x,-.27,0),Vector3(x,-.46,.16),.046,b.dark)
+static func _war(b: Builder) -> void:
+	# Preserve the broken chain motif. Handheld peace signs are reserved
+	# for the ending, never placed by the procedural roadside pool.
+	b.ring(Vector3(-.15,.19,.03),Vector3(.41,.75,.58),b.ink,Basis(Vector3.FORWARD,.65)*Basis(Vector3.RIGHT,PI*.5))
+	b.ring(Vector3(.22,-.21,0),Vector3(.39,.75,.58),b.trim,Basis(Vector3.FORWARD,-.71)*Basis(Vector3.RIGHT,PI*.5))
+	for i in range(3): b.sbox(-.28+.21*i,.01,-.1,.09,.06,.08,b.dark,.51*i)
 
 static func _classic(b: Builder, form: int) -> void:
 	if form == 0: # Street jukebox with stepped chromed arched face and kickplate.

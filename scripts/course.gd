@@ -82,6 +82,7 @@ const QueenTunnel = preload("res://scripts/queen_tunnel.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const QueenOutro = preload("res://scripts/queen_outro.gd")
+const WarWheel = preload("res://scripts/war_wheel.gd")
 const WarOpening = preload("res://scripts/war_opening.gd")
 const CampaignRide = preload("res://scripts/campaign_ride.gd")
 const VegasPerformance = preload("res://scripts/vegas_performance.gd")
@@ -595,7 +596,13 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	mesh_endless_style = style
 	_build_mesh(node, points, start_s, kind, index, step_length)
 	mesh_endless_style = {}
-	if kind==WarOpening.LEDGE_LANDING:
+	if kind==WarWheel.KIND:
+		var wheel := MeshInstance3D.new()
+		wheel.name="WarSpokedWheel"
+		wheel.mesh=WarWheel.make_frame(points,width_for_kind(kind,0.0))
+		wheel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(wheel)
+	elif kind==WarOpening.LEDGE_LANDING:
 		var edge := MeshInstance3D.new()
 		edge.name="WarVerticalLedge"
 		edge.mesh=WarOpening.ledge_face(points[0],width_for_kind(kind,0.0))

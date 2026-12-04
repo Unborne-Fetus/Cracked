@@ -58,6 +58,12 @@ const VegasCrowdFX = preload("res://scripts/vegas_crowd_fx.gd")
 const VegasRouletteFX = preload("res://scripts/vegas_roulette_fx.gd")
 const VegasSlotsFX = preload("res://scripts/vegas_slots_fx.gd")
 const WarOpening = preload("res://scripts/war_opening.gd")
+const WarMemorial = preload("res://scripts/war_memorial_fx.gd")
+const WarWisps = preload("res://scripts/war_wisp_fx.gd")
+const WarProtests = preload("res://scripts/war_protest_fx.gd")
+var war_memorial: Node3D
+var war_wisps: Node3D
+var war_protests: Node3D
 const WarVerse = preload("res://scripts/war_verse.gd")
 var war_verse: Node3D
 const WarOpeningFX = preload("res://scripts/war_opening_fx.gd")
@@ -281,6 +287,12 @@ func _ready() -> void:
 	add_child(war_opening_fx)
 	war_verse = WarVerse.new()
 	add_child(war_verse)
+	war_memorial = WarMemorial.new()
+	add_child(war_memorial)
+	war_wisps = WarWisps.new()
+	add_child(war_wisps)
+	war_protests = WarProtests.new()
+	add_child(war_protests)
 	queen_lyrics = QueenShow.load_lyrics()
 	extras = ExtrasScript.new()
 	add_child(extras)
@@ -2531,12 +2543,17 @@ func _update_campaign_show() -> void:
 	if not is_instance_valid(campaign_fx) or not is_instance_valid(campaign_title):
 		return
 	var score: Dictionary = {}
-	var vegas_completed: bool = course.song_mode_id==VEGAS_MODE and is_instance_valid(song_level) and song_level.complete
-	if course.song_layout and course.song_mode_id != QueenPreview.MODE and not choosing_initial_level and (replay_active or not run_finished or vegas_completed) and not course.song_cues.is_empty():
+	var show_completed: bool = course.song_mode_id in [VEGAS_MODE,WarOpening.MODE] and is_instance_valid(song_level) and song_level.complete
+	if course.song_layout and course.song_mode_id != QueenPreview.MODE and not choosing_initial_level and (replay_active or not run_finished or show_completed) and not course.song_cues.is_empty():
 		score = course.song_cues[0].get("campaign_show",{})
 	var timeline := replay_time if replay_active else run_time
-	war_verse.update_scene(course,score,float(runner.distance),timeline)
-	campaign_fx.update_scene(course,{} if war_verse.visible else score,float(runner.distance),timeline)
+	var distance := float(runner.distance)
+	war_verse.update_scene(course,score,distance,timeline)
+	war_memorial.update_scene(course,score,distance,timeline)
+	war_wisps.update_scene(course,score,distance,timeline)
+	war_protests.update_scene(course,score,distance,timeline)
+	var war_story: bool = war_verse.visible or war_memorial.visible or war_wisps.visible or war_protests.visible
+	campaign_fx.update_scene(course,{} if war_story else score,distance,timeline)
 	war_opening_fx.update_scene(course,score,float(runner.distance),timeline)
 	_update_vegas_performance(score,timeline-float(score.get("pre",0.0)))
 	var cue := CampaignScore.active(score,timeline)
