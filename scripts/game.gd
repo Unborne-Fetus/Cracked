@@ -57,6 +57,8 @@ const VegasFireFX = preload("res://scripts/vegas_fire_fx.gd")
 const VegasCrowdFX = preload("res://scripts/vegas_crowd_fx.gd")
 const VegasRouletteFX = preload("res://scripts/vegas_roulette_fx.gd")
 const VegasSlotsFX = preload("res://scripts/vegas_slots_fx.gd")
+const WarOpeningFX = preload("res://scripts/war_opening_fx.gd")
+var war_opening_fx: Node3D
 const VegasCoinsFX = preload("res://scripts/vegas_coins_fx.gd")
 var vegas_fire_fx: Node3D
 var vegas_crowd_fx: Node3D
@@ -272,6 +274,8 @@ func _ready() -> void:
 	add_child(vegas_coins_fx)
 	vegas_dice_fx = VegasDiceFX.new()
 	add_child(vegas_dice_fx)
+	war_opening_fx = WarOpeningFX.new()
+	add_child(war_opening_fx)
 	queen_lyrics = QueenShow.load_lyrics()
 	extras = ExtrasScript.new()
 	add_child(extras)
@@ -476,6 +480,8 @@ func _restart() -> void:
 				vegas_holds = VegasPerformance.chorus_holds(campaign_lyrics)
 	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll,song_level.master_matches) if _is_song_mode() else {}
 	course.configure_song_sections(mode,song_level.pre_roll,song_level.master_matches)
+	if _is_song_mode() and song_level.master_outro_trim>0.0:
+		course.trim_song_finish(song_level.finish_time())
 	course.song_modifier = SongModifiers.for_mode(mode,song_level.duration,song_level.master_matches) if _track_mods_allowed() and _is_song_mode() else {}
 	if not course.song_modifier.is_empty():
 		course.song_modifier["pre_roll"] = song_level.pre_roll
@@ -965,7 +971,7 @@ func _update_hud() -> void:
 		if active and (song_level.in_pre_roll() or song_level.in_song_intro()):
 			tutorial_label.show()
 			tutorial_label.text = "%s • MUSIC STARTS IN %d" % [song_level.intro_title, ceili(song_level.pre_roll - song_level.pre_elapsed)] if song_level.in_pre_roll() else "%s • OPENING ROUTE" % song_level.intro_title
-		clock_label.text = "SONG  %02d:%05.2f / %02d:%02d" % [int(song_level.elapsed / 60.0), fmod(song_level.elapsed, 60.0), int(song_level.duration / 60.0), int(fmod(song_level.duration, 60.0))]
+		clock_label.text = "SONG  %02d:%05.2f / %02d:%02d" % [int(song_level.elapsed / 60.0), fmod(song_level.elapsed, 60.0), int(song_level.playable_duration() / 60.0), int(fmod(song_level.playable_duration(), 60.0))]
 		distance_label.text = "SPEED  %d %s" % [_speed_display(runner.speed), _speed_units()]
 		record_label.text = "GATES %d  |  HITS %d  |  %d%%" % [runner.clean_gates, runner.hits, mini(100,floori(song_level.progress()*100.0+0.00001))]
 		if song_level.in_pre_roll() and active:
@@ -2360,7 +2366,7 @@ func _next_endless_song() -> void:
 				endless_song_bag[0] = endless_song_bag[-1]
 				endless_song_bag[-1] = swap
 		var candidate: int = endless_song_bag.pop_back()
-		song_level.prepare(candidate-FIRST_SONG_MODE)
+		song_level.prepare(candidate-FIRST_SONG_MODE,false)
 		if song_level.preview:
 			endless_song_available.erase(candidate)
 			continue
@@ -2524,6 +2530,7 @@ func _update_campaign_show() -> void:
 		score = course.song_cues[0].get("campaign_show",{})
 	var timeline := replay_time if replay_active else run_time
 	campaign_fx.update_scene(course,score,float(runner.distance),timeline)
+	war_opening_fx.update_scene(course,score,float(runner.distance),timeline)
 	_update_vegas_performance(score,timeline-float(score.get("pre",0.0)))
 	var cue := CampaignScore.active(score,timeline)
 	if cue.is_empty():

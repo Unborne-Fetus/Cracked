@@ -27,7 +27,7 @@ func _run() -> void:
 	assert(Show.day_night(Show.DAWN_PEAK).y<.05)
 	assert(Show.day_night(Show.MIDNIGHT+.25).z>Show.day_night(Show.MIDNIGHT).z)
 	assert(Show.day_night(Show.PALETTE_END+.01)==Vector3.ZERO)
-	var track_end := 144.864
+	var track_end := 141.864
 	var last_sung_end := float(lyrics[-2][2][-1][3])/1000.0
 	assert(is_equal_approx(last_sung_end,Show.VOCAL_END))
 	var cutoff := last_sung_end+3.0
@@ -55,6 +55,19 @@ func _run() -> void:
 	assert(score["vegas_show"] and score["vegas_left_wins"] is bool and score["vegas_dice_seed"] is int)
 	assert(game.course.song_modifier.is_empty())
 	var pre := float(score["pre"])
+	var song: Node = game.song_level
+	assert(is_equal_approx(song.prepared_clip.get_length()-song.playable_duration(),3.0))
+	assert(absf(song.playable_duration()-track_end)<.06)
+	assert(absf(float(game.course.song_sections[-1]["end"])-pre-track_end)<.06)
+	var finish := float(song.playable_duration())
+	song.resume_at(pre+finish-.20,true)
+	assert(song._volume_db(true)<-10.0 and song._volume_db(false)==-80.0)
+	song.tick(.10,true)
+	assert(not song.complete)
+	song.tick(.13,true)
+	assert(song.complete and is_equal_approx(song.elapsed,finish))
+	song.resume_at(pre,true)
+	assert(song._volume_db(true)==-5.0)
 	for stage: Array in [[Show.FIRE_START+.7,0],[Show.CROWD_START+1.1,1],[Show.ROULETTE_START+1.0,2],[Show.SLOT_START+.15,3],[Show.COIN_START+.8,4],[89.0,5],[Show.DICE_START+.8,6]]:
 		var t := float(stage[0])
 		game.run_time = pre+t

@@ -59,6 +59,7 @@ const FAME_SPEED := 80.0
 var level_index := -1
 var prepared_clip: AudioStream
 var master_matches := false
+var master_outro_trim := 0.0
 var slide_practiced := false
 var steer_practiced := false
 var slide_seconds := 0.0
@@ -170,7 +171,7 @@ static func matches_master(mode: int, clip: AudioStream) -> bool:
 		return false
 	return ctx.finish().hex_encode() == str(MASTER_SHA256[mode])
 
-func prepare(index: int) -> void:
+func prepare(index: int, apply_master_trim: bool = true) -> void:
 	level_index = clampi(index, 0, LEVELS.size() + Catalog.EXTRA_LEVELS.size() - 1)
 	var metadata: Dictionary = metadata_for(level_index)
 	var fallback := float(metadata["preview_seconds"])
@@ -178,9 +179,12 @@ func prepare(index: int) -> void:
 	master_matches = matches_master(level_index+6,prepared_clip)
 	preview = prepared_clip == null or DisplayServer.get_name() == "headless"
 	duration = fallback if prepared_clip == null else prepared_clip.get_length()
+	master_outro_trim = 0.0
 	if duration <= 0.0:
 		preview = true
 		duration = fallback
+	elif master_matches and apply_master_trim:
+		master_outro_trim = clampf(float(metadata.get("master_outro_trim",0.0)),0.0,maxf(0.0,duration-10.0))
 	pre_roll = maxf(0.0, float(metadata.get("pre_roll", 0.0)))
 	intro_seconds = clampf(float(metadata.get("song_intro", 0.0)), 0.0, maxf(0.0, duration - 10.0))
 	intro_title = str(metadata.get("intro_title", ""))
@@ -194,7 +198,7 @@ func _start_at(index: int, music_enabled: bool, timeline: float) -> void:
 		prepare(index)
 	_replace_player()
 	pre_elapsed = clampf(timeline,0.0,pre_roll)
-	elapsed = clampf(timeline-pre_roll,0.0,duration)
+	elapsed = clampf(timeline-pre_roll,0.0,playable_duration())
 	audio_started = false
 	complete = false
 	slide_practiced = false
@@ -209,7 +213,7 @@ func _start_at(index: int, music_enabled: bool, timeline: float) -> void:
 		elif clip is AudioStreamWAV:
 			clip.set("loop_mode", AudioStreamWAV.LOOP_DISABLED)
 		player.stream = clip
-		player.volume_db = -5.0 if music_enabled else -80.0
+		player.volume_db = _volume_db(music_enabled)
 		player.stream_paused = false
 	if pre_elapsed >= pre_roll:
 		_begin_audio()
@@ -233,6 +237,12 @@ func timeline_elapsed() -> float:
 func timeline_duration() -> float:
 	return pre_roll + duration
 
+func playable_duration() -> float:
+	return duration - master_outro_trim
+
+func finish_time() -> float:
+	return pre_roll+playable_duration()
+
 func set_playback_rate(rate: float) -> void:
 	var next := clampf(rate,0.25,1.0)
 	if absf(playback_rate-next)<=0.00001:
@@ -242,9 +252,19 @@ func set_playback_rate(rate: float) -> void:
 	if is_instance_valid(player):
 		player.pitch_scale = playback_rate
 
+func _volume_db(music_enabled: bool) -> float:
+	if not music_enabled:
+		return -80.0
+	if master_outro_trim <= 0.0:
+		return -5.0
+	var finish := playable_duration()
+	var tail := 1.0-smoothstep(finish-.85,finish,elapsed)
+	return -5.0+linear_to_db(maxf(tail,.00018))
+
 func tick(delta: float, music_enabled: bool) -> void:
 	if not running or complete:
 		return
+	var finish := playable_duration()
 	_clock_reseek_cooldown = maxf(0.0,_clock_reseek_cooldown-maxf(0.0,delta))
 	delta *= playback_rate
 	if not audio_started:
@@ -257,10 +277,10 @@ func tick(delta: float, music_enabled: bool) -> void:
 		# Preview can consume fractional remainder; real playback has just started.
 		delta = maxf(0.0, delta - consumed) if preview else 0.0
 	if preview:
-		elapsed = minf(duration, elapsed + delta)
-		complete = elapsed >= duration
+		elapsed = minf(finish, elapsed + delta)
+		complete = elapsed >= finish
 	else:
-		player.volume_db = -5.0 if music_enabled else -80.0
+		player.volume_db = _volume_db(music_enabled)
 		if player.stream_paused:
 			return
 		if player.playing:
@@ -271,24 +291,24 @@ func tick(delta: float, music_enabled: bool) -> void:
 			# A persistent large offset cannot be repaired by the bounded
 			# clock integrator. Re-seek the music, never teleport the rider.
 			# Reject stale/frozen samples and throttle unsupported backends.
-			if confirmed and _clock_reseek_cooldown <= 0.0 and reading <= duration+0.1:
+			if confirmed and _clock_reseek_cooldown <= 0.0 and reading <= finish+0.1:
 				var observed := maxf(0.0,reading+clampf(mix_age,0.0,0.10)-clampf(latency,0.0,0.50))
 				if absf(observed-elapsed)>3.0:
-					player.seek(clampf(elapsed,0.0,duration))
+					player.seek(clampf(elapsed,0.0,finish))
 					_reset_clock_observation()
 					_clock_reseek_cooldown = 2.0
 					# The decoder seek is asynchronous on Web. Gameplay must
 					# keep advancing while the audio backend catches up.
-					elapsed = minf(duration,elapsed+maxf(delta,0.0))
-					complete = elapsed >= duration
+					elapsed = minf(finish,elapsed+maxf(delta,0.0))
+					complete = elapsed >= finish
 					return
-			elapsed = clampf(_position_from_observation(elapsed,reading,mix_age,latency,delta,confirmed),0.0,duration)
-			complete = elapsed >= duration
+			elapsed = clampf(_position_from_observation(elapsed,reading,mix_age,latency,delta,confirmed),0.0,finish)
+			complete = elapsed >= finish
 		elif not player.stream_paused:
 			_reset_clock_observation()
 			# Keep the level usable on devices with blocked audio playback.
-			elapsed = minf(duration, elapsed + delta)
-			complete = elapsed >= duration
+			elapsed = minf(finish, elapsed + delta)
+			complete = elapsed >= finish
 
 # Require a short sequence of advancing decoder readings before accepting a
 # persistent moderate offset. Repeated samples between mixer blocks are normal.
@@ -377,7 +397,7 @@ func stop() -> void:
 	playback_rate = 1.0
 
 func progress() -> float:
-	return clampf(elapsed / maxf(duration, 0.01), 0.0, 1.0)
+	return clampf(elapsed / maxf(playable_duration(), 0.01), 0.0, 1.0)
 
 func cue_name() -> String:
 	var cue := 0

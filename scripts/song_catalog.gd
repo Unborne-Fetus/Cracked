@@ -565,6 +565,7 @@ const EXTRA_LEVELS := [
     "file": "viva_las_vegas",
     "speed": 76,
     "preview_seconds": 144.864,
+    "master_outro_trim": 3.0,
     "gap": 29,
     "offset": 27,
     "theme": 15,

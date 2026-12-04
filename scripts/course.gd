@@ -82,6 +82,7 @@ const QueenTunnel = preload("res://scripts/queen_tunnel.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const QueenOutro = preload("res://scripts/queen_outro.gd")
+const WarOpening = preload("res://scripts/war_opening.gd")
 const CampaignRide = preload("res://scripts/campaign_ride.gd")
 const VegasPerformance = preload("res://scripts/vegas_performance.gd")
 const VegasLaunch = preload("res://scripts/vegas_launch.gd")
@@ -656,6 +657,8 @@ func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: 
 		for i in range(STEPS+1):
 			straight.append(Transform3D(frame,-frame.z*float(i)*step_length))
 		return straight
+	if CampaignRide.is_kind(kind) and str(section.get("campaign_ride",{}).get("chart",""))=="war_exchange":
+		return WarOpening.points(_orientation(kind,0.0,start_yaw,start_yaw),start_s,step_length,STEPS,song_time_at,float(section.get("pre_roll",0.0)))
 	if CampaignRide.is_kind(kind):
 		return CampaignRide.points(kind,_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS,section.get("campaign_ride",{}))
 	var queen := bool(section.get("queen_opening",false))
@@ -2472,6 +2475,15 @@ func configure_song_sections(mode_id: int, pre_roll: float = 0.0, master_matches
 	if route.is_empty():
 		route = TUTORIAL_COURSE if tutorial_layout else (FAME_COURSE if fame_layout else SONG_COURSE)
 	song_sections = SongChoreography.build(mode_id,song_duration,song_intro_duration,song_cues,route,pre_roll,master_matches)
+
+# Keep the source clock, cue positions and checkpoint anchors intact;
+# shorten only the playable outro and leave the normal visual runout.
+func trim_song_finish(at: float) -> void:
+	if at >= song_duration or song_sections.is_empty():
+		return
+	while song_sections.size()>1 and float(song_sections[-1]["start"])>=at:
+		song_sections.pop_back()
+	song_sections[-1]["end"] = at
 
 func _song_section_end(index: int) -> float:
 	if not song_sections.is_empty() and index >= 0 and index < song_sections.size():

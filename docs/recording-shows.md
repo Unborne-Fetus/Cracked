@@ -27,7 +27,7 @@ bundled recording as the reference, rather than choosing lyrics on title alone.
 | Kickstart My Heart | Mötley Crüe — bundled 4:43 master (release untagged) | 282.70 | 9 |
 | Great Balls of Fire | Jerry Lee Lewis (catalog credit) — bundled 2:33 master; release unverified | 153.36 | 9 |
 | Can't Stop the Music | Village People — original soundtrack-tagged 3:40 game master | 219.90 | 9 |
-| Viva Las Vegas | Elvis Presley - 2:25 bundled soundtrack recording (release master unconfirmed) | 144.86 | 9 |
+| Viva Las Vegas | Elvis Presley - 2:25 bundled soundtrack recording (release master unconfirmed, playable outro shortened) | 141.86 | 9 |
 | Keep Yourself Alive | Queen - 3:48 bundled studio-length recording (remaster unconfirmed) | 227.63 | 9 |
 | Cum On Feel the Noize | Quiet Riot - 4:49 bundled cover recording (Metal Health era; remaster unconfirmed) | 288.65 | 9 |
 | War | Edwin Starr - 3:21 bundled Motown-length recording (issue and mix unconfirmed) | 201.06 | 9 |
@@ -69,7 +69,7 @@ is a collider. Queen's detailed track and sculptures are unchanged.
 | Viva Las Vegas | 7.08–20.50: Hotel-strip boulevard; 60.40–68.10: Jackpot carousel bank; 113.55–127.90: Fireworks descent to the last sign |
 | Keep Yourself Alive | 12.64–23.10: Rising guitar terraces; 135.79–141.20: Solo halo outside sweep; 195.16–208.80: Emerald lifeline arcade |
 | Cum On Feel the Noize | 5.05–17.80: Bass compression rollers; 97.88–108.60: Amplifier canyon descent; 273.05–282.10: Feedback switchback after the speaker loop |
-| War | 8.45–20.50: Call and response reversal; 74.00–80.20: Response beacon outer bank; 179.86–190.90: Gentle release across the clear horizon |
+| War | 6.85–22.60: Call and response banks; 74.00–80.20: Response beacon outer bank; 179.86–190.90: Gentle release across the clear horizon |
 | Old Time Rock and Roll | 24.90–35.30: Broad jukebox practice turn; 65.57–73.50: Vintage boulevard practice rollers; 114.96–127.60: Sax passage, easy grade rise |
 | Sexbomb | 32.02–45.40: Secret-code S-curves; 78.80–89.10: Tile-run funk reversal; 195.48–209.90: Violet turntable arcade finale |
 | YMCA | 15.82–28.75: Parade formation rising avenue; 48.15–65.65: Disco square banked carousel; 232.62–239.05: Formation fan into the celebration loop |
@@ -82,7 +82,8 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   The EPiC-specific [timing reference](https://www.lyricdown.com/lrc/elvis-presley-burning-love-epic-version-27762711)
   was used for numeric phrase cues only. The ordinary studio single's lyric
   timing is not used.
-- **Viva Las Vegas:** Uses the bundled 144.864-second Elvis recording.
+- **Viva Las Vegas:** Uses the bundled 144.864-second Elvis recording. The playable
+  outro ends three seconds earlier with a short fade.
   A twelve-second waveform comparison matched the
   [Elvis 30 #1 Hits (Expanded Edition) preview](https://music.apple.com/us/album/elvis-30-1-hits-expanded-edition/1609685063)
   strongly, without assuming an exact pressing. Captions use the lyrics
@@ -97,6 +98,9 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   outro. Roulette and slots only appear at their
   hand-timed cues, never as repeated roadside scenery or on other tracks.
   The machines are scenic, never interactive.
+- **War:** The opening exchange gives the recording two left/right
+  banking responses and low amber/cyan shoulder beacons. The rest of
+  the level retains its earlier route.
 - **Don't Stop Me Now:** Keeps its hand-built campaign show and existing
   user-provided word-timed captions.
 - Optional rights-cleared captions for a matched recording can be supplied

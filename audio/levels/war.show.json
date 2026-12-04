@@ -90,12 +90,13 @@
   ],
   "rides": [
     {
-      "start": 8.45,
-      "end": 20.5,
+      "start": 6.85,
+      "end": 22.6,
+      "chart": "war_exchange",
       "form": "switchback",
       "strength": 1.05,
       "side": -1,
-      "label": "Call and response reversal"
+      "label": "Call and response banks"
     },
     {
       "start": 74.0,
