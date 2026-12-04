@@ -98,9 +98,9 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   outro. Roulette and slots only appear at their
   hand-timed cues, never as repeated roadside scenery or on other tracks.
   The machines are scenic, never interactive.
-- **War:** The drumroll rides a flat straight. The bike detaches at
-  4.66 s, floats over the first call, and retethers with an impact at
-  6.06 s. The opening exchange then banks left/right with amber/cyan
+- **War:** The drumroll rides a flat upper deck. The bike rides off
+  the lip at 4.88 s without rising, hangs above a lower deck on the
+  call, and drops onto it at the 6.02 s response. The opening exchange then banks left/right with amber/cyan
   shoulder beacons. Supplied captions are line-synced, with the first
   call, response and accent individually timed. The next verse cuts
   between families carrying children, adults mourning alone, and

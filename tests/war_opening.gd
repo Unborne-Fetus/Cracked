@@ -22,14 +22,27 @@ func _audit() -> void:
 	assert(Lyrics.sung_characters(War.FIRST_HUH+.05,Lyrics.caption_window(War.FIRST_HUH+.05,captions))>=6)
 	var runner: Node3D = game.runner
 	var song: Node = game.song_level
-	for t: float in [0.8,2.0,4.35,War.RELEASE+.08,War.FIRST_CALL+.10,War.SLAM_DIVE+.14,War.FIRST_HUH-.03,War.FIRST_HUH+.005,War.FIRST_HUH+.12]:
+	var lip: float = game.course.song_distance_at(pre+War.RELEASE)
+	game.course.stream(lip,game.course.song_velocity_at(pre+War.RELEASE))
+	var upper: Transform3D = game.course.surface_frame(lip-.05,0.0)
+	var lower: Transform3D = game.course.surface_frame(lip+.05,0.0)
+	assert(absf(upper.origin.y-lower.origin.y-War.DROP_HEIGHT)<.025)
+	assert(game.course.has_distance(lip+.05))
+	assert(game.course.find_children("WarVerticalLedge","MeshInstance3D",true,false).size()==1)
+	var high: float = upper.origin.y+game.course.origin_shift.y
+	for t: float in [0.8,2.0,4.35,War.RELEASE-.012,War.RELEASE+.008,War.FIRST_CALL+.10,War.SLAM_DIVE+.14,War.FIRST_HUH-.03,War.FIRST_HUH+.005,War.FIRST_HUH+.12]:
 		var at: float = game.course.song_distance_at(pre+t)
 		game.course.stream(at,game.course.song_velocity_at(pre+t))
 		song.elapsed=t-.01
 		game._physics_process(.01)
 		var frame: Transform3D = game.course.surface_frame(runner.distance,runner.lane)
 		var offset := (runner.position-frame.origin).dot(frame.basis.y)
-		assert(game.course.section_name(runner.distance)==War.DRUM_STRAIGHT)
+		assert(War.is_flat(game.course.section_name(runner.distance)))
+		var world_y: float = runner.position.y+game.course.origin_shift.y
+		if t<War.SLAM_DIVE:
+			assert(absf(world_y-high)<.1,"bike must not rise above the upper deck")
+		if t>=War.FIRST_HUH:
+			assert(absf(world_y-(high-War.DROP_HEIGHT))<.1)
 		assert(absf(frame.basis.z.y)<.002 and absf(frame.basis.x.y)<.002)
 		assert(runner.is_grounded()==(t<War.RELEASE or t>=War.FIRST_HUH))
 		assert(absf(offset-maxf(War.suspension(t),0.0))<.15)
@@ -72,5 +85,5 @@ func _audit() -> void:
 	game.war_opening_fx.update_scene(game.course,{"mode":21},game.runner.distance,War.CALLS[0]+.20)
 	assert(not game.war_opening_fx.visible)
 	game.free()
-	print("WAR OPENING PASS: flat drumroll, timed detach and slam, captions, alternating banks and physical support")
+	print("WAR OPENING PASS: flat upper deck, timed ledge and lower-deck slam, captions, alternating banks and physical support")
 	quit()

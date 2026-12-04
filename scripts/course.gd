@@ -340,7 +340,12 @@ func _width_at_distance(kind: String, u: float, distance: float) -> float:
 	return width_for_kind(kind,u)
 
 func chunk_index_at(distance: float) -> int:
-	return clampi(chunk_starts.bsearch(maxf(0.0, distance), false) - 1, 0, maxi(0, next_index - 1))
+	var index := clampi(chunk_starts.bsearch(maxf(0.0, distance), false) - 1, 0, maxi(0, next_index - 1))
+	# At the exact lip, a rider on the audio cue already uses the lower deck.
+	if song_layout and song_mode_id==WarOpening.MODE and index+1<next_index and index+1<song_sections.size():
+		if distance>=chunk_starts[index+1] and str(song_sections[index+1]["kind"])==WarOpening.LEDGE_LANDING:
+			return index+1
+	return index
 
 func bank_length(kind: String, planned_speed: float) -> float:
 	if kind in SWEEP_TRACKS:
@@ -572,6 +577,8 @@ func _build_chunk(index: int, planned_speed: float = 22.0) -> void:
 		demanding_sections += 1
 	else:
 		demanding_sections = maxi(0, demanding_sections - 1)
+	if kind == WarOpening.LEDGE_LANDING:
+		tail -= Vector3.UP*WarOpening.DROP_HEIGHT
 	var absolute_origin := tail + origin_shift
 	if replay_recipes.size() < REPLAY_CHUNK_LIMIT:
 		replay_recipes.append({"index": index, "start": start_s, "length": length, "kind": kind, "origin": absolute_origin, "points": points, "layout": layout.duplicate(true), "endless_style": endless_style.duplicate(true)})
@@ -588,7 +595,13 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	mesh_endless_style = style
 	_build_mesh(node, points, start_s, kind, index, step_length)
 	mesh_endless_style = {}
-	if not style.is_empty():
+	if kind==WarOpening.LEDGE_LANDING:
+		var edge := MeshInstance3D.new()
+		edge.name="WarVerticalLedge"
+		edge.mesh=WarOpening.ledge_face(points[0],width_for_kind(kind,0.0))
+		edge.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(edge)
+	elif not style.is_empty():
 		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
 	elif song_layout and index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
 		QueenTunnel.decorate(node,points,start_s,step_length,self,float(song_sections[index].get("pre_roll",0.0)))
@@ -651,7 +664,7 @@ func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: 
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
 	if kind == VegasLaunch.KIND:
 		return VegasLaunch.points(_orientation(kind,0.0,start_yaw,start_yaw),start_s,step_length,STEPS,song_time_at,float(section.get("pre_roll",0.0)))
-	if kind in [VegasPerformance.SLOT_STRAIGHT,WarOpening.DRUM_STRAIGHT]:
+	if kind==VegasPerformance.SLOT_STRAIGHT or WarOpening.is_flat(kind):
 		var frame := _orientation(kind,0.0,start_yaw,start_yaw)
 		var straight: Array[Transform3D] = []
 		for i in range(STEPS+1):
@@ -774,7 +787,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 	if song_layout:
 		var authored: Array[Dictionary] = []
 		var count := _song_section_count()
-		if index >= count-1 or index < 1 or kind==WarOpening.DRUM_STRAIGHT:
+		if index >= count-1 or index < 1 or WarOpening.is_flat(kind):
 			return authored
 		if index<song_sections.size():
 			var reserved: Dictionary = song_sections[index]
@@ -1211,7 +1224,7 @@ func _shortcut_lift(index: int, kind: String, local_s: float, across: float) -> 
 	return 0.0
 
 func _terrain_lift(index: int, kind: String, local_s: float, across: float) -> float:
-	if kind in SPECIAL_TRACKS or kind in [VegasPerformance.SLOT_STRAIGHT,WarOpening.DRUM_STRAIGHT]:
+	if kind in SPECIAL_TRACKS or kind==VegasPerformance.SLOT_STRAIGHT or WarOpening.is_flat(kind):
 		return 0.0
 	var shortcut := _shortcut_lift(index, kind, local_s, across)
 	# Alternate grade on major climbs: distribute the elevation change

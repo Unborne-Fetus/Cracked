@@ -1383,7 +1383,7 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	if score_airborne:
 		var airborne_road: Transform3D = course.call("surface_frame",next_s,next_lane,1)
 		height = scripted_lift
-		vertical_speed = (height-inherited_height)/maxf(delta,.0001)
+		vertical_speed = (height-inherited_height)/maxf(delta,.0001) if was_scripted else 0.0
 		air_time = (air_time if was_scripted else 0.0)+delta
 		air_basis = airborne_road.basis.rotated(airborne_road.basis.y,-steering_heading).orthonormalized()
 		air_velocity = -air_basis.z*fixed_speed+air_basis.y*vertical_speed
