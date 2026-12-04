@@ -9,6 +9,8 @@ const ROULETTE_START := 43.15
 const ROULETTE_END := 54.0
 const SLOT_START := 52.80
 const SLOT_END := 57.20
+const SLOT_STRAIGHT := "VEGAS CASINO STRAIGHT"
+const LOOP_PREFERRED := 85.5
 const COIN_START := 89.55
 const COIN_END := 94.0
 const AFTERGLOW := 2.45
@@ -16,6 +18,16 @@ const DICE_START := 103.43
 const DICE_END := 108.50
 const FINALE_START := 110.0
 const BURNOUT_LENGTH := .58
+
+static func reserve_casino_straight(sections: Array[Dictionary], pre: float) -> void:
+	# Keep the whole approach and the fixed roadside anchor on the same
+	# straight grade, without moving lyric cues, timing or checkpoints.
+	for section: Dictionary in sections:
+		if float(section["end"])-pre <= SLOT_START or float(section["start"])-pre >= SLOT_END+1.0:
+			continue
+		if not bool(section.get("checkpoint",false)) and not section.has("campaign_ride"):
+			section["kind"] = SLOT_STRAIGHT
+			section["set_piece"] = "CASINO STRAIGHT"
 
 static func finale(t: float, duration: float) -> Vector2:
 	if t < FINALE_START or duration < FINALE_START+4.0:

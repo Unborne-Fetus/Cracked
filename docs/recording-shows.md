@@ -88,8 +88,10 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   strongly, without assuming an exact pressing. Captions use the lyrics
   supplied for this project and aligned word timings. The launch dip,
   bonfire mounds, Lady dancers, sustained neon, roulette sign, paired
-  slots, trailing coin shower, shoulder dice, and light show are tied to its own
-  clock. The final refrains build the sky and track lights to a burnout
+  slots, one-inch rear-wheel coin curtain, shoulder dice, and light show are tied to its own
+  clock. The casino straight keeps both cabinets visible; the required
+  loop comes later, between the day/night lights and the coin shower.
+  The final refrains build the sky and track lights to a burnout
   at the end of the level. Roulette and slots only appear at their
   hand-timed cues, never as repeated roadside scenery or on other tracks.
   The machines are scenic, never interactive.

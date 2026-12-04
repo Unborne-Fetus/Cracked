@@ -1,6 +1,7 @@
 extends SceneTree
 const Game = preload("res://scripts/game.gd")
 const Show = preload("res://scripts/vegas_performance.gd")
+const Loop = preload("res://scripts/level_loop.gd")
 const Lyrics = preload("res://scripts/queen_show.gd")
 
 func _initialize() -> void:
@@ -78,6 +79,54 @@ func _run() -> void:
 	game._update_vegas_performance({},0.0)
 	assert(game.course.line_mat.albedo_color==Color.WHITE)
 	assert(game.vegas_stage_light==Vector2.ZERO and game.vegas_palette==Vector3.ZERO and game.vegas_finale==Vector2.ZERO and not game.vegas_slots_fx.visible)
+	var clear_views := await _check_casino_sightlines(game,score,pre)
+	assert(clear_views == 336)
 	game.free()
-	print("VEGAS PERFORMANCE PASS: word-timed captions, gold/rainbow holds, real phase dispatch, random run side and clean reset")
+	print("VEGAS PERFORMANCE PASS: word-timed captions, gold/rainbow holds, real phase dispatch, random run side, clean reset, and 336 cabinet sightlines")
 	quit()
+
+
+func _check_casino_sightlines(game: Node3D, score: Dictionary, pre: float) -> int:
+	# Regression for the old loop at 54.93–57.85 s hiding the cabinets.
+	var loops := 0
+	for section: Dictionary in game.course.song_sections:
+		if Loop.is_required(str(section["kind"])):
+			loops += 1
+			assert(float(section["start"])-pre >= 81.0)
+			assert(float(section["end"])-pre <= Show.COIN_START)
+	assert(loops == 1)
+	var checked := 0
+	game.song_level.complete = false
+	game.run_finished = false
+	for t: float in [52.90,53.50,54.15,54.95,55.40,56.35,57.10]:
+		var at: float = game.course.song_distance_at(pre+t)
+		game.course.stream(at,game.course.song_velocity_at(pre+t))
+		await physics_frame
+		await process_frame
+		game.run_time = pre+t
+		game.runner.reset_run(game.course,at)
+		game.runner.speed = game.course.song_velocity_at(pre+t)
+		game._update_vegas_performance(score,t)
+		assert(game.vegas_slots_fx.visible)
+		assert(game.course.section_name(at)==Show.SLOT_STRAIGHT)
+		for fp: bool in [false,true]:
+			for lane: float in [-18.0,0.0,18.0]:
+				game.runner.lane = lane
+				game.runner.position = game.course.surface_frame(at,lane).origin
+				game.first_person = fp
+				game.camera_rotation_ready = false
+				game.camera_arm_ready = false
+				game._update_camera(1.0/60.0)
+				var camera: Camera3D = game.view_camera
+				for cabinet: Node3D in game.vegas_slots_fx.machines:
+					# Extremal reel positions and the header, not just the prop's origin.
+					for sample: Vector3 in [Vector3(-19,48,13),Vector3(19,48,13),Vector3(0,76,14),Vector3(0,24,13)]:
+						var point := cabinet.to_global(sample)
+						var ray := PhysicsRayQueryParameters3D.create(camera.global_position,point,1)
+						var hit := game.get_world_3d().direct_space_state.intersect_ray(ray)
+						assert(hit.is_empty(),"cabinet covered at %s s in lane %s" % [t,lane])
+						var local := camera.to_local(point)
+						var limit := -local.z*tan(deg_to_rad(camera.fov*.5))
+						assert(local.z<0.0 and absf(local.x)<limit*1.60 and absf(local.y)<limit,"cabinet framed outside camera at %s s" % t)
+						checked += 1
+	return checked

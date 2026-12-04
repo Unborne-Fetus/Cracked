@@ -83,6 +83,7 @@ const LevelLoop = preload("res://scripts/level_loop.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const QueenOutro = preload("res://scripts/queen_outro.gd")
 const CampaignRide = preload("res://scripts/campaign_ride.gd")
+const VegasPerformance = preload("res://scripts/vegas_performance.gd")
 const VegasLaunch = preload("res://scripts/vegas_launch.gd")
 const CampaignProps = preload("res://scripts/campaign_props.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
@@ -649,6 +650,12 @@ func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: 
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
 	if kind == VegasLaunch.KIND:
 		return VegasLaunch.points(_orientation(kind,0.0,start_yaw,start_yaw),start_s,step_length,STEPS,song_time_at,float(section.get("pre_roll",0.0)))
+	if kind == VegasPerformance.SLOT_STRAIGHT:
+		var frame := _orientation(kind,0.0,start_yaw,start_yaw)
+		var straight: Array[Transform3D] = []
+		for i in range(STEPS+1):
+			straight.append(Transform3D(frame,-frame.z*float(i)*step_length))
+		return straight
 	if CampaignRide.is_kind(kind):
 		return CampaignRide.points(kind,_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS,section.get("campaign_ride",{}))
 	var queen := bool(section.get("queen_opening",false))
@@ -1201,7 +1208,7 @@ func _shortcut_lift(index: int, kind: String, local_s: float, across: float) -> 
 	return 0.0
 
 func _terrain_lift(index: int, kind: String, local_s: float, across: float) -> float:
-	if kind in SPECIAL_TRACKS:
+	if kind in SPECIAL_TRACKS or kind == VegasPerformance.SLOT_STRAIGHT:
 		return 0.0
 	var shortcut := _shortcut_lift(index, kind, local_s, across)
 	# Alternate grade on major climbs: distribute the elevation change

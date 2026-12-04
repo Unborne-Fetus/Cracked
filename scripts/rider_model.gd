@@ -177,6 +177,15 @@ func set_first_person(enabled: bool) -> void:
 
 # The cycle is an independent visual rig; no new collision body or forces.
 # All coordinates are local to the current rider surface frame (-Z forward).
+func coin_tail_frame() -> Transform3D:
+	var frame := lightcycle.global_transform.orthonormalized()
+	var rear := 0.0
+	for wheel_index in [1,2]:
+		var wheel := cycle_forks[wheel_index]
+		rear = maxf(rear,(wheel.global_position-frame.origin).dot(frame.basis.z)+0.52)
+	frame.origin += frame.basis.z*rear
+	return frame
+
 func _build_lightcycle() -> void:
 	lightcycle=Node3D.new()
 	lightcycle.name="Lightcycle"

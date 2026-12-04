@@ -2542,7 +2542,9 @@ func _update_vegas_performance(score: Dictionary, t: float) -> void:
 	vegas_crowd_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.CROWD_START and t < VegasPerformance.CROWD_END)
 	vegas_roulette_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.ROULETTE_START and t < VegasPerformance.ROULETTE_END)
 	vegas_slots_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.SLOT_START and t < VegasPerformance.SLOT_END,bool(score.get("vegas_left_wins",false)))
-	vegas_coins_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.COIN_START and t < VegasPerformance.COIN_END)
+	var coins_active := enabled and t >= VegasPerformance.COIN_START and t < VegasPerformance.COIN_END
+	var tail: Transform3D = runner.rider_model.coin_tail_frame() if coins_active else Transform3D.IDENTITY
+	vegas_coins_fx.update_scene(course,distance,t,coins_active,float(runner.lane),tail)
 	vegas_dice_fx.update_scene(course,distance,t,enabled and t >= VegasPerformance.DICE_START and t < VegasPerformance.DICE_END,int(score.get("vegas_dice_seed",0)))
 	var light := VegasPerformance.stage_light(t,vegas_holds) if enabled else Vector2.ZERO
 	if light != vegas_stage_light and is_instance_valid(reactive_sky):

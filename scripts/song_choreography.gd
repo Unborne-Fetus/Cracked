@@ -9,6 +9,7 @@ const QueenOpening = preload("res://scripts/queen_opening.gd")
 const QueenLoop = preload("res://scripts/queen_loop.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
 const CampaignRide = preload("res://scripts/campaign_ride.gd")
+const VegasPerformance = preload("res://scripts/vegas_performance.gd")
 const VegasLaunch = preload("res://scripts/vegas_launch.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const QueenOutro = preload("res://scripts/queen_outro.gd")
@@ -313,7 +314,11 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 		CampaignRide.compose(sections,score,duration,pre_roll,intro)
 	if master_matches and mode == VegasLaunch.MODE:
 		VegasLaunch.apply_sections(sections,duration,pre_roll)
-	LevelLoop.require_every_level(sections,intro,pre_roll,duration)
+		VegasPerformance.reserve_casino_straight(sections,pre_roll)
+	# Give the casino cue a clear road. The master-matched Vegas loop now
+	# sits after the day/night lighting and before the coin shower.
+	var loop_preference := pre_roll+VegasPerformance.LOOP_PREFERRED if master_matches and mode==VegasLaunch.MODE else -1.0
+	LevelLoop.require_every_level(sections,intro,pre_roll,duration,loop_preference)
 	if mode == 22:
 		_place_lifelines(sections,duration,intro,pre_roll)
 	return sections

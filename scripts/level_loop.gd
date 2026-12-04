@@ -25,7 +25,7 @@ static func points(base: Basis, step_length: float, steps: int) -> Array[Transfo
 			position += (-base.z).rotated(base.x,midpoint) * step_length
 	return result
 
-static func require_every_level(sections: Array[Dictionary], intro: float, pre: float, duration: float) -> void:
+static func require_every_level(sections: Array[Dictionary], intro: float, pre: float, duration: float, preferred_time: float = -1.0) -> void:
 	var has_loop := false
 	for section: Dictionary in sections:
 		if str(section["kind"]) == "LOOP ROUTE":
@@ -36,7 +36,7 @@ static func require_every_level(sections: Array[Dictionary], intro: float, pre: 
 		return
 	# Songs without an authored loop get one on an ordinary musical
 	# phrase beyond the intro. Keep checkpoint seams and cue accents.
-	var preferred := lerpf(maxf(pre,intro),duration,0.40)
+	var preferred := preferred_time if preferred_time >= 0.0 else lerpf(maxf(pre,intro),duration,0.40)
 	var best: Dictionary = {}
 	var best_score := INF
 	for section: Dictionary in sections:
