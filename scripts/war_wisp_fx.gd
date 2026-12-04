@@ -5,7 +5,7 @@ const END := 136.24
 const ROWS := 6
 const SEGMENTS := 9
 const SPACING := 41.0
-const MARGIN := 17.0
+const MARGIN := 21.0
 const MAX_INSTANCES := ROWS*2*SEGMENTS
 
 var active_positions := PackedVector3Array()
@@ -35,7 +35,7 @@ func _ready() -> void:
 
 static func _point(base: Vector3, across: Vector3, along: Vector3, age: float, u: float, phase: float, side: float) -> Vector3:
 	var curl := sin(u*TAU*.87+phase+age*1.7)-sin(phase+age*1.7)
-	var y := .44+age*(12.2+1.6*cos(phase))+u*(4.5+3.3*age)
+	var y := .44+age*(20.2+2.7*cos(phase))+u*(8.5+6.3*age)
 	return base + across*side*(u*(1.75+age*1.6)+curl*(.8+.5*u)) + along*(sin(u*4.6+phase)*1.3*u+age*1.8) + Vector3.UP*y
 
 func update_scene(course: Node3D, score: Dictionary, distance: float, timeline: float) -> void:
@@ -68,10 +68,10 @@ func update_scene(course: Node3D, score: Dictionary, distance: float, timeline: 
 				var b := _point(base,frame.basis.x,-frame.basis.z,age,u,phase,side)
 				var line := b-a
 				var orientation := Basis(Quaternion(Vector3.UP,line.normalized()))
-				var thickness := lerpf(1.1,.14,pow(u,.65))
+				var thickness := lerpf(2.32,.34,pow(u,.65))
 				_pool.set_instance_transform(count,Transform3D(orientation.scaled_local(Vector3(thickness,line.length()*1.45,thickness)),(a+b)*.5))
 				var tint := Color("#6bb0b4").lerp(Color("#b3b8c4"),u*.79)
-				tint.a = intensity*lerpf(.55,.10,u)
+				tint.a = intensity*lerpf(.76,.16,u)
 				_pool.set_instance_color(count,tint)
 				count += 1
 				a = b

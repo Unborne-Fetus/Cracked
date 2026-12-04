@@ -1,6 +1,7 @@
 extends SceneTree
 const Game = preload("res://scripts/game.gd")
 const Lyrics = preload("res://scripts/queen_show.gd")
+const Song = preload("res://scripts/song_level.gd")
 const War = preload("res://scripts/war_opening.gd")
 
 func _initialize() -> void:
@@ -13,7 +14,13 @@ func _audit() -> void:
 	game._restart()
 	game.set_process(false)
 	game.set_physics_process(false)
-	assert(game.song_level.master_matches)
+	assert(game.song_level.master_matches and game.song_level.master_wall_clock)
+	# Reproduce the captured 4.20 s interval with a stalled simulation:
+	# the audible master is at 4.57, not the old physics reading of 3.47.
+	assert(absf(Song.master_clock_position(3.47,.3706,4200000,1.0,201.064)-4.5706)<1e-4)
+	assert(is_equal_approx(Song.master_clock_position(6.0,4.57,1600000,1.0,201.064),6.17))
+	# Resumed epoch uses the held offset, not the pre-pause elapsed wall time.
+	assert(is_equal_approx(Song.master_clock_position(6.17,6.17,100000,1.0,201.064),6.27))
 	var score: Dictionary=game.course.song_cues[0]["campaign_show"]
 	var pre := float(score["pre"])
 	var captions := Lyrics.load_for_stem("war")

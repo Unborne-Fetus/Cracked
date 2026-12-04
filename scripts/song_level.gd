@@ -60,6 +60,9 @@ var level_index := -1
 var prepared_clip: AudioStream
 var master_matches := false
 var master_outro_trim := 0.0
+var master_wall_clock := false
+var _master_epoch_usec := 0
+var _master_epoch_pos := 0.0
 var slide_practiced := false
 var steer_practiced := false
 var slide_seconds := 0.0
@@ -177,6 +180,10 @@ func prepare(index: int, apply_master_trim: bool = true) -> void:
 	var fallback := float(metadata["preview_seconds"])
 	prepared_clip = _load_clip(str(metadata["file"]))
 	master_matches = matches_master(level_index+6,prepared_clip)
+	# War has sub-frame choreography on this specific mastered recording.
+	# On Web the clip plays on the audio thread, even when render/physics
+	# drops frames. Decoder readings may trail the audible playback.
+	master_wall_clock = master_matches and apply_master_trim and bool(metadata.get("master_wall_clock",false))
 	preview = prepared_clip == null or DisplayServer.get_name() == "headless"
 	duration = fallback if prepared_clip == null else prepared_clip.get_length()
 	master_outro_trim = 0.0
@@ -224,6 +231,14 @@ func _begin_audio() -> void:
 	audio_started = true
 	if not preview:
 		player.play(elapsed)
+		_start_master_epoch(Time.get_ticks_usec())
+
+func _start_master_epoch(now_usec: int) -> void:
+	_master_epoch_pos = elapsed
+	_master_epoch_usec = now_usec
+
+static func master_clock_position(previous: float, origin: float, since_usec: int, rate: float, finish: float) -> float:
+	return clampf(maxf(previous,origin+maxi(since_usec,0)*.000001*rate),0.0,finish)
 
 func in_pre_roll() -> bool:
 	return not audio_started and pre_elapsed < pre_roll
@@ -284,6 +299,10 @@ func tick(delta: float, music_enabled: bool) -> void:
 		if player.stream_paused:
 			return
 		if player.playing:
+			if master_wall_clock:
+				elapsed = master_clock_position(elapsed,_master_epoch_pos,Time.get_ticks_usec()-_master_epoch_usec,playback_rate,finish)
+				complete = elapsed >= finish
+				return
 			var reading := player.get_playback_position()
 			var confirmed := observe_audio_clock(reading,delta)
 			var mix_age := AudioServer.get_time_since_last_mix()*playback_rate
@@ -384,6 +403,11 @@ func set_paused(value: bool) -> void:
 	if running and not preview and audio_started:
 		if player.stream_paused != value:
 			_reset_clock_observation()
+			if master_wall_clock:
+				var now_usec := Time.get_ticks_usec()
+				if value and player.playing:
+					elapsed = master_clock_position(elapsed,_master_epoch_pos,now_usec-_master_epoch_usec,playback_rate,playable_duration())
+				_start_master_epoch(now_usec)
 		player.stream_paused = value
 
 func stop() -> void:

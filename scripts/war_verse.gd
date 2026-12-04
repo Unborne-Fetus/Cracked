@@ -11,9 +11,9 @@ const SOLDIERS := 43.95
 const END := 48.26
 const ROWS := 3
 const ROW_GAP := 103.0
-const ROAD_MARGIN := 13.0
-const SCALE := 5.2
-const AHEAD := 85.0
+const ROAD_MARGIN := 18.0
+const SCALE := 8.2
+const AHEAD := 77.0
 const WALK_SPEED := 11.3
 const MARCH_SPEED := 5.8
 const BEAT_SECONDS := 60.0/108.11
@@ -129,7 +129,7 @@ func update_scene(course: Node3D, score: Dictionary, distance: float, timeline: 
 			if forward.length_squared()<.05:
 				forward=Vector3.FORWARD
 			forward=forward.normalized()
-			var facing := forward.rotated(up,-side*(1.20 if active==Scene.MOURNING else .25))
+			var facing := forward.rotated(up,-side*(1.20 if active==Scene.MOURNING else .42))
 			var actor_basis := Basis(facing.cross(up).normalized(),up,-facing)
 			var size := SCALE+float(posmod(slot,3))*.23
 			actor.global_transform=Transform3D(actor_basis.scaled_local(Vector3.ONE*size),frame.origin)

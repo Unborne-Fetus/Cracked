@@ -691,6 +691,7 @@ const EXTRA_LEVELS := [
     "artist": "Edwin Starr",
     "file": "war",
     "speed": 99,
+    "master_wall_clock": true,
     "preview_seconds": 201.038,
     "gap": 22,
     "offset": 30,

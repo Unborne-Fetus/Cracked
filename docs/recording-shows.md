@@ -99,8 +99,9 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   hand-timed cues, never as repeated roadside scenery or on other tracks.
   The machines are scenic, never interactive.
 - **War:** The drumroll rides a flat upper deck. The bike rides off
-  the lip at 4.88 s without rising, hangs above a lower deck on the
-  call, and drops onto it at the 6.02 s response. The opening exchange then banks left/right with amber/cyan
+  the lip at 4.81 s without rising, hangs above a lower deck on the
+  call, and drops onto it at the 6.02 s response. This master uses an elapsed playback epoch so
+  frame-rate drops cannot delay the cues behind the audio. The opening exchange then banks left/right with amber/cyan
   shoulder beacons. Supplied captions are line-synced, with the first
   call, response and accent individually timed. The next verse cuts
   between families carrying children, adults mourning alone, and

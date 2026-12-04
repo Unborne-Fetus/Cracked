@@ -4,8 +4,8 @@ extends RefCounted
 const MODE := 24
 const DRUM_STRAIGHT := "WAR DRUMROLL STRAIGHT"
 const LEDGE_LANDING := "WAR LOWER DECK"
-const RELEASE := 4.88
-const FIRST_CALL := 4.94
+const RELEASE := 4.81
+const FIRST_CALL := 4.86
 const SLAM_DIVE := 5.86
 const FIRST_HUH := 6.02
 const DROP_HEIGHT := 50.0

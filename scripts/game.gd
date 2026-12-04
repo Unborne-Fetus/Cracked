@@ -2552,7 +2552,8 @@ func _update_campaign_show() -> void:
 	war_memorial.update_scene(course,score,distance,timeline)
 	war_wisps.update_scene(course,score,distance,timeline)
 	war_protests.update_scene(course,score,distance,timeline)
-	var war_story: bool = war_verse.visible or war_memorial.visible or war_wisps.visible or war_protests.visible
+	var war_intro := int(score.get("mode",0))==WarOpening.MODE and timeline-float(score.get("pre",0.0))<WarOpening.START
+	var war_story: bool = war_intro or war_verse.visible or war_memorial.visible or war_wisps.visible or war_protests.visible
 	campaign_fx.update_scene(course,{} if war_story else score,distance,timeline)
 	war_opening_fx.update_scene(course,score,float(runner.distance),timeline)
 	_update_vegas_performance(score,timeline-float(score.get("pre",0.0)))

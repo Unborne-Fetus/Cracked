@@ -3,11 +3,11 @@ extends Node3D
 const MODE := 24
 const WINDOWS: Array[Vector2] = [Vector2(71.44,73.83),Vector2(115.75,117.99),Vector2(159.96,163.11)]
 const FORMS := 4
-const ROWS := 16
+const ROWS := 12
 const BANDS := 2
-const SPACING := 26.0
+const SPACING := 34.0
 const MIN_AHEAD := 70.0
-const SETBACK := 11.0
+const SETBACK := 18.0
 const MAX_STONES := ROWS*BANDS*2
 var active_positions := PackedVector3Array()
 var batches: Array[MultiMesh] = []
@@ -114,14 +114,14 @@ func update_scene(course: Node3D, score: Dictionary, distance: float, timeline: 
 				var frame: Transform3D = course.call("surface_frame",at,side*width)
 				var seed := posmod(identifier*17+37*shoulder+13*band,89)
 				var form := posmod(seed+band,FORMS)
-				var factor := 1.02+float(seed%19)*.058
+				var factor := 2.6+float(seed%19)*.13
 				var place := frame.origin+frame.basis.x*side*(SETBACK+float(band)*10.0+float(seed%5)*.84)+frame.basis.y*.06
 				var stance := frame.basis.rotated(frame.basis.y,PI*.64*side+float(seed%7-3)*.045)
 				stance = stance.rotated(stance.z,float(seed%7-3)*.026)
 				var size := Vector3(factor*(.90+float(seed%5)*.09),factor*(.85+float(seed%9)*.058),factor)
 				var batch := batches[form]
 				batch.set_instance_transform(counts[form],Transform3D(stance.scaled_local(size),place))
-				var tone := .76+float(seed%13)*.02
+				var tone := .86+float(seed%13)*.016
 				batch.set_instance_color(counts[form],Color(tone,tone,tone+.02))
 				counts[form] += 1
 				active_positions.append(place)

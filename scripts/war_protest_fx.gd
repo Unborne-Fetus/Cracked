@@ -6,7 +6,7 @@ const MODE := 24
 const BEGIN := 176.31
 const PAIRS := 4
 const SPACING := 100.0
-const MARGIN := 33.0
+const MARGIN := 43.0
 var actors: Array[Node3D] = []
 var active_positions := PackedVector3Array()
 
@@ -49,7 +49,7 @@ func update_scene(course: Node3D, score: Dictionary, distance: float, timeline: 
 			forward=Vector3.BACK
 		forward=forward.normalized()
 		var basis := Basis(forward.cross(Vector3.UP),Vector3.UP,-forward).orthonormalized()
-		var size := 5.8+float(posmod(i+row,3))*.4
+		var size := 8.6+float(posmod(i+row,3))*.55
 		actor.global_transform=Transform3D(basis.scaled_local(Vector3.ONE*size),frame.origin)
 		Protester.pose(actor,t-BEGIN,float(i)*.137)
 		actor.show()
