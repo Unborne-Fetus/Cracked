@@ -31,11 +31,24 @@ func _run() -> void:
 	game.set_process(false)
 	game.set_physics_process(false)
 	assert(game.song_level.master_matches, "Queen show uses the bundled master")
+	var lyrics: Array = game.queen_lyrics
+	assert(lyrics.size() == 74, "All 72 supplied lines plus two clear cues are present")
+	assert(Show.caption(0.049, lyrics).is_empty())
+	assert(Show.caption(0.06, lyrics).begins_with("Tonight"))
+	assert(Show.caption(34.72, lyrics).contains("shooting star"))
+	assert(Show.caption(38.75, lyrics).contains("laws of gravity"))
+	assert(Show.caption(88.46, lyrics).contains("Mars"))
+	assert(Show.caption(138.0, lyrics).is_empty(), "Hide lyrics during the guitar solo")
+	assert(not Show.caption(150.0, lyrics).is_empty(), "Lyrics resume after the solo")
+	assert(not Show.caption(204.0, lyrics).is_empty())
+	assert(Show.caption(208.0, lyrics).is_empty(), "No stale text after the outro")
 	for local: float in [35.6, 45.0, 52.0, 59.7, 89.0, 94.0]:
 		game.run_time = game.song_level.pre_roll + local
 		game.runner.distance = game.course.song_distance_at(game.run_time)
 		game.course.stream(game.runner.distance, game.course.song_velocity_at(game.run_time))
 		game._update_queen_opening()
+		if local == 35.6:
+			assert(game.queen_caption.visible and game.queen_caption.text.contains("shooting star"))
 		var visual: bool = local in [35.6, 45.0, 52.0, 89.0]
 		assert(game.queen_race_fx.visible == visual, "stage visibility at %s" % local)
 		if local == 45.0:

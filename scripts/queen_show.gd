@@ -13,7 +13,7 @@ const LYRICS_PATH := "res://audio/levels/dont_stop_me_now.lrc"
 # Only supplied cue excerpts, until a timed lyric file is present.
 const CUE_CAPTIONS := [
 	[8.5, 13.0, "I feel alive"],
-	[34.71, 38.72, "Superstar"],
+	[34.71, 38.72, "Shooting star"],
 	[38.72, 42.69, "Defying the laws of gravity"],
 	[42.69, 47.0, "Racing car"],
 	[51.95, 55.5, "Burning through the sky"],

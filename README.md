@@ -157,6 +157,6 @@ gravity loop, racing stretch, and Mars launch. For a performance clip that you
 have permission to distribute, prepare the sky projection with
 `python3 tools/prepare_queen_opening_video.py clip.mp4 --start CLIP_TIME --song-time SONG_TIME`.
 Set both to matching points in the clip and recording. The game only uses the
-silent frames and hides them during the opening blackout. For full timed captions,
-supply a rights-cleared LRC file at `audio/levels/dont_stop_me_now.lrc`. Without
-these optional assets the sky uses the planet alone and the HUD shows cue excerpts.
+silent frames and hides them during the opening blackout. The bundled line-by-line captions are authored in
+`audio/levels/dont_stop_me_now.lrc` against the recording clock. The performance
+clip is separate: without it the sky uses the planet alone.

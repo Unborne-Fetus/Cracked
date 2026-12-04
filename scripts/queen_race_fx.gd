@@ -132,8 +132,8 @@ func reset_view() -> void:
 	built_row = -1000
 	built_extent = -1000
 
-func update_scene(course: Node3D, runner: Node3D, distance: float, recording_time: float, active: bool, superstar: bool, racing: bool, burning: bool, rockets: bool = false) -> void:
-	if not active or not (superstar or racing or burning or rockets) or not is_instance_valid(course) or not is_instance_valid(runner):
+func update_scene(course: Node3D, runner: Node3D, distance: float, recording_time: float, active: bool, shooting_stars: bool, racing: bool, burning: bool, rockets: bool = false) -> void:
+	if not active or not (shooting_stars or racing or burning or rockets) or not is_instance_valid(course) or not is_instance_valid(runner):
 		reset_view()
 		return
 	show()
@@ -141,7 +141,7 @@ func update_scene(course: Node3D, runner: Node3D, distance: float, recording_tim
 	for i in range(STAR_COUNT):
 		var star := stars[i]
 		star.hide()
-		if not superstar:
+		if not shooting_stars:
 			continue
 		var phase := fposmod(recording_time * (0.80 + float(i % 5) * 0.09) + float(i) * 0.147, 1.0)
 		var ahead := 215.0 + float(i % 5) * 18.0 - phase * 161.0
