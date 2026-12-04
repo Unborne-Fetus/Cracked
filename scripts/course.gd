@@ -80,6 +80,7 @@ const SongPortals = preload("res://scripts/song_portals.gd")
 const QueenOpening = preload("res://scripts/queen_opening.gd")
 const QueenTunnel = preload("res://scripts/queen_tunnel.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
+const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -570,7 +571,7 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
 	elif song_layout and index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
 		QueenTunnel.decorate(node,points,start_s,step_length,self,float(song_sections[index].get("pre_roll",0.0)))
-	elif song_layout and not LevelLoop.is_required(kind):
+	elif song_layout and not LevelLoop.is_required(kind) and not QueenAscent.is_section(kind):
 		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
 		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
 		if not phrase.is_empty():
@@ -613,6 +614,10 @@ func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: 
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
 	var queen := bool(section.get("queen_opening",false))
 	var pre := float(section.get("pre_roll",0.0))
+	if QueenAscent.is_section(kind):
+		var window := QueenAscent.window(song_duration,pre)
+		var climb_length := song_distance_at(window.y)-song_distance_at(window.x)
+		return QueenAscent.points(kind,_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS,climb_length)
 	var authored := not section.is_empty() and not song_cues.is_empty()
 	# Keep unusual banks, checkpoint approaches and opening practice intact.
 	if bool(section.get("checkpoint",false)) or float(section.get("start",0.0)) < song_intro_duration or is_extreme_bank(kind) or kind in SPECIAL_TRACKS or is_sustained_roll(kind):
@@ -724,7 +729,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			return authored
 		if index<song_sections.size():
 			var reserved: Dictionary = song_sections[index]
-			if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+			if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
 				return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
@@ -2173,7 +2178,7 @@ func loop_mesh_sweep(from_pos: Vector3,to_pos: Vector3,all_roads: bool=false) ->
 
 func near_loop(distance: float, reach: float = 24.0) -> bool:
 	for at in [maxf(0.0,distance-reach),distance,distance+reach]:
-		if has_distance(at) and (section_name(at) == "LOOP ROUTE" or LevelLoop.is_required(section_name(at))):
+		if has_distance(at) and (section_name(at) == "LOOP ROUTE" or LevelLoop.is_required(section_name(at)) or QueenAscent.is_section(section_name(at))):
 			return true
 	return false
 
@@ -2294,7 +2299,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		return {}
 	if index<song_sections.size():
 		var reserved: Dictionary = song_sections[index]
-		if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+		if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
 			return {}
 	var kind := str(song_modifier.get("hazard",""))
 	var length := known_length

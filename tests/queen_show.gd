@@ -37,6 +37,13 @@ func _run() -> void:
 	assert(Show.caption(0.06, lyrics).begins_with("Tonight"))
 	assert(Show.caption(34.72, lyrics).contains("shooting star"))
 	assert(Show.caption(38.75, lyrics).contains("laws of gravity"))
+	var karaoke := Show.caption_window(35.1, lyrics)
+	assert(Show.sung_characters(35.1, karaoke) < Show.sung_characters(37.9, karaoke))
+	var reveal := Show.caption_window(Show.EXPLODE, lyrics)
+	var final_word := str(reveal[2]).find("explode")
+	assert(Show.sung_characters(Show.EXPLODE-0.001, reveal) == final_word)
+	assert(Show.sung_characters(Show.EXPLODE+0.001, reveal) > final_word)
+
 	assert(Show.caption(88.46, lyrics).contains("Mars"))
 	assert(Show.caption(138.0, lyrics).is_empty(), "Hide lyrics during the guitar solo")
 	assert(not Show.caption(150.0, lyrics).is_empty(), "Lyrics resume after the solo")
@@ -48,7 +55,7 @@ func _run() -> void:
 		game.course.stream(game.runner.distance, game.course.song_velocity_at(game.run_time))
 		game._update_queen_opening()
 		if local == 35.6:
-			assert(game.queen_caption.visible and game.queen_caption.text.contains("shooting star"))
+			assert(game.queen_caption.visible and game.queen_caption.get_parsed_text().contains("shooting star"))
 		var visual: bool = local in [35.6, 45.0, 52.0, 89.0]
 		assert(game.queen_race_fx.visible == visual, "stage visibility at %s" % local)
 		if local == 45.0:
@@ -72,6 +79,20 @@ func _run() -> void:
 	game.run_time = game.song_level.pre_roll + Show.EXPLODE + Show.BLAST_DURATION + 0.01
 	game._update_queen_opening()
 	assert(game.queen_blast_age < 0.0, "The sky must return to normal")
+	for stage: Array in [
+		[Show.FIRE + 0.4, false],
+		[Show.TRACK_FIRE - 0.02, false],
+		[Show.TRACK_FIRE + 1.0, true],
+		[Show.THIRD_LIGHT + 0.33, false],
+		[Show.THIRD_LIGHT_END + 0.01, false],
+		[106.0, false],
+	]:
+		game.run_time = game.song_level.pre_roll + float(stage[0])
+		game.runner.distance = game.course.song_distance_at(game.run_time)
+		game.course.stream(game.runner.distance, game.course.song_velocity_at(game.run_time))
+		game._update_queen_opening()
+		assert(game.queen_track_fire.visible == bool(stage[1]), "Track fire belongs only to the third refrain")
+		assert(game.queen_light_fx.visible == (float(stage[0]) == Show.THIRD_LIGHT+0.33), "White rider and lasers belong only to third speed-of-light cue")
 	assert(not game.queen_opening_fx.video_visible, "No media was supplied")
 	game.free()
 	print("PASS: Queen recording clock, actual stage dispatch, paced boost and caption timing")

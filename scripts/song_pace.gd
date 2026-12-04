@@ -6,6 +6,7 @@ const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 const QueenOpening = preload("res://scripts/queen_opening.gd")
 
 const QueenShow = preload("res://scripts/queen_show.gd")
+const QueenWallPace = preload("res://scripts/queen_wall_pace.gd")
 
 static func build(mode: int, duration: float, mean_speed: float, cues: Array, pre_roll: float = 0.0, master_matches: bool = true, queen_show: bool = true) -> Dictionary:
 	var profile := AudioProfile.profile_mode(mode,duration-pre_roll,master_matches)
@@ -40,6 +41,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 		var knots := [0.0,QueenOpening.reveal_start(),QueenOpening.reveal_end(),QueenOpening.launch_start(),QueenOpening.launch_start()+2.0,QueenOpening.launch_start()+4.0,QueenOpening.launch_start()+6.0,QueenOpening.safe_end(),QueenOpening.safe_end()+2.0]
 		if queen_show:
 			knots.append_array([QueenShow.LIGHT, QueenShow.PEAK, QueenShow.LIGHT_END, QueenShow.BOOST_END])
+			knots.append_array(QueenWallPace.time_knots())
 		for at: float in knots:
 			var knot := pre_roll+at*factor
 			if knot>0.001 and knot<duration-0.001:
@@ -74,7 +76,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 			elif at<QueenOpening.safe_end()+2.0:
 				speeds[i]=lerpf(QueenOpening.velocity_factor(QueenOpening.safe_end()),speeds[i],smoothstep(QueenOpening.safe_end(),QueenOpening.safe_end()+2.0,at))
 			if queen_show:
-				speeds[i] *= QueenShow.pace(at)
+				speeds[i] = QueenWallPace.factor(at, speeds[i] * QueenShow.pace(at))
 	var area := 0.0
 	for i in range(times.size()-1):
 		area += (times[i+1]-times[i])*(speeds[i]+speeds[i+1])*0.5

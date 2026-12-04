@@ -8,6 +8,7 @@ const RoadScore = preload("res://scripts/song_road_score.gd")
 const QueenOpening = preload("res://scripts/queen_opening.gd")
 const QueenLoop = preload("res://scripts/queen_loop.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
+const QueenAscent = preload("res://scripts/queen_ascent.gd")
 # Track fingerprints: each song owns its steering rhythm, obstacle vocabulary,
 # low-energy breathing shapes and high-energy set-piece shapes. All lane values
 # are normalized to the authored safe offset; these are design signatures, not
@@ -302,6 +303,7 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 		QueenOpening.apply_sections(sections,duration,pre_roll)
 		if master_matches:
 			QueenLoop.apply_sections(sections,duration,pre_roll)
+			QueenAscent.apply_sections(sections,duration,pre_roll)
 	LevelLoop.require_every_level(sections,intro,pre_roll,duration)
 	if mode == 22:
 		_place_lifelines(sections,duration,intro,pre_roll)

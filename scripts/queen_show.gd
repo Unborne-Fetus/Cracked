@@ -12,6 +12,10 @@ const MARS_END := 93.06
 # On the last sung word of the buildup, not on the opening of the line.
 const EXPLODE := 103.92
 const BLAST_DURATION := 5.15
+const TRACK_FIRE := 149.14
+const TRACK_FIRE_END := 157.89
+const THIRD_LIGHT := TRACK_FIRE_END
+const THIRD_LIGHT_END := 160.05
 
 static func blast_age(t: float) -> float:
 	var age := t - EXPLODE
@@ -32,11 +36,15 @@ static func pace(t: float) -> float:
 	return 1.0 + 0.35 * smoothstep(LIGHT, PEAK, t) * (1.0 - smoothstep(LIGHT_END, BOOST_END, t))
 
 static func caption(t: float, lyrics: Array) -> String:
+	var span := caption_window(t, lyrics)
+	return "" if span.is_empty() else str(span[2])
+
+static func caption_window(t: float, lyrics: Array) -> Array:
 	if lyrics.is_empty():
 		for row: Array in CUE_CAPTIONS:
 			if t >= float(row[0]) and t < float(row[1]):
-				return str(row[2])
-		return ""
+				return row
+		return []
 	var lo := 0
 	var hi := lyrics.size()
 	while lo < hi:
@@ -46,8 +54,38 @@ static func caption(t: float, lyrics: Array) -> String:
 		else:
 			hi = mid
 	if lo == 0 or t - float(lyrics[lo-1][0]) >= 9.0:
-		return ""
-	return str(lyrics[lo-1][1])
+		return []
+	var start := float(lyrics[lo-1][0])
+	var finish := minf(start+9.0, float(lyrics[lo][0])) if lo < lyrics.size() else start+9.0
+	return [start, finish, str(lyrics[lo-1][1])]
+
+static func sung_characters(t: float, span: Array) -> int:
+	if span.is_empty():
+		return 0
+	var start := float(span[0])
+	var finish := float(span[1])
+	var line := str(span[2])
+	if t < start or line.is_empty():
+		return 0
+	# Use known internal vocal anchors on lines with named events. Most
+	# lines have a line timestamp only, so interpolate their karaoke fill.
+	var next_mark := -1.0
+	var split_at := -1
+	if is_equal_approx(start, 0.05):
+		next_mark = 1.65
+		split_at = line.find("I'm")
+	elif is_equal_approx(start, 38.06):
+		next_mark = 38.72
+		split_at = line.find("defying")
+	elif is_equal_approx(start, 101.47):
+		next_mark = EXPLODE
+		split_at = line.find("explode")
+	var pace_end := finish - minf(0.25,(finish-start)*0.09)
+	if split_at > 0 and next_mark > start and next_mark < finish:
+		if t < next_mark:
+			return clampi(int(remap(t,start,next_mark,0.0,float(split_at)))+1,1,split_at)
+		return clampi(int(remap(t,next_mark,maxf(pace_end,next_mark+0.01),float(split_at),float(line.length())))+1,split_at,line.length())
+	return clampi(int(remap(t,start,maxf(pace_end,start+0.01),0.0,float(line.length())))+1,1,line.length())
 
 static func load_lyrics() -> Array:
 	if not FileAccess.file_exists(LYRICS_PATH):

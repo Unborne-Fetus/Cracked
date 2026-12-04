@@ -3,6 +3,7 @@ extends Node3D
 
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
+const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const START_SPEED := 22.0
 const MIN_SPEED := 7.0
 const RESTART_ACCEL := 12.0
@@ -1310,8 +1311,9 @@ func _step_lunar_flight(delta: float, old_frame: Transform3D, next_frame: Transf
 
 func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float, modifier: Dictionary = {}, song_time: float = 0.0, maneuverability: float = 1.0) -> void:
 	speed = fixed_speed
-	var required_loop := LevelLoop.is_required(str(course.call("section_name",distance)))
-	var lunar := not required_loop and str(modifier.get("steering","")) == "lunar"
+	var section: String = course.call("section_name",distance)
+	var fixed_surface := LevelLoop.is_required(section) or QueenAscent.is_section(section)
+	var lunar := not fixed_surface and str(modifier.get("steering","")) == "lunar"
 	if not lunar:
 		grounded = true
 		lunar_flight = false
@@ -1334,9 +1336,9 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	var base: Transform3D = course.call("sample", distance)
 	var screen_right := (-base.basis.z).cross(Vector3.UP).normalized()
 	var alignment := frame.basis.x.dot(screen_right)
-	if required_loop:
-		# Both loop cameras use track-right; world-horizontal steer would
-		# reverse on the inverted half despite the stable screen-right.
+	if fixed_surface:
+		# Vertical set-piece cameras use track-right, unlike the ordinary
+		# world-horizontal convention which reverses on an inverted loop.
 		screen_steer_sign = 1.0
 	elif absf(alignment) > 0.18:
 		screen_steer_sign = signf(alignment)

@@ -36,15 +36,22 @@ const SongDirector = preload("res://scripts/song_director.gd")
 const QueenOpeningFX = preload("res://scripts/queen_opening_fx.gd")
 const QueenPreview = preload("res://scripts/queen_opening.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
+const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const GamePreview = preload("res://scripts/game_preview.gd")
 var preview_poll_left := 0.0
 var browser_preview_enabled := false
 var preview_initial_status := ""
 const QueenShow = preload("res://scripts/queen_show.gd")
 const QueenRaceFX = preload("res://scripts/queen_race_fx.gd")
+const QueenTrackFire = preload("res://scripts/queen_track_fire.gd")
+const QueenLightFX = preload("res://scripts/queen_light_fx.gd")
 var queen_opening_fx: Node3D
 var queen_race_fx: Node3D
-var queen_caption: Label
+var queen_track_fire: Node3D
+var queen_light_fx: Node3D
+var queen_caption: RichTextLabel
+var queen_caption_line := ""
+var queen_caption_yellow := -1
 var queen_lyrics: Array = []
 var queen_blast_age := -1.0
 const SongPace = preload("res://scripts/song_pace.gd")
@@ -219,6 +226,10 @@ func _ready() -> void:
 	add_child(queen_opening_fx)
 	queen_race_fx = QueenRaceFX.new()
 	add_child(queen_race_fx)
+	queen_track_fire = QueenTrackFire.new()
+	add_child(queen_track_fire)
+	queen_light_fx = QueenLightFX.new()
+	add_child(queen_light_fx)
 	queen_lyrics = QueenShow.load_lyrics()
 	extras = ExtrasScript.new()
 	add_child(extras)
@@ -701,9 +712,10 @@ func _update_camera(delta: float) -> void:
 	orbit_visual_pitch = lerpf(orbit_visual_pitch,orbit_pitch,orbit_alpha)
 	orbit_visual_zoom = lerpf(orbit_visual_zoom,orbit_zoom,orbit_alpha)
 	slide_eye_height = lerpf(slide_eye_height, 0.85 if actively_sliding else 1.55, 1.0 - exp(-delta * 10.0))
-	# A full vertical loop requires a track-relative pitch/horizon in the
-	# cockpit too; the ordinary world-up camera clamps before vertical.
-	if first_person and LevelLoop.is_required(course.section_name(player_s)):
+	# Vertical set pieces use the road frame; the ordinary world-up
+	# cockpit camera clamps before vertical.
+	var section: String = course.section_name(player_s)
+	if first_person and (LevelLoop.is_required(section) or QueenAscent.is_section(section)):
 		camera_track_s = player_s
 		view_camera.position = pos + up * (slide_eye_height + 0.30) + forward * 0.68
 		var look := (forward - up * 0.20).normalized()
@@ -1290,13 +1302,17 @@ func _create_hud() -> void:
 	layer.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	queen_caption = _label("", 23, Color.WHITE)
+	queen_caption = RichTextLabel.new()
+	queen_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	queen_caption.scroll_active = false
+	queen_caption.add_theme_font_size_override("normal_font_size", 23)
+	queen_caption.add_theme_color_override("default_color", Color.WHITE)
 	root.add_child(queen_caption)
 	queen_caption.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	queen_caption.offset_left = 12
 	queen_caption.offset_right = -12
 	queen_caption.offset_top = 65
-	queen_caption.offset_bottom = 101
+	queen_caption.offset_bottom = 127
 	queen_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	queen_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	queen_caption.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.10))
@@ -2404,11 +2420,21 @@ func _update_queen_opening() -> void:
 	queen_race_fx.update_scene(course, runner.avatar, runner.distance, t, showing,
 		t >= QueenShow.STARS and t < 38.72, t >= QueenShow.RACE and t < QueenShow.FIRE,
 		t >= QueenShow.FIRE and t < QueenShow.LIGHT, t >= QueenShow.MARS and t < QueenShow.MARS_END)
+	queen_track_fire.update_scene(course, runner.distance, t, showing and t >= QueenShow.TRACK_FIRE and t < QueenShow.TRACK_FIRE_END)
+	queen_light_fx.update_scene(course, runner.rider_model, runner.distance, t, showing and t >= QueenShow.THIRD_LIGHT and t < QueenShow.THIRD_LIGHT_END)
 	_update_queen_blast(t, pre, showing)
 	if is_instance_valid(queen_caption):
-		var line := QueenShow.caption(t, queen_lyrics) if showing else ""
-		if queen_caption.text != line:
-			queen_caption.text = line
+		var span := QueenShow.caption_window(t, queen_lyrics) if showing else []
+		var line := str(span[2]) if not span.is_empty() else ""
+		var yellow := QueenShow.sung_characters(t, span)
+		if queen_caption_line != line or queen_caption_yellow != yellow:
+			queen_caption_line = line
+			queen_caption_yellow = yellow
+			queen_caption.clear()
+			queen_caption.push_color(Color("#ffe35f"))
+			queen_caption.add_text(line.left(yellow))
+			queen_caption.pop()
+			queen_caption.add_text(line.substr(yellow))
 		queen_caption.visible = not line.is_empty()
 
 # Sky-only display, with no physical object, shake, or whole-screen flash.
