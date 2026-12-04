@@ -18,6 +18,7 @@ const DICE_START := 103.43
 const DICE_END := 108.50
 const FINALE_START := 110.0
 const BURNOUT_LENGTH := .58
+const WHITEOUT_LEAD := 3.20
 
 static func reserve_casino_straight(sections: Array[Dictionary], pre: float) -> void:
 	# Keep the whole approach and the fixed roadside anchor on the same
@@ -36,6 +37,14 @@ static func finale(t: float, duration: float) -> Vector2:
 	var ramp := smoothstep(FINALE_START,end_rise,t)
 	var burn := smoothstep(end_rise,duration-.035,t)
 	return Vector2(ramp*(1.0-burn),burn)
+
+# A separate late exposure curve keeps the long build gradual, then
+# washes to near-white once before the half-second power-down.
+static func finale_bloom(t: float, duration: float) -> float:
+	if duration < FINALE_START+4.0:
+		return 0.0
+	var peak := duration-BURNOUT_LENGTH
+	return smoothstep(peak-WHITEOUT_LEAD,peak,t)*(1.0-smoothstep(peak,duration-.035,t))
 
 const DUSK_START := 76.331
 const MIDNIGHT := 77.66

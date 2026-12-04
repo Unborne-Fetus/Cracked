@@ -69,6 +69,7 @@ var vegas_holds: Array[Vector3] = []
 var vegas_stage_light := Vector2.ZERO
 var vegas_palette := Vector3.ZERO
 var vegas_finale := Vector2.ZERO
+var vegas_finale_bloom := 0.0
 var campaign_fx: Node3D
 var campaign_title: Label
 var campaign_lyrics: Array = []
@@ -2555,11 +2556,15 @@ func _update_vegas_performance(score: Dictionary, t: float) -> void:
 		vegas_palette = palette
 		reactive_sky.set_shader_parameter("vegas_day_night",palette)
 	var final_light := VegasPerformance.finale(t,float(score.get("duration",0.0))) if enabled else Vector2.ZERO
+	var bloom := VegasPerformance.finale_bloom(t,float(score.get("duration",0.0))) if enabled else 0.0
 	if enabled or vegas_finale != Vector2.ZERO or course.line_mat.albedo_color != Color.WHITE:
-		course.set_vegas_track_lights(light.x,light.y,final_light,t)
+		course.set_vegas_track_lights(light.x,light.y,final_light,t,bloom)
 	if final_light != vegas_finale and is_instance_valid(reactive_sky):
 		vegas_finale = final_light
 		reactive_sky.set_shader_parameter("vegas_finale",final_light)
+	if bloom != vegas_finale_bloom and is_instance_valid(reactive_sky):
+		vegas_finale_bloom = bloom
+		reactive_sky.set_shader_parameter("vegas_bloom",bloom)
 
 
 

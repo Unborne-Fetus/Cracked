@@ -32,6 +32,11 @@ func _run() -> void:
 	assert(Show.finale(130.0,track_end).x>Show.finale(120.0,track_end).x)
 	assert(Show.finale(track_end-0.59,track_end).x>.99)
 	assert(Show.finale(track_end,track_end).x<.01 and Show.finale(track_end,track_end).y>.99)
+	var peak := track_end-Show.BURNOUT_LENGTH
+	assert(Show.finale_bloom(peak-3.3,track_end)==0.0)
+	assert(Show.finale_bloom(peak-0.4,track_end)>.93)
+	assert(is_equal_approx(Show.finale_bloom(peak,track_end),1.0))
+	assert(Show.finale_bloom(track_end,track_end)==0.0)
 	var game := Game.new()
 	root.add_child(game)
 	game.set_process(false)
@@ -69,8 +74,11 @@ func _run() -> void:
 	assert(game.vegas_stage_light.y>.95)
 	game._update_vegas_performance(score,Show.MIDNIGHT)
 	assert(game.vegas_palette.y>.95)
+	game._update_vegas_performance(score,peak)
+	assert(game.vegas_finale_bloom>.99 and game.course.line_mat.albedo_color.get_luminance()>1.9)
+	assert(float(game.reactive_sky.get_shader_parameter("vegas_bloom"))>.99)
 	game._update_vegas_performance(score,track_end)
-	assert(game.vegas_finale.y>.99)
+	assert(game.vegas_finale.y>.99 and game.vegas_finale_bloom==0.0)
 	game.song_level.complete = true
 	game.run_finished = true
 	game.run_time = pre+track_end

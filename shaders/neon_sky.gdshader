@@ -8,6 +8,7 @@ uniform float sky_variant = 0.0;
 uniform vec2 vegas_lighting = vec2(0.0);
 uniform vec3 vegas_day_night = vec3(0.0);
 uniform vec2 vegas_finale = vec2(0.0);
+uniform float vegas_bloom : hint_range(0.0,1.0) = 0.0;
 uniform float queen_blast_age = -1.0;
 uniform vec3 queen_blast_heading = vec3(0.0, 0.0, -1.0);
 uniform vec3 queen_heading = vec3(0.0);
@@ -339,6 +340,9 @@ void sky(){
 		vec3 gold_finish = mix(vec3(1.0,.22,.36),vec3(1.0,.72,.24),stripe);
 		vec3 streaked_canopy = gold_finish*(.20+.48*(1.0-smoothstep(.18,.67,abs(y-.15))));
 		color = color + shine*streaked_canopy;
+		float glare = (.92+.075*smoothstep(-.12,.22,y))*vegas_bloom;
+		vec3 hot_white = mix(vec3(1.0,.935,.81),vec3(1.0,.992,.972),smoothstep(-.16,.32,y));
+		color = mix(color,hot_white,glare);
 		color = mix(color,vec3(.007,.004,.012),vegas_finale.y*.88);
 	}
 	COLOR=mix(color,vec3(0.001,0.001,0.002),blackout);

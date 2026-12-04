@@ -115,14 +115,14 @@ func _ready() -> void:
 	reset_course(4731)
 
 # The Vegas score tints the existing track lights without adding light nodes.
-func set_vegas_track_lights(warm: float, rainbow: float, finale: Vector2, t: float) -> void:
+func set_vegas_track_lights(warm: float, rainbow: float, finale: Vector2, t: float, bloom: float) -> void:
 	if line_mat == null:
 		return
 	var hue := Color.from_hsv(fposmod(t*.7,.999),.72,1.0)
 	var palette := Color(1.0,.79,.42).lerp(hue,rainbow)
 	var pulse := maxf(warm,finale.x)
 	var lit := Color.WHITE.lerp(palette*1.7,pulse*.80)
-	line_mat.albedo_color = lit.lerp(Color(.17,.12,.19),finale.y*.97)
+	line_mat.albedo_color = lit.lerp(Color(2.20,2.04,1.82),bloom).lerp(Color(.17,.12,.19),finale.y*.97)
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
