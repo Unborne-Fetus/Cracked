@@ -1,11 +1,12 @@
 extends RefCounted
 const Opening = preload("res://scripts/queen_opening.gd")
+const Outro = preload("res://scripts/queen_outro.gd")
 # Enclosed opaque arch, open at the bottom where the actual riding mesh
 # already provides the floor. Top panels gradually peel away along the road.
 static func shell_point(frame: Transform3D, side: float, angle: float, remaining: float, at: float) -> Vector3:
 	return frame.origin+frame.basis.x*side*((Opening.road_half_width(at)+lerpf(0.15,4.0,Opening.reveal(at)))*pow(maxf(0.0,cos(angle)),0.35))+frame.basis.y*(Opening.roof_height(at)*sin(angle)+1.0)*remaining
 
-static func decorate(parent: Node3D, points: Array[Transform3D], start_s: float, step_length: float, course: Node3D, pre: float) -> void:
+static func decorate(parent: Node3D, points: Array[Transform3D], start_s: float, step_length: float, course: Node3D, pre: float, returning: bool = false) -> void:
 	if points.size()<2:
 		return
 	var tool := SurfaceTool.new()
@@ -20,8 +21,11 @@ static func decorate(parent: Node3D, points: Array[Transform3D], start_s: float,
 	for i in range(rows):
 		var t0 := Opening.local_time(float(course.call("song_time_at",start_s+float(i)*step_length)),float(course.get("song_duration")),pre)
 		var t1 := Opening.local_time(float(course.call("song_time_at",start_s+float(i+1)*step_length)),float(course.get("song_duration")),pre)
-		var rem0 := Opening.tunnel_remaining(t0)
-		var rem1 := Opening.tunnel_remaining(t1)
+		var rem0 := Outro.closure(t0) if returning else Opening.tunnel_remaining(t0)
+		var rem1 := Outro.closure(t1) if returning else Opening.tunnel_remaining(t1)
+		if returning:
+			t0 = Outro.opening_equivalent(t0)
+			t1 = Outro.opening_equivalent(t1)
 		if rem0<=0.001 and rem1<=0.001:
 			continue
 		has_geometry = true
@@ -55,7 +59,7 @@ static func decorate(parent: Node3D, points: Array[Transform3D], start_s: float,
 	if mesh==null or mesh.get_surface_count()==0:
 		return
 	var inst := MeshInstance3D.new()
-	inst.name="QueenOpeningTunnel"
+	inst.name="QueenOutroTunnel" if returning else "QueenOpeningTunnel"
 	inst.mesh=mesh
 	inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(inst)

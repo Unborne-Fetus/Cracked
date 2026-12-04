@@ -1,5 +1,6 @@
 extends Node3D
 const Opening = preload("res://scripts/queen_opening.gd")
+const Outro = preload("res://scripts/queen_outro.gd")
 const MEDIA := "res://video/queen_opening/"
 const CELLS := 16
 const FPS := 12.0
@@ -60,8 +61,16 @@ func reset_view() -> void:
 func update_scene(course: Node3D, timeline: float, duration: float, pre: float, active: bool, sky_material: ShaderMaterial) -> void:
 	sky = sky_material
 	var t := Opening.local_time(timeline, duration, pre)
-	if not active or not is_instance_valid(curtain) or t >= Opening.safe_end():
+	if not active or not is_instance_valid(curtain):
 		reset_view()
+		return
+	if t >= Opening.safe_end():
+		reset_view()
+		if t >= Outro.TUNNEL_START and course.call("section_name",course.call("song_distance_at",timeline)) == Outro.TUNNEL:
+			var ambient := Outro.ambient(t)
+			lighting_material.set_shader_parameter("light_levels",Vector4.ONE)
+			lighting_material.set_shader_parameter("ambient_level",ambient)
+			curtain.visible = ambient < 0.999
 		return
 	var state := Opening.light_state(t)
 	var exposure := Opening.exposure(t)

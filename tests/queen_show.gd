@@ -48,8 +48,10 @@ func _run() -> void:
 	assert(Show.sung_characters(35.1, karaoke) < Show.sung_characters(37.9, karaoke))
 	var reveal := Show.caption_window(Show.EXPLODE, lyrics)
 	var final_word := str(reveal[2]).find("explode")
-	assert(Show.sung_characters(Show.EXPLODE-0.001, reveal) == final_word)
-	assert(Show.sung_characters(Show.EXPLODE+0.001, reveal) > final_word)
+	var yellow_word := Show.EXPLODE-Show.KARAOKE_LEAD
+	assert(Show.sung_characters(yellow_word-0.001, reveal) == final_word)
+	assert(Show.sung_characters(yellow_word+0.001, reveal) > final_word)
+	assert(Show.blast_age(yellow_word) < 0.0, "Karaoke lead must not move stage cues")
 
 	assert(Show.caption(88.46, lyrics).contains("Mars"))
 	assert(Show.caption(138.0, lyrics).is_empty(), "Hide lyrics during the guitar solo")

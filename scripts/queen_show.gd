@@ -23,6 +23,8 @@ const THIRD_LIGHT_END := 160.05
 static func blast_age(t: float) -> float:
 	var age := t - EXPLODE
 	return maxf(0.0, age) if t >= EXPLODE and t < EXPLODE + BLAST_DURATION else -1.0
+# Color only: keep caption boundaries and all choreography at their cues.
+const KARAOKE_LEAD := 0.12
 const LYRICS_PATH := "res://audio/levels/dont_stop_me_now.lrc"
 # Only supplied cue excerpts, until a timed lyric file is present.
 const CUE_CAPTIONS := [
@@ -86,6 +88,7 @@ static func sung_characters(t: float, span: Array) -> int:
 	var line := str(span[2])
 	if t < start or line.is_empty():
 		return 0
+	t += KARAOKE_LEAD
 	# Use known internal vocal anchors on lines with named events. Most
 	# lines have a line timestamp only, so interpolate their karaoke fill.
 	var next_mark := -1.0

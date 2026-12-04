@@ -81,6 +81,7 @@ const QueenOpening = preload("res://scripts/queen_opening.gd")
 const QueenTunnel = preload("res://scripts/queen_tunnel.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
+const QueenOutro = preload("res://scripts/queen_outro.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -201,7 +202,9 @@ func _showcase_kind(index: int) -> String:
 func _kind(index: int) -> String:
 	if song_layout:
 		if not song_sections.is_empty():
-			return str(song_sections[index]["kind"]) if index < song_sections.size() else "LONG DESCENT"
+			if index < song_sections.size():
+				return str(song_sections[index]["kind"])
+			return QueenOutro.TUNNEL if str(song_sections[-1]["kind"]) == QueenOutro.TUNNEL else "LONG DESCENT"
 		var centerpiece := _song_centerpiece(index)
 		if not centerpiece.is_empty():
 			return centerpiece
@@ -313,9 +316,10 @@ func width_for_kind(kind: String, u: float) -> float:
 # The opening widens continuously in song time. Use exactly the same
 # width for the mesh, collision lane mapping and runner constraints.
 func _width_at_distance(kind: String, u: float, distance: float) -> float:
-	if kind=="QUEEN OPENING" and song_layout:
+	if song_layout and kind in ["QUEEN OPENING",QueenOutro.TUNNEL]:
 		var pre := float(song_sections[0].get("pre_roll",0.0)) if not song_sections.is_empty() else 0.0
-		return QueenOpening.road_half_width(QueenOpening.local_time(song_time_at(distance),song_duration,pre))
+		var at := QueenOpening.local_time(song_time_at(distance),song_duration,pre)
+		return QueenOutro.road_half_width(at) if kind == QueenOutro.TUNNEL else QueenOpening.road_half_width(at)
 	return width_for_kind(kind,u)
 
 func chunk_index_at(distance: float) -> int:
@@ -571,7 +575,10 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
 	elif song_layout and index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
 		QueenTunnel.decorate(node,points,start_s,step_length,self,float(song_sections[index].get("pre_roll",0.0)))
-	elif song_layout and not LevelLoop.is_required(kind) and not QueenAscent.is_section(kind):
+	elif song_layout and kind == QueenOutro.TUNNEL:
+		var pre := float(song_sections[0].get("pre_roll",0.0)) if not song_sections.is_empty() else 0.0
+		QueenTunnel.decorate(node,points,start_s,step_length,self,pre,true)
+	elif song_layout and not LevelLoop.is_required(kind) and not QueenAscent.is_section(kind) and not QueenOutro.is_section(kind):
 		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
 		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
 		if not phrase.is_empty():
@@ -609,6 +616,8 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	chunks[index] = {"node": node, "points": points, "kind": kind, "hazards": hazards, "layout": layout, "forecast": forecast, "endless_style": style.duplicate(true)}
 
 func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: float, strength: float, step_length: float, index: int = -1, start_s: float = 0.0) -> Array[Transform3D]:
+	if QueenOutro.is_section(kind):
+		return QueenOutro.points(_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS)
 	if LevelLoop.is_required(kind):
 		return LevelLoop.points(_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS)
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
@@ -729,7 +738,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			return authored
 		if index<song_sections.size():
 			var reserved: Dictionary = song_sections[index]
-			if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+			if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or QueenOutro.is_section(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
 				return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
@@ -2299,7 +2308,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		return {}
 	if index<song_sections.size():
 		var reserved: Dictionary = song_sections[index]
-		if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+		if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or QueenOutro.is_section(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
 			return {}
 	var kind := str(song_modifier.get("hazard",""))
 	var length := known_length

@@ -37,6 +37,7 @@ const QueenOpeningFX = preload("res://scripts/queen_opening_fx.gd")
 const QueenPreview = preload("res://scripts/queen_opening.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
+const QueenOutro = preload("res://scripts/queen_outro.gd")
 const GamePreview = preload("res://scripts/game_preview.gd")
 var preview_poll_left := 0.0
 var browser_preview_enabled := false
@@ -700,7 +701,8 @@ func _update_camera(delta: float) -> void:
 	var tunnel_view: float = 0.0
 	if course.song_layout and int(course.song_mode_id)==15:
 		var pre := float(course.song_sections[0].get("pre_roll",0.0)) if not course.song_sections.is_empty() else 0.0
-		tunnel_view=1.0-QueenPreview.reveal(QueenPreview.local_time(replay_time if replay_active else run_time,course.song_duration,pre))
+		var local_time := QueenPreview.local_time(replay_time if replay_active else run_time,course.song_duration,pre)
+		tunnel_view = QueenOutro.closure(local_time) if course.section_name(player_s) == QueenOutro.TUNNEL else 1.0-QueenPreview.reveal(local_time)
 	var near_loop: bool=course.near_loop(player_s,32.0) or course.loop_world_near(pos,pos,22.0)
 	loop_camera_hold=0.45 if near_loop else maxf(0.0,loop_camera_hold-delta)
 	var loop_view: bool=not first_person and loop_camera_hold>0.0
