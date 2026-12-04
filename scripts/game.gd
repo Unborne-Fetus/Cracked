@@ -58,6 +58,8 @@ const VegasCrowdFX = preload("res://scripts/vegas_crowd_fx.gd")
 const VegasRouletteFX = preload("res://scripts/vegas_roulette_fx.gd")
 const VegasSlotsFX = preload("res://scripts/vegas_slots_fx.gd")
 const WarOpening = preload("res://scripts/war_opening.gd")
+const WarVerse = preload("res://scripts/war_verse.gd")
+var war_verse: Node3D
 const WarOpeningFX = preload("res://scripts/war_opening_fx.gd")
 var war_opening_fx: Node3D
 const VegasCoinsFX = preload("res://scripts/vegas_coins_fx.gd")
@@ -277,6 +279,8 @@ func _ready() -> void:
 	add_child(vegas_dice_fx)
 	war_opening_fx = WarOpeningFX.new()
 	add_child(war_opening_fx)
+	war_verse = WarVerse.new()
+	add_child(war_verse)
 	queen_lyrics = QueenShow.load_lyrics()
 	extras = ExtrasScript.new()
 	add_child(extras)
@@ -2531,7 +2535,8 @@ func _update_campaign_show() -> void:
 	if course.song_layout and course.song_mode_id != QueenPreview.MODE and not choosing_initial_level and (replay_active or not run_finished or vegas_completed) and not course.song_cues.is_empty():
 		score = course.song_cues[0].get("campaign_show",{})
 	var timeline := replay_time if replay_active else run_time
-	campaign_fx.update_scene(course,score,float(runner.distance),timeline)
+	war_verse.update_scene(course,score,float(runner.distance),timeline)
+	campaign_fx.update_scene(course,{} if war_verse.visible else score,float(runner.distance),timeline)
 	war_opening_fx.update_scene(course,score,float(runner.distance),timeline)
 	_update_vegas_performance(score,timeline-float(score.get("pre",0.0)))
 	var cue := CampaignScore.active(score,timeline)

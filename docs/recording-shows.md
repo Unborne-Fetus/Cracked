@@ -102,7 +102,11 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   4.66 s, floats over the first call, and retethers with an impact at
   6.06 s. The opening exchange then banks left/right with amber/cyan
   shoulder beacons. Supplied captions are line-synced, with the first
-  call, response and accent individually timed.
+  call, response and accent individually timed. The next verse cuts
+  between families carrying children, adults mourning alone, and
+  soldiers running with a hand on their helmets. They stay off the
+  road and never use collision or combat. Separate ranks march on the
+  beat only during the chorus responses, never on the shouted calls.
 - **Don't Stop Me Now:** Keeps its hand-built campaign show and existing
   user-provided word-timed captions.
 - Optional rights-cleared captions for a matched recording can be supplied
