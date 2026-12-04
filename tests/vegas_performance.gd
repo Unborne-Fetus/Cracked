@@ -28,15 +28,21 @@ func _run() -> void:
 	assert(Show.day_night(Show.MIDNIGHT+.25).z>Show.day_night(Show.MIDNIGHT).z)
 	assert(Show.day_night(Show.PALETTE_END+.01)==Vector3.ZERO)
 	var track_end := 144.864
+	var last_sung_end := float(lyrics[-2][2][-1][3])/1000.0
+	assert(is_equal_approx(last_sung_end,Show.VOCAL_END))
+	var cutoff := last_sung_end+3.0
+	var peak := cutoff-Show.BURNOUT_LENGTH
 	assert(Show.finale(109.5,track_end)==Vector2.ZERO)
-	assert(Show.finale(130.0,track_end).x>Show.finale(120.0,track_end).x)
-	assert(Show.finale(track_end-0.59,track_end).x>.99)
-	assert(Show.finale(track_end,track_end).x<.01 and Show.finale(track_end,track_end).y>.99)
-	var peak := track_end-Show.BURNOUT_LENGTH
+	assert(Show.finale(126.0,track_end).x>Show.finale(120.0,track_end).x)
+	assert(Show.finale(peak,track_end).x>.99)
+	assert(Show.finale(cutoff-.07,track_end).y<.99)
+	assert(Show.finale(cutoff,track_end)==Vector2(0.0,1.0))
+	assert(Show.finale(track_end,track_end)==Vector2(0.0,1.0))
 	assert(Show.finale_bloom(peak-3.3,track_end)==0.0)
-	assert(Show.finale_bloom(peak-0.4,track_end)>.93)
+	assert(Show.finale_bloom(cutoff-1.24,track_end)<Show.finale_bloom(cutoff-1.45,track_end))
+	assert(Show.finale_bloom(cutoff-.86,track_end)<Show.finale_bloom(cutoff-1.06,track_end))
 	assert(is_equal_approx(Show.finale_bloom(peak,track_end),1.0))
-	assert(Show.finale_bloom(track_end,track_end)==0.0)
+	assert(Show.finale_bloom(cutoff,track_end)==0.0)
 	var game := Game.new()
 	root.add_child(game)
 	game.set_process(false)

@@ -17,6 +17,10 @@ const AFTERGLOW := 2.45
 const DICE_START := 103.43
 const DICE_END := 108.50
 const FINALE_START := 110.0
+# End of the final held word on the bundled Elvis master, not the
+# instrumental fade or the later empty caption row.
+const VOCAL_END := 129.750
+const BURNOUT_DELAY := 3.0
 const BURNOUT_LENGTH := .58
 const WHITEOUT_LEAD := 3.20
 
@@ -33,18 +37,27 @@ static func reserve_casino_straight(sections: Array[Dictionary], pre: float) -> 
 static func finale(t: float, duration: float) -> Vector2:
 	if t < FINALE_START or duration < FINALE_START+4.0:
 		return Vector2.ZERO
-	var end_rise := duration-BURNOUT_LENGTH
+	var cutoff := minf(duration,VOCAL_END+BURNOUT_DELAY)
+	var end_rise := cutoff-BURNOUT_LENGTH
 	var ramp := smoothstep(FINALE_START,end_rise,t)
-	var burn := smoothstep(end_rise,duration-.035,t)
-	return Vector2(ramp*(1.0-burn),burn)
+	var burn := smoothstep(end_rise,cutoff,t)
+	return Vector2(ramp*(1.0-burn)*(1.0-finale_flicker(t,cutoff)),burn)
+
+static func finale_flicker(t: float, cutoff: float) -> float:
+	# Two uneven, smoothly eased power dips before a clean final peak.
+	var first := 0.36*(1.0-smoothstep(0.0,.19,absf(t-(cutoff-1.24))))
+	var second := 0.48*(1.0-smoothstep(0.0,.14,absf(t-(cutoff-.86))))
+	return maxf(first,second)
 
 # A separate late exposure curve keeps the long build gradual, then
 # washes to near-white once before the half-second power-down.
 static func finale_bloom(t: float, duration: float) -> float:
 	if duration < FINALE_START+4.0:
 		return 0.0
-	var peak := duration-BURNOUT_LENGTH
-	return smoothstep(peak-WHITEOUT_LEAD,peak,t)*(1.0-smoothstep(peak,duration-.035,t))
+	var cutoff := minf(duration,VOCAL_END+BURNOUT_DELAY)
+	var peak := cutoff-BURNOUT_LENGTH
+	var pulse := smoothstep(peak-WHITEOUT_LEAD,peak,t)*(1.0-smoothstep(peak,cutoff,t))
+	return pulse*(1.0-finale_flicker(t,cutoff))
 
 const DUSK_START := 76.331
 const MIDNIGHT := 77.66

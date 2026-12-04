@@ -91,8 +91,10 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   slots, one-inch rear-wheel coin curtain, shoulder dice, and light show are tied to its own
   clock. The casino straight keeps both cabinets visible; the required
   loop comes later, between the day/night lights and the coin shower.
-  The final refrains build the sky and track lights to a near-white peak, then burn them out
-  at the end of the level. Roulette and slots only appear at their
+  The final refrains build the sky and track lights to near-white with
+  two brief power dips. Blackout lands at 132.75 seconds, three seconds
+  after the final held vocal ends, and holds through the instrumental
+  outro. Roulette and slots only appear at their
   hand-timed cues, never as repeated roadside scenery or on other tracks.
   The machines are scenic, never interactive.
 - **Don't Stop Me Now:** Keeps its hand-built campaign show and existing
