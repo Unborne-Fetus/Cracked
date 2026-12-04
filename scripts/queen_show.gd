@@ -7,6 +7,9 @@ const LIGHT := 59.61
 const PEAK := 59.83
 const LIGHT_END := 62.15
 const BOOST_END := 62.48
+const SECOND_FIRE := 105.35
+const SECOND_LIGHT := 113.48
+const SECOND_LIGHT_END := 115.74
 const MARS := 88.45
 const MARS_END := 93.06
 # On the last sung word of the buildup, not on the opening of the line.
@@ -32,8 +35,24 @@ const CUE_CAPTIONS := [
 	[88.45, 93.06, "Rocket ship on my way to Mars"],
 ]
 
+static func rider_burning(t: float) -> bool:
+	return (t >= FIRE and t < LIGHT) or (t >= SECOND_FIRE and t < SECOND_LIGHT)
+
+static func white_trail(t: float) -> bool:
+	return (t >= LIGHT and t < LIGHT_END) or (t >= SECOND_LIGHT and t < SECOND_LIGHT_END)
+
+static func boost_knots() -> Array:
+	var entries: Array = []
+	for span: Array in [[LIGHT, LIGHT_END], [SECOND_LIGHT, SECOND_LIGHT_END]]:
+		var start := float(span[0])
+		var finish := float(span[1])
+		entries.append_array([start, start+PEAK-LIGHT, finish, finish+BOOST_END-LIGHT_END])
+	return entries
+
 static func pace(t: float) -> float:
-	return 1.0 + 0.35 * smoothstep(LIGHT, PEAK, t) * (1.0 - smoothstep(LIGHT_END, BOOST_END, t))
+	var start := SECOND_LIGHT if t >= SECOND_LIGHT else LIGHT
+	var finish := SECOND_LIGHT_END if t >= SECOND_LIGHT else LIGHT_END
+	return 1.0 + 0.35 * smoothstep(start, start+PEAK-LIGHT, t) * (1.0 - smoothstep(finish, finish+BOOST_END-LIGHT_END, t))
 
 static func caption(t: float, lyrics: Array) -> String:
 	var span := caption_window(t, lyrics)

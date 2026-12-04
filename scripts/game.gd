@@ -651,7 +651,7 @@ func _update_speed_trail(delta: float) -> void:
 	pose.basis = pose.basis.orthonormalized()
 	pose.origin += pose.basis.y * 0.75 + pose.basis.z * 0.95
 	var t := _queen_time()
-	effects.sample_trail(pose, course.origin_shift, float(runner.speed), delta, t >= QueenShow.LIGHT and t < QueenShow.LIGHT_END)
+	effects.sample_trail(pose, course.origin_shift, float(runner.speed), delta, QueenShow.white_trail(t))
 
 func _camera_line_clear(a: Vector3, b: Vector3, from_s: float, to_s: float) -> bool:
 	# Check the actual bank frame along the sightline, not world-up.
@@ -2419,7 +2419,7 @@ func _update_queen_opening() -> void:
 	var showing := t >= 0.0 and (replay_active or not run_finished)
 	queen_race_fx.update_scene(course, runner.avatar, runner.distance, t, showing,
 		t >= QueenShow.STARS and t < 38.72, t >= QueenShow.RACE and t < QueenShow.FIRE,
-		t >= QueenShow.FIRE and t < QueenShow.LIGHT, t >= QueenShow.MARS and t < QueenShow.MARS_END)
+		QueenShow.rider_burning(t), t >= QueenShow.MARS and t < QueenShow.MARS_END)
 	queen_track_fire.update_scene(course, runner.distance, t, showing and t >= QueenShow.TRACK_FIRE and t < QueenShow.TRACK_FIRE_END)
 	queen_light_fx.update_scene(course, runner.rider_model, runner.distance, t, showing and t >= QueenShow.THIRD_LIGHT and t < QueenShow.THIRD_LIGHT_END)
 	_update_queen_blast(t, pre, showing)

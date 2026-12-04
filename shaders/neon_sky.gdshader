@@ -154,11 +154,12 @@ vec3 stage_signature(float az,float y,float id,float clock,vec3 tint) {
 vec3 queen_horizon_blast(vec3 color, vec3 d, float t) {
 	vec3 heading = queen_blast_heading;
 	float forward = dot(d, heading);
-	if (forward <= 0.79) {
+	if (forward <= 0.59) {
 		return color;
 	}
 	vec3 right = normalize(cross(heading, vec3(0.0, 1.0, 0.0)));
-	vec2 q = vec2(dot(d, right), d.y)/forward - vec2(0.0, 0.085);
+	// Broader angular footprint, not a brighter fullscreen flash.
+	vec2 q = (vec2(dot(d, right), d.y)/forward - vec2(0.0, 0.085))/vec2(1.86, 1.58);
 	float dist = length(q);
 	float attack = smoothstep(0.0, 0.12, t);
 	float heat = attack * (1.0 - smoothstep(0.16, 1.62, t));
@@ -184,7 +185,8 @@ vec3 queen_horizon_blast(vec3 color, vec3 d, float t) {
 	color += heat * (gold*core*0.94 + ember*bloom*0.38);
 	float ring_r = mix(0.055, 0.53, 1.0-exp(-t*0.88));
 	float shock = (1.0-smoothstep(0.006,0.021,abs(dist-ring_r))) * attack * (1.0-smoothstep(0.42,2.05,t));
-	color += mix(vec3(0.97,0.33,0.53),gold,heat) * shock * 0.58;
+	float outer = (1.0-smoothstep(0.010,0.026,abs(dist-ring_r*1.25))) * attack * (1.0-smoothstep(0.33,1.26,t));
+	color += mix(vec3(0.97,0.33,0.53),gold,heat) * (shock * 0.58 + outer * 0.22);
 	return color;
 }
 void sky(){

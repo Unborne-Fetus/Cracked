@@ -40,7 +40,7 @@ static func build(mode: int, duration: float, mean_speed: float, cues: Array, pr
 		var factor := QueenOpening.scale(duration,pre_roll)
 		var knots := [0.0,QueenOpening.reveal_start(),QueenOpening.reveal_end(),QueenOpening.launch_start(),QueenOpening.launch_start()+2.0,QueenOpening.launch_start()+4.0,QueenOpening.launch_start()+6.0,QueenOpening.safe_end(),QueenOpening.safe_end()+2.0]
 		if queen_show:
-			knots.append_array([QueenShow.LIGHT, QueenShow.PEAK, QueenShow.LIGHT_END, QueenShow.BOOST_END])
+			knots.append_array(QueenShow.boost_knots())
 			knots.append_array(QueenWallPace.time_knots())
 		for at: float in knots:
 			var knot := pre_roll+at*factor

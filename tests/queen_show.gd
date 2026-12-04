@@ -18,6 +18,13 @@ func _run() -> void:
 	var control := Pace.build(15, duration, 100.0, [], 2.0, true, false)
 	var boosted := Pace.build(15, duration, 100.0, [], 2.0)
 	assert(Pace.speed_at(boosted, Show.PEAK+2.0) > 1.15*Pace.speed_at(control, Show.PEAK+2.0))
+	var repeat_peak := Show.SECOND_LIGHT + Show.PEAK - Show.LIGHT
+	assert(is_equal_approx(Show.pace(repeat_peak), Show.pace(Show.PEAK)))
+	assert(Pace.speed_at(boosted,repeat_peak+2.0)>1.15*Pace.speed_at(control,repeat_peak+2.0))
+	assert(Show.rider_burning(Show.SECOND_LIGHT-0.001) and not Show.white_trail(Show.SECOND_LIGHT-0.001))
+	assert(not Show.rider_burning(Show.SECOND_LIGHT) and Show.white_trail(Show.SECOND_LIGHT))
+	assert(not Show.white_trail(Show.SECOND_LIGHT_END))
+	assert(not Show.rider_burning(Show.TRACK_FIRE+1.0) and not Show.white_trail(Show.THIRD_LIGHT+0.4))
 	assert(absf(Pace.distance_at(boosted, duration)-duration*100.0)<0.00001)
 	for t: float in [0.0, 12.0, 39.22, 59.61, 60.0, 62.15, 90.43, duration]:
 		assert(absf(Pace.time_at(boosted, Pace.distance_at(boosted,t))-t)<0.00001)
@@ -86,12 +93,19 @@ func _run() -> void:
 		[Show.THIRD_LIGHT + 0.33, false],
 		[Show.THIRD_LIGHT_END + 0.01, false],
 		[106.0, false],
+		[Show.SECOND_LIGHT + 0.01, false],
 	]:
 		game.run_time = game.song_level.pre_roll + float(stage[0])
 		game.runner.distance = game.course.song_distance_at(game.run_time)
 		game.course.stream(game.runner.distance, game.course.song_velocity_at(game.run_time))
 		game._update_queen_opening()
 		assert(game.queen_track_fire.visible == bool(stage[1]), "Track fire belongs only to the third refrain")
+		if float(stage[0]) == 106.0:
+			assert(game.queen_race_fx.flames[0].is_visible_in_tree(), "Second burn reuses the first rider fire")
+		if float(stage[0]) == Show.SECOND_LIGHT+0.01:
+			assert(not game.queen_race_fx.flames[0].is_visible_in_tree(), "Second light-speed cue extinguishes the fire")
+			game._update_speed_trail(0.016)
+			assert(bool(game.effects.trail_points[-1]["white"]), "Second light-speed cue uses the same bright white trail")
 		assert(game.queen_light_fx.visible == (float(stage[0]) == Show.THIRD_LIGHT+0.33), "White rider and lasers belong only to third speed-of-light cue")
 	assert(not game.queen_opening_fx.video_visible, "No media was supplied")
 	game.free()
