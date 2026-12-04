@@ -58,6 +58,20 @@ func _run() -> void:
 			for ship: Node3D in game.queen_race_fx.ships:
 				rockets += int(ship.visible)
 			assert(rockets >= 2, "ships are present on both sides")
+	game.run_time = game.song_level.pre_roll + Show.EXPLODE - 0.04
+	game._update_queen_opening()
+	assert(game.queen_blast_age < 0.0, "The blast must wait for the final word")
+	game.run_time = game.song_level.pre_roll + Show.EXPLODE + 0.12
+	game.runner.distance = game.course.song_distance_at(game.run_time)
+	game.course.stream(game.runner.distance)
+	var distance_before: float = game.runner.distance
+	game._update_queen_opening()
+	assert(absf(game.queen_blast_age - 0.12) < 0.001, "The blast follows the recording")
+	assert(absf(float(game.reactive_sky.get_shader_parameter("queen_blast_age")) - 0.12) < 0.001)
+	assert(game.runner.distance == distance_before, "No gameplay side effects")
+	game.run_time = game.song_level.pre_roll + Show.EXPLODE + Show.BLAST_DURATION + 0.01
+	game._update_queen_opening()
+	assert(game.queen_blast_age < 0.0, "The sky must return to normal")
 	assert(not game.queen_opening_fx.video_visible, "No media was supplied")
 	game.free()
 	print("PASS: Queen recording clock, actual stage dispatch, paced boost and caption timing")

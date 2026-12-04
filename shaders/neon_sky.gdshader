@@ -5,6 +5,8 @@ uniform float mountain_phase = 0.0;
 uniform vec4 song_tint : source_color = vec4(0.2,0.35,0.55,1.0);
 uniform float song_mix : hint_range(0.0,1.0) = 0.0;
 uniform float sky_variant = 0.0;
+uniform float queen_blast_age = -1.0;
+uniform vec3 queen_blast_heading = vec3(0.0, 0.0, -1.0);
 uniform vec3 queen_heading = vec3(0.0);
 uniform bool queen_video_enabled = false;
 uniform sampler2D queen_atlas : source_color, filter_linear, repeat_disable;
@@ -147,6 +149,44 @@ vec3 stage_signature(float az,float y,float id,float clock,vec3 tint) {
 	else if(id==22.0) { band=pow(max(0.0,cos(az*4.0+t*0.5)),16.0)*smoothstep(0.12,0.5,y); }
 	return tint*clamp(band,0.0,1.0)*mask*(0.09+stage_act*0.13+stage_peak*0.07);
 }
+// Localized, stylized explosion on the horizon. Draw on the sky pass
+// only; gameplay and radiance used by surface lighting are untouched.
+vec3 queen_horizon_blast(vec3 color, vec3 d, float t) {
+	vec3 heading = queen_blast_heading;
+	float forward = dot(d, heading);
+	if (forward <= 0.79) {
+		return color;
+	}
+	vec3 right = normalize(cross(heading, vec3(0.0, 1.0, 0.0)));
+	vec2 q = vec2(dot(d, right), d.y)/forward - vec2(0.0, 0.085);
+	float dist = length(q);
+	float attack = smoothstep(0.0, 0.12, t);
+	float heat = attack * (1.0 - smoothstep(0.16, 1.62, t));
+	float plume = smoothstep(0.1, 0.84, t) * (1.0 - smoothstep(2.65, 5.15, t));
+	float push = 1.0 - exp(-t * 1.22);
+	float cap_radius = mix(0.025, 0.241, push);
+	vec2 c = vec2(q.x, q.y - 0.17 * push);
+	vec2 o = c / vec2(cap_radius, cap_radius*0.72);
+	float theta = atan(o.y, o.x);
+	float boundary = 0.89 + 0.106*sin(theta*7.0 + t*0.9) + 0.062*cos(theta*13.0 - t*0.6);
+	float cloud = 1.0 - smoothstep(boundary*0.79, boundary*1.06, length(o));
+	float stem = (1.0 - smoothstep(0.029,0.089,abs(q.x))) * smoothstep(-0.065,0.005,q.y) * (1.0 - smoothstep(0.13,0.23,q.y));
+	vec3 dark = vec3(0.18, 0.035, 0.22);
+	vec3 ember = vec3(1.0, 0.21, 0.045);
+	vec3 gold = vec3(1.0, 0.74, 0.32);
+	float rim = clamp(1.10-length(o), 0.0, 1.0);
+	float cells = 0.62 + 0.38*sin(o.x*15.0 + sin(o.y*10.0+0.5)*2.0)*cos(o.y*13.0-t);
+	vec3 fire = mix(ember,gold,pow(max(0.0,cells*rim),1.6));
+	float cloud_light = (0.22 + 0.78 * heat)*(0.72+0.28*cells);
+	color = mix(color,mix(dark,fire,cloud_light),plume*0.92*max(cloud,stem*0.88));
+	float core = exp(-dist*dist/(0.0028+0.022*push));
+	float bloom = exp(-dist*dist*13.0) * (1.0-smoothstep(0.31,0.63,dist));
+	color += heat * (gold*core*0.94 + ember*bloom*0.38);
+	float ring_r = mix(0.055, 0.53, 1.0-exp(-t*0.88));
+	float shock = (1.0-smoothstep(0.006,0.021,abs(dist-ring_r))) * attack * (1.0-smoothstep(0.42,2.05,t));
+	color += mix(vec3(0.97,0.33,0.53),gold,heat) * shock * 0.58;
+	return color;
+}
 void sky(){
 	vec3 d=normalize(EYEDIR);
 	float y=d.y;
@@ -265,6 +305,9 @@ void sky(){
 			float edge=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
 			color=mix(color,frame.rgb,frame.a*queen_reveal*smoothstep(0.0,0.035,edge));
 		}
+	}
+	if(!AT_CUBEMAP_PASS && queen_blast_age >= 0.0){
+		color = queen_horizon_blast(color,d,queen_blast_age);
 	}
 	COLOR=mix(color,vec3(0.001,0.001,0.002),blackout);
 }

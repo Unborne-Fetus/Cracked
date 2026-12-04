@@ -9,6 +9,13 @@ const LIGHT_END := 62.15
 const BOOST_END := 62.48
 const MARS := 88.45
 const MARS_END := 93.06
+# On the last sung word of the buildup, not on the opening of the line.
+const EXPLODE := 103.92
+const BLAST_DURATION := 5.15
+
+static func blast_age(t: float) -> float:
+	var age := t - EXPLODE
+	return maxf(0.0, age) if t >= EXPLODE and t < EXPLODE + BLAST_DURATION else -1.0
 const LYRICS_PATH := "res://audio/levels/dont_stop_me_now.lrc"
 # Only supplied cue excerpts, until a timed lyric file is present.
 const CUE_CAPTIONS := [

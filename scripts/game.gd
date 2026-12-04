@@ -46,6 +46,7 @@ var queen_opening_fx: Node3D
 var queen_race_fx: Node3D
 var queen_caption: Label
 var queen_lyrics: Array = []
+var queen_blast_age := -1.0
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
 var choosing_initial_level := false
@@ -2403,11 +2404,36 @@ func _update_queen_opening() -> void:
 	queen_race_fx.update_scene(course, runner.avatar, runner.distance, t, showing,
 		t >= QueenShow.STARS and t < 38.72, t >= QueenShow.RACE and t < QueenShow.FIRE,
 		t >= QueenShow.FIRE and t < QueenShow.LIGHT, t >= QueenShow.MARS and t < QueenShow.MARS_END)
+	_update_queen_blast(t, pre, showing)
 	if is_instance_valid(queen_caption):
 		var line := QueenShow.caption(t, queen_lyrics) if showing else ""
 		if queen_caption.text != line:
 			queen_caption.text = line
 		queen_caption.visible = not line.is_empty()
+
+# Sky-only display, with no physical object, shake, or whole-screen flash.
+func _update_queen_blast(t: float, pre: float, showing: bool) -> void:
+	if not is_instance_valid(reactive_sky):
+		return
+	var age := QueenShow.blast_age(t) if showing else -1.0
+	if age >= 0.0:
+		var anchor_time := pre + QueenShow.EXPLODE * QueenPreview.scale(course.song_duration, pre)
+		var anchor_at: float = course.song_distance_at(anchor_time)
+		if course.has_distance(anchor_at):
+			var frame: Transform3D = course.sample(anchor_at)
+			var aim := -frame.basis.z
+			aim.y = 0.0
+			if aim.length_squared() > 0.0001:
+				var direction := aim.normalized().rotated(Vector3.UP, -0.32)
+				reactive_sky.set_shader_parameter("queen_blast_heading", direction)
+		elif queen_blast_age < 0.0:
+			var aim: Vector3 = -runner.global_basis.z
+			aim.y = 0.0
+			if aim.length_squared() > 0.0001:
+				reactive_sky.set_shader_parameter("queen_blast_heading", aim.normalized().rotated(Vector3.UP, -0.32))
+	if age != queen_blast_age:
+		queen_blast_age = age
+		reactive_sky.set_shader_parameter("queen_blast_age", age)
 
 func _update_fame_lighting() -> void:
 	if not is_instance_valid(reactive_sky) or not is_instance_valid(runner):
