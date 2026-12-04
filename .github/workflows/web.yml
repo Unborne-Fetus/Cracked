@@ -240,6 +240,8 @@ jobs:
           LC_ALL=C grep -aqF 'audio/levels/dont_stop_me_now.words.json' "$RELEASE_DIR/index.pck"
           LC_ALL=C grep -aqF 'audio/levels/viva_las_vegas.lrc' "$RELEASE_DIR/index.pck"
           LC_ALL=C grep -aqF 'audio/levels/viva_las_vegas.words.json' "$RELEASE_DIR/index.pck"
+          LC_ALL=C grep -aqF 'audio/levels/war.lrc' "$RELEASE_DIR/index.pck"
+          LC_ALL=C grep -aqF 'audio/levels/war.words.json' "$RELEASE_DIR/index.pck"
           for score in audio/levels/*.show.json; do
             LC_ALL=C grep -aqF "$score" "$RELEASE_DIR/index.pck"
           done

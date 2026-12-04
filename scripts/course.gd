@@ -651,7 +651,7 @@ func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: 
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
 	if kind == VegasLaunch.KIND:
 		return VegasLaunch.points(_orientation(kind,0.0,start_yaw,start_yaw),start_s,step_length,STEPS,song_time_at,float(section.get("pre_roll",0.0)))
-	if kind == VegasPerformance.SLOT_STRAIGHT:
+	if kind in [VegasPerformance.SLOT_STRAIGHT,WarOpening.DRUM_STRAIGHT]:
 		var frame := _orientation(kind,0.0,start_yaw,start_yaw)
 		var straight: Array[Transform3D] = []
 		for i in range(STEPS+1):
@@ -774,7 +774,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 	if song_layout:
 		var authored: Array[Dictionary] = []
 		var count := _song_section_count()
-		if index >= count-1 or index < 1:
+		if index >= count-1 or index < 1 or kind==WarOpening.DRUM_STRAIGHT:
 			return authored
 		if index<song_sections.size():
 			var reserved: Dictionary = song_sections[index]
@@ -1211,7 +1211,7 @@ func _shortcut_lift(index: int, kind: String, local_s: float, across: float) -> 
 	return 0.0
 
 func _terrain_lift(index: int, kind: String, local_s: float, across: float) -> float:
-	if kind in SPECIAL_TRACKS or kind == VegasPerformance.SLOT_STRAIGHT:
+	if kind in SPECIAL_TRACKS or kind in [VegasPerformance.SLOT_STRAIGHT,WarOpening.DRUM_STRAIGHT]:
 		return 0.0
 	var shortcut := _shortcut_lift(index, kind, local_s, across)
 	# Alternate grade on major climbs: distribute the elevation change

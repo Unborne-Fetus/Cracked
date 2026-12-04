@@ -1,5 +1,6 @@
 extends SceneTree
 const Game = preload("res://scripts/game.gd")
+const Lyrics = preload("res://scripts/queen_show.gd")
 const War = preload("res://scripts/war_opening.gd")
 
 func _initialize() -> void:
@@ -15,6 +16,27 @@ func _audit() -> void:
 	assert(game.song_level.master_matches)
 	var score: Dictionary=game.course.song_cues[0]["campaign_show"]
 	var pre := float(score["pre"])
+	var captions := Lyrics.load_for_stem("war")
+	assert(captions.size()==63 and captions[0][2].size()==3)
+	assert(str(captions[0][1]).begins_with("War,"))
+	assert(Lyrics.sung_characters(War.FIRST_HUH+.05,Lyrics.caption_window(War.FIRST_HUH+.05,captions))>=6)
+	var runner: Node3D = game.runner
+	var song: Node = game.song_level
+	for t: float in [0.8,2.0,4.35,War.RELEASE+.08,War.FIRST_CALL+.10,War.SLAM_DIVE+.14,War.FIRST_HUH-.03,War.FIRST_HUH+.005,War.FIRST_HUH+.12]:
+		var at: float = game.course.song_distance_at(pre+t)
+		game.course.stream(at,game.course.song_velocity_at(pre+t))
+		song.elapsed=t-.01
+		game._physics_process(.01)
+		var frame: Transform3D = game.course.surface_frame(runner.distance,runner.lane)
+		var offset := (runner.position-frame.origin).dot(frame.basis.y)
+		assert(game.course.section_name(runner.distance)==War.DRUM_STRAIGHT)
+		assert(absf(frame.basis.z.y)<.002 and absf(frame.basis.x.y)<.002)
+		assert(runner.is_grounded()==(t<War.RELEASE or t>=War.FIRST_HUH))
+		assert(absf(offset-maxf(War.suspension(t),0.0))<.15)
+		assert(runner.hits==0)
+		if is_equal_approx(t,War.FIRST_HUH+.005):
+			assert(runner.landing_timer>0 and runner.rider_impact>.5)
+	assert(game.course.find_children("*","CollisionObject3D",true,false).size()>0)
 	var section: Dictionary={}
 	for row: Dictionary in game.course.song_sections:
 		if row.get("campaign_ride",{}).get("chart","")=="war_exchange":
@@ -50,5 +72,5 @@ func _audit() -> void:
 	game.war_opening_fx.update_scene(game.course,{"mode":21},game.runner.distance,War.CALLS[0]+.20)
 	assert(not game.war_opening_fx.visible)
 	game.free()
-	print("WAR OPENING PASS: four recording-clock banks, alternate amber/cyan shoulders, physical support, and clean cue exit")
+	print("WAR OPENING PASS: flat drumroll, timed detach and slam, captions, alternating banks and physical support")
 	quit()

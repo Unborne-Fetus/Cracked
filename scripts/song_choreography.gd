@@ -9,6 +9,7 @@ const QueenOpening = preload("res://scripts/queen_opening.gd")
 const QueenLoop = preload("res://scripts/queen_loop.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
 const CampaignRide = preload("res://scripts/campaign_ride.gd")
+const WarOpening = preload("res://scripts/war_opening.gd")
 const VegasPerformance = preload("res://scripts/vegas_performance.gd")
 const VegasLaunch = preload("res://scripts/vegas_launch.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
@@ -312,6 +313,8 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 	if master_matches and mode != QueenOpening.MODE and not cues.is_empty():
 		var score: Dictionary = cues[0].get("campaign_show",{})
 		CampaignRide.compose(sections,score,duration,pre_roll,intro)
+		if mode == WarOpening.MODE and not score.is_empty():
+			WarOpening.reserve_drum_straight(sections,pre_roll)
 	if master_matches and mode == VegasLaunch.MODE:
 		VegasLaunch.apply_sections(sections,duration,pre_roll)
 		VegasPerformance.reserve_casino_straight(sections,pre_roll)

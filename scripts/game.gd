@@ -57,6 +57,7 @@ const VegasFireFX = preload("res://scripts/vegas_fire_fx.gd")
 const VegasCrowdFX = preload("res://scripts/vegas_crowd_fx.gd")
 const VegasRouletteFX = preload("res://scripts/vegas_roulette_fx.gd")
 const VegasSlotsFX = preload("res://scripts/vegas_slots_fx.gd")
+const WarOpening = preload("res://scripts/war_opening.gd")
 const WarOpeningFX = preload("res://scripts/war_opening_fx.gd")
 var war_opening_fx: Node3D
 const VegasCoinsFX = preload("res://scripts/vegas_coins_fx.gd")
@@ -553,7 +554,8 @@ func _physics_process(delta: float) -> void:
 		var old_lane: float = runner.lane
 		var active_modifier: Dictionary = course.song_modifier if not song_level.in_pre_roll() and not song_level.in_song_intro() else {}
 		var velocity: float = course.song_velocity_at(run_time)*vegas_rate
-		runner.tick_song(delta, course, course.song_distance_at(run_time), velocity, active_modifier, run_time,vegas_steering)
+		var lift := WarOpening.suspension(song_level.elapsed) if mode==WarOpening.MODE and song_level.master_matches and not song_level.in_pre_roll() else -1.0
+		runner.tick_song(delta, course, course.song_distance_at(run_time), velocity, active_modifier, run_time,vegas_steering,lift)
 		var hazard_hits: int = modifiers.update(course,old_s,runner.distance,old_lane,runner.lane,run_time,velocity)
 		if hazard_hits > 0:
 			runner.hits += hazard_hits

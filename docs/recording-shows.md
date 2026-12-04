@@ -98,9 +98,11 @@ is a collider. Queen's detailed track and sculptures are unchanged.
   outro. Roulette and slots only appear at their
   hand-timed cues, never as repeated roadside scenery or on other tracks.
   The machines are scenic, never interactive.
-- **War:** The opening exchange gives the recording two left/right
-  banking responses and low amber/cyan shoulder beacons. The rest of
-  the level retains its earlier route.
+- **War:** The drumroll rides a flat straight. The bike detaches at
+  4.66 s, floats over the first call, and retethers with an impact at
+  6.06 s. The opening exchange then banks left/right with amber/cyan
+  shoulder beacons. Supplied captions are line-synced, with the first
+  call, response and accent individually timed.
 - **Don't Stop Me Now:** Keeps its hand-built campaign show and existing
   user-provided word-timed captions.
 - Optional rights-cleared captions for a matched recording can be supplied

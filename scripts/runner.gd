@@ -46,6 +46,7 @@ const DIVE_REWARD_MAX := 8.0
 const TRANSFER_MAX := 24.0
 
 var speed := START_SPEED
+var score_airborne := false
 var distance := 8.0
 var lane := 0.0
 var lateral_speed := 0.0
@@ -235,6 +236,7 @@ func _update_rider_animation(delta: float) -> void:
 		rider_clearance = clampf(rider_clearance,0.0,1.0)
 
 func reset_run(course: Node3D, start_distance: float = 8.0) -> void:
+	score_airborne = false
 	rider_course = course
 	cycle_fall=0.0
 	cycle_antigrav=0.0
@@ -1309,18 +1311,25 @@ func _step_lunar_flight(delta: float, old_frame: Transform3D, next_frame: Transf
 	# ballistic apex/landing time; touchdown uses the actual riding face.
 	return clearance<=0.0 and air_time>0.035
 
-func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float, modifier: Dictionary = {}, song_time: float = 0.0, maneuverability: float = 1.0) -> void:
+func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float, modifier: Dictionary = {}, song_time: float = 0.0, maneuverability: float = 1.0, scripted_lift: float = -1.0) -> void:
 	speed = fixed_speed
 	var section: String = course.call("section_name",distance)
 	var fixed_surface := LevelLoop.is_required(section) or QueenAscent.is_section(section)
-	var lunar := not fixed_surface and str(modifier.get("steering","")) == "lunar"
-	if not lunar:
+	var was_scripted := score_airborne
+	score_airborne = scripted_lift >= 0.0
+	var scripted_contact := was_scripted and not score_airborne
+	var inherited_height := height if was_scripted else 0.0
+	var lunar := not score_airborne and not fixed_surface and str(modifier.get("steering","")) == "lunar"
+	if not lunar and not score_airborne:
 		grounded = true
 		lunar_flight = false
 		height = 0.0
 		vertical_speed = 0.0
 		air_velocity = Vector3.ZERO
 		air_time = 0.0
+	if score_airborne:
+		grounded = false
+		lunar_flight = false
 	surface_side = 1
 	diving = false
 	landing_timer = maxf(0.0,landing_timer-delta)
@@ -1367,10 +1376,18 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	next_lane = float(course.call("wrap_pipe_lane",next_s,next_lane))
 	if next_lane <= -edge+1.01 or next_lane >= edge-1.01:
 		lateral_speed = 0.0
-	var old_height := height
+	var old_height := inherited_height if was_scripted else height
 	var old_collision_lane := lane
 	var collision_lane := next_lane
-	var touchdown := false
+	var touchdown := scripted_contact
+	if score_airborne:
+		var airborne_road: Transform3D = course.call("surface_frame",next_s,next_lane,1)
+		height = scripted_lift
+		vertical_speed = (height-inherited_height)/maxf(delta,.0001)
+		air_time = (air_time if was_scripted else 0.0)+delta
+		air_basis = airborne_road.basis.rotated(airborne_road.basis.y,-steering_heading).orthonormalized()
+		air_velocity = -air_basis.z*fixed_speed+air_basis.y*vertical_speed
+		transform = Transform3D(air_basis,airborne_road.origin+airborne_road.basis.y*height)
 	if lunar and delta>0.0:
 		var next_frame: Transform3D = course.call("surface_frame",next_s,next_lane,1)
 		if lunar_flight:
@@ -1403,6 +1420,8 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	if touchdown:
 		lunar_flight = false
 		_finish_landing(course)
+		if scripted_contact:
+			rider_impact = 1.0
 	elif grounded:
 		sync_pose(course)
 	avatar.position = Vector3.ZERO
