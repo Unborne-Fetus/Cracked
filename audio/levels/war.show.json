@@ -87,5 +87,31 @@
       "scale": 0.9,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 8.45,
+      "end": 20.5,
+      "form": "switchback",
+      "strength": 1.05,
+      "side": -1,
+      "label": "Call and response reversal"
+    },
+    {
+      "start": 74.0,
+      "end": 80.2,
+      "form": "sweep",
+      "strength": 1.09,
+      "side": 1,
+      "label": "Response beacon outer bank"
+    },
+    {
+      "start": 179.86,
+      "end": 190.9,
+      "form": "dive",
+      "strength": 0.75,
+      "side": -1,
+      "label": "Gentle release across the clear horizon"
+    }
   ]
 }

@@ -8,6 +8,7 @@ const RoadScore = preload("res://scripts/song_road_score.gd")
 const QueenOpening = preload("res://scripts/queen_opening.gd")
 const QueenLoop = preload("res://scripts/queen_loop.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
+const CampaignRide = preload("res://scripts/campaign_ride.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const QueenOutro = preload("res://scripts/queen_outro.gd")
 # Track fingerprints: each song owns its steering rhythm, obstacle vocabulary,
@@ -306,6 +307,9 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 			QueenLoop.apply_sections(sections,duration,pre_roll)
 			QueenAscent.apply_sections(sections,duration,pre_roll)
 			QueenOutro.apply_sections(sections,duration,pre_roll)
+	if master_matches and mode != QueenOpening.MODE and not cues.is_empty():
+		var score: Dictionary = cues[0].get("campaign_show",{})
+		CampaignRide.compose(sections,score,duration,pre_roll,intro)
 	LevelLoop.require_every_level(sections,intro,pre_roll,duration)
 	if mode == 22:
 		_place_lifelines(sections,duration,intro,pre_roll)
@@ -319,7 +323,7 @@ static func _place_lifelines(sections: Array[Dictionary], duration: float, intro
 	var lanes: Array[float] = [-32.0,30.0,-35.0,34.0,-28.0,36.0,-33.0,29.0]
 	for index in range(1,sections.size()-1):
 		var section: Dictionary = sections[index]
-		if bool(section.get("checkpoint",false)) or LevelLoop.is_required(str(section["kind"])) or str(section["kind"]) in ["360 BANK","180 BANK","LOOP ROUTE","NARROW BRIDGE","SPLIT ROUTE","STACKED ROUTES"]:
+		if bool(section.get("checkpoint",false)) or CampaignRide.is_kind(str(section["kind"])) or LevelLoop.is_required(str(section["kind"])) or str(section["kind"]) in ["360 BANK","180 BANK","LOOP ROUTE","NARROW BRIDGE","SPLIT ROUTE","STACKED ROUTES"]:
 			continue
 		var begin := float(section["start"])
 		var end := float(section["end"])

@@ -87,5 +87,31 @@
       "scale": 2.06,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 22.44,
+      "end": 37.88,
+      "form": "slalom",
+      "strength": 1.06,
+      "side": 1,
+      "label": "Glitter Tile Slalom"
+    },
+    {
+      "start": 80.26,
+      "end": 94.05,
+      "form": "tunnel",
+      "strength": 1.17,
+      "side": -1,
+      "label": "Mirror Pavilion Tunnel"
+    },
+    {
+      "start": 183.28,
+      "end": 195.2,
+      "form": "switchback",
+      "strength": 1.24,
+      "side": 1,
+      "label": "Roller-Floor Reverse Sweep"
+    }
   ]
 }

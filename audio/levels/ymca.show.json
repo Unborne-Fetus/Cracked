@@ -87,5 +87,31 @@
       "scale": 1.38,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 15.82,
+      "end": 28.75,
+      "form": "climb",
+      "strength": 1.07,
+      "side": -1,
+      "label": "Parade formation rising avenue"
+    },
+    {
+      "start": 48.15,
+      "end": 65.65,
+      "form": "bowl",
+      "strength": 1.2,
+      "side": 1,
+      "label": "Disco square banked carousel"
+    },
+    {
+      "start": 232.62,
+      "end": 239.05,
+      "form": "switchback",
+      "strength": 1.25,
+      "side": -1,
+      "label": "Formation fan into the celebration loop"
+    }
   ]
 }

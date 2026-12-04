@@ -87,5 +87,31 @@
       "scale": 0.75,
       "side": 1
     }
+  ],
+  "rides": [
+    {
+      "start": 18.52,
+      "end": 32.55,
+      "form": "sweep",
+      "strength": 1.11,
+      "side": -1,
+      "label": "Incense Spiral Sweep"
+    },
+    {
+      "start": 112.87,
+      "end": 127.34,
+      "form": "slalom",
+      "strength": 1.2,
+      "side": 1,
+      "label": "False Reflection Weave"
+    },
+    {
+      "start": 282.61,
+      "end": 296.09,
+      "form": "dive",
+      "strength": 0.98,
+      "side": -1,
+      "label": "Release Through Emerald Haze"
+    }
   ]
 }

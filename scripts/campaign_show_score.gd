@@ -3,6 +3,7 @@ extends RefCounted
 const SongLevel = preload("res://scripts/song_level.gd")
 const SHAPES := ["gate","tower","fountain","comet","orbit","laser","cloud","wave","road","car","spark","disc","burst","shard"]
 const QUEEN := 15
+const Ride = preload("res://scripts/campaign_ride.gd")
 
 static func load_for(mode: int, duration: float, pre: float, master_matches: bool) -> Dictionary:
 	if not master_matches or mode < 6 or mode > 27 or mode == QUEEN:
@@ -34,6 +35,8 @@ static func valid(score: Variant, mode: int, length: float) -> bool:
 	var label: Variant = score.get("master_label","")
 	var cues: Variant = score.get("cues",null)
 	if not label is String or label.is_empty() or label.length() > 160 or not cues is Array or cues.size() < 4 or cues.size() > 16:
+		return false
+	if score.has("rides") and not Ride.validate(score["rides"],length):
 		return false
 	var end := 0.0
 	for raw: Variant in cues:

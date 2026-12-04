@@ -33,7 +33,7 @@ func _run() -> void:
 		quit(1)
 		return
 	for piece: String in ["gate","fountain","comet","road","laser","burst"]:
-		var score := {"pre":0.0,"cues":[{"at":0.0,"span":5.0,"shape":piece,"label":piece,"side":0,"scale":1.5,"color":"#ff7538"}]}
+		var score := {"mode":6,"pre":0.0,"cues":[{"at":0.0,"span":5.0,"shape":piece,"label":piece,"side":0,"scale":1.5,"color":"#ff7538"}]}
 		fx.update_scene(track,score,0.0,2.15)
 		var frame: Image = await _frame()
 		if frame == null or frame.is_empty():

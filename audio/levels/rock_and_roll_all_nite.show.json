@@ -87,5 +87,31 @@
       "scale": 1.0,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 4.18,
+      "end": 16.88,
+      "form": "dive",
+      "strength": 1.3,
+      "side": 1,
+      "label": "Amplifier Plunge"
+    },
+    {
+      "start": 63.07,
+      "end": 74.38,
+      "form": "switchback",
+      "strength": 1.13,
+      "side": -1,
+      "label": "Guitar Soundcheck Switchback"
+    },
+    {
+      "start": 136.49,
+      "end": 151.95,
+      "form": "crests",
+      "strength": 1.24,
+      "side": 1,
+      "label": "Encore Footlight Crests"
+    }
   ]
 }

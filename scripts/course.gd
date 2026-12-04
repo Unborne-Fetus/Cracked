@@ -82,6 +82,8 @@ const QueenTunnel = preload("res://scripts/queen_tunnel.gd")
 const LevelLoop = preload("res://scripts/level_loop.gd")
 const QueenAscent = preload("res://scripts/queen_ascent.gd")
 const QueenOutro = preload("res://scripts/queen_outro.gd")
+const CampaignRide = preload("res://scripts/campaign_ride.gd")
+const CampaignProps = preload("res://scripts/campaign_props.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -306,6 +308,8 @@ func is_extreme_bank(kind: String) -> bool:
 	return kind == "180 BANK" or kind == "360 BANK" or is_sustained_roll(kind) or kind in ["CORKSCREW TUNNEL", "HALFPIPE"]
 
 func width_for_kind(kind: String, u: float) -> float:
+	if CampaignRide.is_kind(kind):
+		return CampaignRide.width(kind,u)
 	var envelope := smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.75, 1.0, u))
 	if kind == "NARROW BRIDGE":
 		return lerpf(HALF_WIDTH, 30.0, envelope)
@@ -578,6 +582,17 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 	elif song_layout and kind == QueenOutro.TUNNEL:
 		var pre := float(song_sections[0].get("pre_roll",0.0)) if not song_sections.is_empty() else 0.0
 		QueenTunnel.decorate(node,points,start_s,step_length,self,pre,true)
+	elif song_layout and kind == CampaignRide.TUNNEL:
+		var shell := MeshInstance3D.new()
+		shell.name = "ComposedTunnel"
+		var ink: Array = CampaignProps.PALETTES.get(song_mode_id,["#6582b7","#7a94cd"])
+		shell.mesh = CampaignRide.tunnel_shell(points,Color.html(str(ink[1])))
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(shell)
+	elif song_layout and song_mode_id >= 6 and song_mode_id <= 27 and song_mode_id != QueenOpening.MODE:
+		# Campaign landmarks are original to the song. Procedural campaign
+		# stand-ins remain only in Endless and the bespoke Queen timeline.
+		CampaignProps.decorate(node,points,song_mode_id,index)
 	elif song_layout and not LevelLoop.is_required(kind) and not QueenAscent.is_section(kind) and not QueenOutro.is_section(kind):
 		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
 		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
@@ -621,6 +636,8 @@ func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: 
 	if LevelLoop.is_required(kind):
 		return LevelLoop.points(_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS)
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
+	if CampaignRide.is_kind(kind):
+		return CampaignRide.points(kind,_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS,section.get("campaign_ride",{}))
 	var queen := bool(section.get("queen_opening",false))
 	var pre := float(section.get("pre_roll",0.0))
 	if QueenAscent.is_section(kind):
@@ -738,7 +755,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			return authored
 		if index<song_sections.size():
 			var reserved: Dictionary = song_sections[index]
-			if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or QueenOutro.is_section(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+			if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or QueenOutro.is_section(str(reserved["kind"])) or CampaignRide.is_kind(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
 				return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
@@ -2308,7 +2325,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		return {}
 	if index<song_sections.size():
 		var reserved: Dictionary = song_sections[index]
-		if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or QueenOutro.is_section(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+		if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or QueenAscent.is_section(str(reserved["kind"])) or QueenOutro.is_section(str(reserved["kind"])) or CampaignRide.is_kind(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
 			return {}
 	var kind := str(song_modifier.get("hazard",""))
 	var length := known_length

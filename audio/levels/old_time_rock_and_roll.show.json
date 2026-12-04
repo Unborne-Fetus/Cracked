@@ -87,5 +87,31 @@
       "scale": 0.84,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 24.9,
+      "end": 35.3,
+      "form": "sweep",
+      "strength": 0.72,
+      "side": 1,
+      "label": "Broad jukebox practice turn"
+    },
+    {
+      "start": 65.57,
+      "end": 73.5,
+      "form": "crests",
+      "strength": 0.76,
+      "side": -1,
+      "label": "Vintage boulevard practice rollers"
+    },
+    {
+      "start": 114.96,
+      "end": 127.6,
+      "form": "climb",
+      "strength": 0.89,
+      "side": 1,
+      "label": "Sax passage, easy grade rise"
+    }
   ]
 }

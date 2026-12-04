@@ -87,5 +87,31 @@
       "scale": 1.23,
       "side": 1
     }
+  ],
+  "rides": [
+    {
+      "start": 32.02,
+      "end": 45.4,
+      "form": "slalom",
+      "strength": 1.11,
+      "side": 1,
+      "label": "Secret-code S-curves"
+    },
+    {
+      "start": 78.8,
+      "end": 89.1,
+      "form": "switchback",
+      "strength": 1.17,
+      "side": -1,
+      "label": "Tile-run funk reversal"
+    },
+    {
+      "start": 195.48,
+      "end": 209.9,
+      "form": "tunnel",
+      "strength": 1.2,
+      "side": 1,
+      "label": "Violet turntable arcade finale"
+    }
   ]
 }

@@ -167,7 +167,7 @@ jobs:
             grep -F 'SONG IDENTITY PASS: 22 unique authored track signatures' /tmp/godot-song-identity.log
           ) > /tmp/velocity-ci-identity.log 2>&1 &
           pids+=("$!") names+=("Verify 19 established songs have distinct route fingerprints") logs+=("/tmp/velocity-ci-identity.log")
-          for suite in queen_gravity_loop mandatory_level_loop queen_race_fx queen_show queen_wall_pace queen_vertical_ascent queen_track_fire queen_light_fx queen_outro_tunnel queen_outro_pace campaign_show; do
+          for suite in queen_gravity_loop mandatory_level_loop queen_race_fx queen_show queen_wall_pace queen_vertical_ascent queen_track_fire queen_light_fx queen_outro_tunnel queen_outro_pace campaign_show campaign_rides campaign_props; do
             (
               set -euo pipefail
               isolated="$(mktemp -d)"

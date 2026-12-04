@@ -36,6 +36,44 @@ bundled recording as the reference, rather than choosing lyrics on title alone.
 | YMCA | Village People - Block Party: Village People (bundled tags 2026, 4:47 album-length) | 287.11 | 9 |
 
 
+## Physical ride choreography
+
+The three authored ranges per song are real track segments. They change the
+road mesh, rider support profile, turns, grades, or lane width. They do not
+move the quarter checkpoints or replace the mandatory campaign loop. The
+run timing still follows the original master. Track Mods are off in live
+Levels, Endless, and replay playback. These road designs are part of the
+levels and do not count as a modifier. Tunnels have their own
+arched shell above a physically narrowed rideable road.
+
+Every song below has two handmade, geometrically distinct trackside
+sculptures. Static scenery and timed motion use the song's models; neither
+is a collider. Queen's detailed track and sculptures are unchanged.
+
+| Track | Three recording-local track events (seconds, label) |
+| --- | --- |
+| Starman | 20.51–33.15: Signal Ridge Ascent; 99.89–113.10: Ice Comet Flyby; 242.17–252.25: Observatory Landing Chute |
+| She's a Lady | 13.53–26.02: Ballroom Catwalk Waves; 72.43–82.60: Golden Ballroom Sweep; 142.00–154.75: Mirrorball Closing Duet |
+| Fame | 8.78–21.03: Rise Through the Followspots; 118.61–132.45: Backstage Crossover; 243.25–257.87: Encore Stage Drop |
+| Magic Party | 8.03–20.18: Impossible Cabinet Entrance; 69.44–83.23: Mirror Frame Reversal; 223.20–236.10: Last Illusion Apparition Bowl |
+| More Spell on You | 18.52–32.55: Incense Spiral Sweep; 112.87–127.34: False Reflection Weave; 282.61–296.09: Release Through Emerald Haze |
+| Burning Love (EPiC) | 21.55–34.20: Pyre Wall Ascent; 112.48–125.84: Caldera Heatline Dive; 163.56–178.19: Ember Gorge Chute |
+| It's Raining Men | 24.10–38.59: Radar Front Dive; 137.00–150.88: Hard Rain Spillway Bowl; 249.89–266.66: Stormfront Escape Sweep |
+| Move On Up | 13.37–25.28: Brass Terrace Rise; 54.58–68.05: Golden Terrace Bowl; 130.79–143.30: Sunlit Summit Glide |
+| Rock and Roll All Nite | 4.18–16.88: Amplifier Plunge; 63.07–74.38: Guitar Soundcheck Switchback; 136.49–151.95: Encore Footlight Crests |
+| Thunderstruck | 29.64–40.83: Transmission Pylon Weave; 118.80–130.20: Electric Surge Chute; 231.59–247.24: Switchyard Stair to the Sky |
+| King of Rock and Roll | 14.59–24.82: Royal Gallery Procession; 57.17–68.78: Ivory Key Rise and Fall; 162.50–176.62: Gilded Throne Room Bowl |
+| Kickstart My Heart | 16.09–29.88: Redline Starting Plunge; 98.66–113.44: Hot-Engine S-Bends; 229.65–244.55: Endurance Pack Chute |
+| Great Balls of Fire | 12.35–23.09: Ember Cauldron Bowl; 51.33–64.05: Piano Fire Switchback; 130.87–144.72: Hot-Key Finale Crests |
+| Can't Stop the Music | 22.44–37.88: Glitter Tile Slalom; 80.26–94.05: Mirror Pavilion Tunnel; 183.28–195.20: Roller-Floor Reverse Sweep |
+| Viva Las Vegas | 7.08–20.50: Hotel-strip boulevard; 60.40–68.10: Jackpot carousel bank; 113.55–127.90: Fireworks descent to the last sign |
+| Keep Yourself Alive | 12.64–23.10: Rising guitar terraces; 135.79–141.20: Solo halo outside sweep; 195.16–208.80: Emerald lifeline arcade |
+| Cum On Feel the Noize | 5.05–17.80: Bass compression rollers; 97.88–108.60: Amplifier canyon descent; 273.05–282.10: Feedback switchback after the speaker loop |
+| War | 8.45–20.50: Call and response reversal; 74.00–80.20: Response beacon outer bank; 179.86–190.90: Gentle release across the clear horizon |
+| Old Time Rock and Roll | 24.90–35.30: Broad jukebox practice turn; 65.57–73.50: Vintage boulevard practice rollers; 114.96–127.60: Sax passage, easy grade rise |
+| Sexbomb | 32.02–45.40: Secret-code S-curves; 78.80–89.10: Tile-run funk reversal; 195.48–209.90: Violet turntable arcade finale |
+| YMCA | 15.82–28.75: Parade formation rising avenue; 48.15–65.65: Disco square banked carousel; 232.62–239.05: Formation fan into the celebration loop |
+
 ## Authoring reference and lyric files
 
 - **Burning Love:** Use the 2026 Elvis Presley / Royal Philharmonic Orchestra

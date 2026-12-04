@@ -87,5 +87,31 @@
       "scale": 0.95,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 8.78,
+      "end": 21.03,
+      "form": "climb",
+      "strength": 1.05,
+      "side": -1,
+      "label": "Rise Through the Followspots"
+    },
+    {
+      "start": 118.61,
+      "end": 132.45,
+      "form": "switchback",
+      "strength": 1.24,
+      "side": 1,
+      "label": "Backstage Crossover"
+    },
+    {
+      "start": 243.25,
+      "end": 257.87,
+      "form": "chute",
+      "strength": 1.07,
+      "side": -1,
+      "label": "Encore Stage Drop"
+    }
   ]
 }

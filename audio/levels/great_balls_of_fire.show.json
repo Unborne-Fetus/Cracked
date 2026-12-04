@@ -87,5 +87,31 @@
       "scale": 2.21,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 12.35,
+      "end": 23.09,
+      "form": "bowl",
+      "strength": 1.14,
+      "side": 1,
+      "label": "Ember Cauldron Bowl"
+    },
+    {
+      "start": 51.33,
+      "end": 64.05,
+      "form": "switchback",
+      "strength": 1.08,
+      "side": -1,
+      "label": "Piano Fire Switchback"
+    },
+    {
+      "start": 130.87,
+      "end": 144.72,
+      "form": "crests",
+      "strength": 1.37,
+      "side": 1,
+      "label": "Hot-Key Finale Crests"
+    }
   ]
 }

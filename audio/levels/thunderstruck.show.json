@@ -87,5 +87,31 @@
       "scale": 1.27,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 29.64,
+      "end": 40.83,
+      "form": "slalom",
+      "strength": 1.22,
+      "side": -1,
+      "label": "Transmission Pylon Weave"
+    },
+    {
+      "start": 118.8,
+      "end": 130.2,
+      "form": "chute",
+      "strength": 1.32,
+      "side": 1,
+      "label": "Electric Surge Chute"
+    },
+    {
+      "start": 231.59,
+      "end": 247.24,
+      "form": "climb",
+      "strength": 1.28,
+      "side": -1,
+      "label": "Switchyard Stair to the Sky"
+    }
   ]
 }

@@ -78,5 +78,31 @@
       "scale": 0.78,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 8.03,
+      "end": 20.18,
+      "form": "tunnel",
+      "strength": 1.04,
+      "side": -1,
+      "label": "Impossible Cabinet Entrance"
+    },
+    {
+      "start": 69.44,
+      "end": 83.23,
+      "form": "switchback",
+      "strength": 1.22,
+      "side": 1,
+      "label": "Mirror Frame Reversal"
+    },
+    {
+      "start": 223.2,
+      "end": 236.1,
+      "form": "bowl",
+      "strength": 1.24,
+      "side": -1,
+      "label": "Last Illusion Apparition Bowl"
+    }
   ]
 }

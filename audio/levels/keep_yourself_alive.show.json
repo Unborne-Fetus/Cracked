@@ -87,5 +87,31 @@
       "scale": 0.82,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 12.64,
+      "end": 23.1,
+      "form": "crests",
+      "strength": 0.96,
+      "side": 1,
+      "label": "Rising guitar terraces"
+    },
+    {
+      "start": 135.79,
+      "end": 141.2,
+      "form": "sweep",
+      "strength": 1.19,
+      "side": -1,
+      "label": "Solo halo outside sweep"
+    },
+    {
+      "start": 195.16,
+      "end": 208.8,
+      "form": "tunnel",
+      "strength": 1.02,
+      "side": 1,
+      "label": "Emerald lifeline arcade"
+    }
   ]
 }

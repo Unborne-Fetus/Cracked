@@ -44,7 +44,7 @@ static func require_every_level(sections: Array[Dictionary], intro: float, pre: 
 		var b := float(section["end"])
 		if a < maxf(pre,intro)+1.0 or b > duration-1.0 or b-a < 2.8:
 			continue
-		if bool(section.get("checkpoint",false)) or bool(section.get("queen_opening",false)):
+		if bool(section.get("checkpoint",false)) or bool(section.get("queen_opening",false)) or section.has("campaign_ride"):
 			continue
 		if str(section["kind"]) in ["360 BANK","180 BANK","SPLIT ROUTE","STACKED ROUTES","HALFPIPE","CORKSCREW TUNNEL","GAP CROSSING"]:
 			continue

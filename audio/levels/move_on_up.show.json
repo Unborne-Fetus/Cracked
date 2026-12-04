@@ -87,5 +87,31 @@
       "scale": 1.45,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 13.37,
+      "end": 25.28,
+      "form": "climb",
+      "strength": 1.21,
+      "side": 1,
+      "label": "Brass Terrace Rise"
+    },
+    {
+      "start": 54.58,
+      "end": 68.05,
+      "form": "bowl",
+      "strength": 0.95,
+      "side": -1,
+      "label": "Golden Terrace Bowl"
+    },
+    {
+      "start": 130.79,
+      "end": 143.3,
+      "form": "sweep",
+      "strength": 1.12,
+      "side": 1,
+      "label": "Sunlit Summit Glide"
+    }
   ]
 }

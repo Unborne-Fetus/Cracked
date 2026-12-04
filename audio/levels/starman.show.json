@@ -69,5 +69,31 @@
       "scale": 0.92,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 20.51,
+      "end": 33.15,
+      "form": "climb",
+      "strength": 0.98,
+      "side": -1,
+      "label": "Signal Ridge Ascent"
+    },
+    {
+      "start": 99.89,
+      "end": 113.1,
+      "form": "sweep",
+      "strength": 1.23,
+      "side": 1,
+      "label": "Ice Comet Flyby"
+    },
+    {
+      "start": 242.17,
+      "end": 252.25,
+      "form": "chute",
+      "strength": 0.85,
+      "side": -1,
+      "label": "Observatory Landing Chute"
+    }
   ]
 }

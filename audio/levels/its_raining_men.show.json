@@ -87,5 +87,31 @@
       "scale": 0.88,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 24.1,
+      "end": 38.59,
+      "form": "dive",
+      "strength": 1.06,
+      "side": -1,
+      "label": "Radar Front Dive"
+    },
+    {
+      "start": 137.0,
+      "end": 150.88,
+      "form": "bowl",
+      "strength": 1.18,
+      "side": 1,
+      "label": "Hard Rain Spillway Bowl"
+    },
+    {
+      "start": 249.89,
+      "end": 266.66,
+      "form": "sweep",
+      "strength": 1.29,
+      "side": -1,
+      "label": "Stormfront Escape Sweep"
+    }
   ]
 }

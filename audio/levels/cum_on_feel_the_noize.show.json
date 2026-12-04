@@ -87,5 +87,31 @@
       "scale": 0.82,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 5.05,
+      "end": 17.8,
+      "form": "crests",
+      "strength": 1.2,
+      "side": 1,
+      "label": "Bass compression rollers"
+    },
+    {
+      "start": 97.88,
+      "end": 108.6,
+      "form": "chute",
+      "strength": 1.28,
+      "side": -1,
+      "label": "Amplifier canyon descent"
+    },
+    {
+      "start": 273.05,
+      "end": 282.1,
+      "form": "switchback",
+      "strength": 1.27,
+      "side": 1,
+      "label": "Feedback switchback after the speaker loop"
+    }
   ]
 }

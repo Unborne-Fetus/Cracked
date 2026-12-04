@@ -87,5 +87,31 @@
       "scale": 0.84,
       "side": 0
     }
+  ],
+  "rides": [
+    {
+      "start": 21.55,
+      "end": 34.2,
+      "form": "climb",
+      "strength": 1.18,
+      "side": -1,
+      "label": "Pyre Wall Ascent"
+    },
+    {
+      "start": 112.48,
+      "end": 125.84,
+      "form": "dive",
+      "strength": 1.39,
+      "side": 1,
+      "label": "Caldera Heatline Dive"
+    },
+    {
+      "start": 163.56,
+      "end": 178.19,
+      "form": "chute",
+      "strength": 1.31,
+      "side": -1,
+      "label": "Ember Gorge Chute"
+    }
   ]
 }
