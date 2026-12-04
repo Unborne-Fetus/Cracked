@@ -6,6 +6,8 @@ const Preview = preload("res://scripts/game_preview.gd")
 const AudioProfile = preload("res://scripts/song_audio_profile.gd")
 const RoadScore = preload("res://scripts/song_road_score.gd")
 const QueenOpening = preload("res://scripts/queen_opening.gd")
+const QueenLoop = preload("res://scripts/queen_loop.gd")
+const LevelLoop = preload("res://scripts/level_loop.gd")
 # Track fingerprints: each song owns its steering rhythm, obstacle vocabulary,
 # low-energy breathing shapes and high-energy set-piece shapes. All lane values
 # are normalized to the authored safe offset; these are design signatures, not
@@ -298,6 +300,9 @@ static func build(mode: int, duration: float, intro: float, cues: Array, route: 
 	_place_set_pieces(mode,sections,cues,duration,intro,pre_roll)
 	if mode == QueenOpening.MODE:
 		QueenOpening.apply_sections(sections,duration,pre_roll)
+		if master_matches:
+			QueenLoop.apply_sections(sections,duration,pre_roll)
+	LevelLoop.require_every_level(sections,intro,pre_roll,duration)
 	if mode == 22:
 		_place_lifelines(sections,duration,intro,pre_roll)
 	return sections
@@ -310,7 +315,7 @@ static func _place_lifelines(sections: Array[Dictionary], duration: float, intro
 	var lanes: Array[float] = [-32.0,30.0,-35.0,34.0,-28.0,36.0,-33.0,29.0]
 	for index in range(1,sections.size()-1):
 		var section: Dictionary = sections[index]
-		if bool(section.get("checkpoint",false)) or str(section["kind"]) in ["360 BANK","180 BANK","LOOP ROUTE","NARROW BRIDGE","SPLIT ROUTE","STACKED ROUTES"]:
+		if bool(section.get("checkpoint",false)) or LevelLoop.is_required(str(section["kind"])) or str(section["kind"]) in ["360 BANK","180 BANK","LOOP ROUTE","NARROW BRIDGE","SPLIT ROUTE","STACKED ROUTES"]:
 			continue
 		var begin := float(section["start"])
 		var end := float(section["end"])

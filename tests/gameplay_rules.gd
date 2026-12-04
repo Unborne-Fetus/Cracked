@@ -576,19 +576,28 @@ func _run_tests() -> void:
 	if float(game.get("camera_track_clearance")) < 0.5:
 		_fail("Camera clips through the underside.")
 		return
-	# The preceding underside test streamed to chunk 4, recycling chunk 1.
-	# Reload the opening course so we actually test a loaded ramp.
+	# The previous test streamed beyond the first chunks. Reload and check
+	# both rendered road and rider contact along the former side-lane crest.
 	game.call("_restart")
 	await process_frame
-	# Ramp only occupies a side lane; centre and opposite side stay flat.
-	var ramp_s := 192.0 + 99.0
-	if not bool(course.call("has_distance", ramp_s)):
-		_fail("Ramp test did not load its target chunk.")
+	var former_crest_s := 192.0 + 99.0
+	if not bool(course.call("has_distance", former_crest_s)):
+		_fail("Track bump test did not load its target chunk.")
 		return
-	var ramp_lane: float = course.call("ramp_center", 1)
-	if float(course.call("surface_lift", ramp_s, ramp_lane)) < 5.0 or absf(float(course.call("surface_lift", ramp_s, -ramp_lane))) > 0.001 or absf(float(course.call("surface_lift", ramp_s, 0.0))) > 0.001:
-		_fail("Partial-width ramp does not leave a flat bypass.")
-		return
+	var road_mid: Transform3D = course.call("sample", former_crest_s)
+	var road_node: Node3D = course.get("chunks")[1]["node"]
+	var road_top: PackedVector3Array = road_node.get_meta("loop_top")
+	var stride := int(course.CROSS_STEPS) + 1
+	for lane: float in [-28.0, 0.0, 28.0]:
+		var riding_position: Transform3D = course.call("surface_frame", former_crest_s, lane)
+		if not riding_position.origin.is_equal_approx(road_mid.origin + road_mid.basis.x * lane):
+			_fail("Former side-lane ramp still offsets the rider's road surface.")
+			return
+	for column in range(stride):
+		var top_point := road_node.to_global(road_top[99 * stride + column])
+		if absf((top_point - road_mid.origin).dot(road_mid.basis.y)) > 0.002:
+			_fail("Former side-lane ramp still appears in the road mesh.")
+			return
 	# First-person sliding lowers the camera without adding HUD clutter.
 	game.call("_restart")
 	await process_frame
@@ -1952,9 +1961,23 @@ func _test_lunar_flight(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	return true
 
 func _test_vegas_power(game: Node3D, course: Node3D, runner: Node3D) -> bool:
+	# Production runs use no modifier profile, and the Vegas power is hidden and inert.
+	for mode_id: int in [6,12,21,22]:
+		game.set("mode",mode_id)
+		game.call("_restart")
+		if not (course.get("song_modifier") as Dictionary).is_empty():
+			_fail("A disabled song modifier leaked into a production run.")
+			return false
+	var soundtrack: Node = game.get("song_level")
 	game.set("mode",21)
 	game.call("_restart")
-	var soundtrack: Node = game.get("song_level")
+	game.call("_activate_vegas_power")
+	if (game.get("vegas_power_label") as Label).visible or (game.get("vegas_power_button") as Button).visible or float(game.get("vegas_slow_left")) != 0.0 or float(soundtrack.get("playback_rate")) != 1.0:
+		_fail("Disabled Vegas power remains active or visible.")
+		return false
+	# Exercise the retained implementation without turning it on for players.
+	game.set("song_modifiers_enabled",true)
+	game.call("_restart")
 	game.call("_activate_vegas_power")
 	if absf(float(game.get("vegas_slow_left"))-5.0)>0.000001 or absf(float(soundtrack.get("playback_rate"))-0.25)>0.000001:
 		_fail("Vegas power did not start.")
@@ -1990,6 +2013,7 @@ func _test_vegas_power(game: Node3D, course: Node3D, runner: Node3D) -> bool:
 	if float(game.get("vegas_slow_left"))!=0.0 or float(soundtrack.get("playback_rate"))!=1.0:
 		_fail("Vegas slow motion leaked across restart.")
 		return false
+	game.set("song_modifiers_enabled",false)
 	game.set("mode",9)
 	game.call("_restart")
 	print("PASS: Vegas quarter-speed song, five-second power, doubled steering, recharge and reset")

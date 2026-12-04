@@ -5,6 +5,11 @@ uniform float mountain_phase = 0.0;
 uniform vec4 song_tint : source_color = vec4(0.2,0.35,0.55,1.0);
 uniform float song_mix : hint_range(0.0,1.0) = 0.0;
 uniform float sky_variant = 0.0;
+uniform vec3 queen_heading = vec3(0.0);
+uniform bool queen_video_enabled = false;
+uniform sampler2D queen_atlas : source_color, filter_linear, repeat_disable;
+uniform float queen_cell = 0.0;
+uniform float queen_reveal = 0.0;
 uniform float hero_shape = 0.0;
 uniform float hero_radius = 0.15;
 uniform float hero_elevation = 0.19;
@@ -154,7 +159,8 @@ void sky(){
 	}
 	// The campaign uses a different large, world-fixed silhouette for
 	// every track. Endless retains its original striped sunset.
-	vec3 sun_dir=normalize(vec3(1.0,hero_elevation,0.0));
+	vec3 heading=length(queen_heading)>0.5?queen_heading:vec3(1.0,0.0,0.0);
+	vec3 sun_dir=normalize(heading+vec3(0.0,hero_elevation,0.0));
 	float radius=hero_radius+power*0.075+audio_energy*0.035;
 	float cosdist=dot(d,sun_dir);
 	float disc=smoothstep(cos(radius+0.002),cos(radius-0.002),cosdist);
@@ -246,6 +252,19 @@ void sky(){
 		float silhouette = (1.0-smoothstep(0.008,0.026,bolt))*smoothstep(0.12,0.22,y)*(1.0-smoothstep(0.63,0.80,y));
 		float glow = exp(-bolt*bolt*6.0)*smoothstep(0.0,0.4,y);
 		color += vec3(0.40,0.52,0.78)*audio_lightning*(0.16*glow+0.55*silhouette);
+	}
+	if(!AT_CUBEMAP_PASS && queen_video_enabled && cosdist>0.94){
+		vec3 screen_right=normalize(cross(sun_dir,vec3(0.0,1.0,0.0)));
+		vec3 screen_up=cross(screen_right,sun_dir);
+		vec2 q=vec2(dot(d,screen_right),-dot(d,screen_up))/cosdist;
+		vec2 uv=q/vec2(0.30,0.16875)+0.5;
+		if(all(greaterThanEqual(uv,vec2(0.0))) && all(lessThanEqual(uv,vec2(1.0)))){
+			vec2 cell=vec2(mod(queen_cell,4.0),floor(queen_cell/4.0));
+			vec2 inset=vec2(0.5/512.0,0.5/288.0);
+			vec4 frame=texture(queen_atlas,(cell+mix(inset,1.0-inset,uv))*0.25);
+			float edge=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
+			color=mix(color,frame.rgb,frame.a*queen_reveal*smoothstep(0.0,0.035,edge));
+		}
 	}
 	COLOR=mix(color,vec3(0.001,0.001,0.002),blackout);
 }

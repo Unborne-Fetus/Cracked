@@ -167,6 +167,20 @@ jobs:
             grep -F 'SONG IDENTITY PASS: 22 unique authored track signatures' /tmp/godot-song-identity.log
           ) > /tmp/velocity-ci-identity.log 2>&1 &
           pids+=("$!") names+=("Verify 19 established songs have distinct route fingerprints") logs+=("/tmp/velocity-ci-identity.log")
+          for suite in queen_gravity_loop mandatory_level_loop queen_race_fx queen_show; do
+            (
+              set -euo pipefail
+              isolated="$(mktemp -d)"
+              export XDG_DATA_HOME="$isolated/data" XDG_CONFIG_HOME="$isolated/config" XDG_CACHE_HOME="$isolated/cache"
+              mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+              timeout --signal=TERM --kill-after=10s 90s godot --headless --path . --script "res://tests/$suite.gd" 2>&1 | tee "$isolated/test.log"
+              if grep -E 'ERROR:|Parse Error:|Invalid call' "$isolated/test.log"; then
+                exit 1
+              fi
+              grep -Ei 'PASS:' "$isolated/test.log"
+            ) > "/tmp/velocity-ci-$suite.log" 2>&1 &
+            pids+=("$!") names+=("$suite") logs+=("/tmp/velocity-ci-$suite.log")
+          done
           failed=0
           for i in "${!pids[@]}"; do
             if wait "${pids[$i]}"; then

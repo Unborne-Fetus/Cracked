@@ -1,0 +1,51 @@
+extends SceneTree
+
+const Opening = preload("res://scripts/queen_opening.gd")
+const Show = preload("res://scripts/queen_show.gd")
+const Pace = preload("res://scripts/song_pace.gd")
+const Game = preload("res://scripts/game.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var rows := Show.parse_lyrics("[ar:example]\n[01:00.10][00:35.25] First\n[00:36.00]\n[00:59.80] Second")
+	assert(rows.size() == 4 and absf(float(rows[0][0])-35.25)<0.00001)
+	assert(Show.caption(35.25, rows) == "First")
+	assert(Show.caption(36.0, rows).is_empty() and Show.caption(60.1, rows) == "First")
+	assert(Show.caption(70.0, rows).is_empty())
+	var duration := Opening.REFERENCE_DURATION + 2.0
+	var control := Pace.build(15, duration, 100.0, [], 2.0, true, false)
+	var boosted := Pace.build(15, duration, 100.0, [], 2.0)
+	assert(Pace.speed_at(boosted, Show.PEAK+2.0) > 1.15*Pace.speed_at(control, Show.PEAK+2.0))
+	assert(absf(Pace.distance_at(boosted, duration)-duration*100.0)<0.00001)
+	for t: float in [0.0, 12.0, 39.22, 59.61, 60.0, 62.15, 90.43, duration]:
+		assert(absf(Pace.time_at(boosted, Pace.distance_at(boosted,t))-t)<0.00001)
+	var game := Game.new()
+	root.add_child(game)
+	game.set_process(false)
+	game.set_physics_process(false)
+	game.choosing_initial_level = false
+	game.mode = 15
+	game._restart()
+	game.set_process(false)
+	game.set_physics_process(false)
+	assert(game.song_level.master_matches, "Queen show uses the bundled master")
+	for local: float in [35.6, 45.0, 52.0, 59.7, 89.0, 94.0]:
+		game.run_time = game.song_level.pre_roll + local
+		game.runner.distance = game.course.song_distance_at(game.run_time)
+		game.course.stream(game.runner.distance, game.course.song_velocity_at(game.run_time))
+		game._update_queen_opening()
+		var visual: bool = local in [35.6, 45.0, 52.0, 89.0]
+		assert(game.queen_race_fx.visible == visual, "stage visibility at %s" % local)
+		if local == 45.0:
+			assert(game.queen_race_fx.road_mesh.get_surface_count() == 1, "the race shoulders were built")
+		if local == 89.0:
+			var rockets: int = 0
+			for ship: Node3D in game.queen_race_fx.ships:
+				rockets += int(ship.visible)
+			assert(rockets >= 2, "ships are present on both sides")
+	assert(not game.queen_opening_fx.video_visible, "No media was supplied")
+	game.free()
+	print("PASS: Queen recording clock, actual stage dispatch, paced boost and caption timing")
+	quit()

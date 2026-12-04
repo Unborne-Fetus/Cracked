@@ -166,7 +166,8 @@ func reset(p: Dictionary) -> void:
 # Shared swept footprints prevent missed high-speed contacts and align
 # the scored hazard with its ground warning rather than its decorative tail.
 func update(course: Node3D, old_s: float, new_s: float, old_lane: float, new_lane: float, time: float, speed: float, score: bool = true) -> int:
-	if profile.is_empty():
+	# Campaign charts can still call for authored hazards even with no active modifier.
+	if profile.is_empty() and not bool(course.get("song_layout")):
 		hazard_visual.hide()
 		rain.hide()
 		cue_bolt.hide()

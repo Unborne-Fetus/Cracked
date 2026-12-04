@@ -1,80 +1,99 @@
 extends Node3D
 const Opening = preload("res://scripts/queen_opening.gd")
+const MEDIA := "res://video/queen_opening/"
+const CELLS := 16
+const FPS := 12.0
 var lighting_material: ShaderMaterial
 var curtain: ColorRect
-var projection: MeshInstance3D
-var projection_material: ShaderMaterial
-var atlases: Array[Texture2D] = []
-const FRAME_RATE := 12.0
-const FRAMES_PER_ATLAS := 16
+var sky: ShaderMaterial
+var recording_start := 0.0
+var frames := 0
+var bound_frame := -1
+var bound_sheet := -1
+var video_visible := false
+var aligned := false
 
 func _ready() -> void:
 	var layer := CanvasLayer.new()
-	layer.layer=0
+	layer.layer = 0
 	add_child(layer)
-	curtain=ColorRect.new()
-	curtain.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	curtain.color=Color(0,0,0,0)
+	curtain = ColorRect.new()
+	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(curtain)
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# No lamp meshes, cones or visible light sources. The composited
-	# illumination works with the game's unshaded neon materials.
-	lighting_material=ShaderMaterial.new()
-	lighting_material.shader=preload("res://shaders/queen_illumination.gdshader")
-	curtain.material=lighting_material
-	curtain.color=Color.WHITE
-	projection=MeshInstance3D.new()
-	var plane := QuadMesh.new()
-	plane.size=Vector2(116.0,65.25)
-	projection.mesh=plane
-	projection_material=ShaderMaterial.new()
-	projection_material.shader=preload("res://shaders/queen_projection.gdshader")
-	projection.material_override=projection_material
-	projection.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(projection)
-	# Optional licensed performance footage, converted to atlases so that
-	# native and Web use the same frame-exact playback, without a second audio stream.
-	for i in range(32):
-		var path := "res://video/queen_opening/sheet_%03d.png" % i
-		if not ResourceLoader.exists(path):
-			break
-		var tex := load(path) as Texture2D
-		if tex==null:
-			break
-		atlases.append(tex)
+	lighting_material = ShaderMaterial.new()
+	lighting_material.shader = preload("res://shaders/queen_illumination.gdshader")
+	curtain.material = lighting_material
+	curtain.color = Color.WHITE
 	reset_view()
+	if not FileAccess.file_exists(MEDIA + "manifest.json"):
+		return
+	var src := FileAccess.open(MEDIA + "manifest.json", FileAccess.READ)
+	if src == null or src.get_length() > 8192:
+		return
+	var manifest: Variant = JSON.parse_string(src.get_as_text())
+	if not manifest is Dictionary or manifest.get("schema", 0) != 1 or manifest.get("fps", 0) != FPS:
+		return
+	var count := int(manifest.get("frame_count", 0))
+	var start := float(manifest.get("recording_start", -1.0))
+	if count <= 0 or count > 512 or not is_finite(start) or start < 0.0:
+		return
+	for i in range(ceili(float(count)/CELLS)):
+		if not ResourceLoader.exists(MEDIA + "sheet_%03d.png" % i):
+			return
+	recording_start = start
+	frames = count
+
+func _set_video_visible(value: bool) -> void:
+	if is_instance_valid(sky) and video_visible != value:
+		sky.set_shader_parameter("queen_video_enabled", value)
+	video_visible = value
 
 func reset_view() -> void:
 	if is_instance_valid(curtain):
 		curtain.hide()
-	if is_instance_valid(projection):
-		projection.hide()
+	_set_video_visible(false)
+	if is_instance_valid(sky) and aligned:
+		sky.set_shader_parameter("queen_heading", Vector3.ZERO)
+	aligned = false
 
-func update_scene(course: Node3D, distance: float, timeline: float, duration: float, pre: float, active: bool) -> void:
-	if not active or not is_instance_valid(curtain):
-		reset_view()
-		return
-	var t := Opening.local_time(timeline,duration,pre)
-	if t>=Opening.safe_end():
+func update_scene(course: Node3D, timeline: float, duration: float, pre: float, active: bool, sky_material: ShaderMaterial) -> void:
+	sky = sky_material
+	var t := Opening.local_time(timeline, duration, pre)
+	if not active or not is_instance_valid(curtain) or t >= Opening.safe_end():
 		reset_view()
 		return
 	var state := Opening.light_state(t)
 	var exposure := Opening.exposure(t)
-	# Four overlapping pools of illumination, individually faded by the
-	# word cues. With every source off, the world is completely black.
-	lighting_material.set_shader_parameter("light_levels",state)
 	var ambient := Opening.ambient(t)
-	lighting_material.set_shader_parameter("ambient_level",ambient)
-	curtain.visible=exposure*ambient<0.999
-	projection.hide()
-	if atlases.is_empty() or t<Opening.reveal_start() or t>=float(Opening.off_times()[0]):
+	lighting_material.set_shader_parameter("light_levels", state)
+	lighting_material.set_shader_parameter("ambient_level", ambient)
+	curtain.visible = exposure*ambient < 0.999
+	if not is_instance_valid(sky):
 		return
-	var index := clampi(floori((t-Opening.reveal_start())*FRAME_RATE),0,atlases.size()*FRAMES_PER_ATLAS-1)
-	var sheet := int(index/FRAMES_PER_ATLAS)
-	projection_material.set_shader_parameter("atlas",atlases[sheet])
-	projection_material.set_shader_parameter("frame_index",float(index%FRAMES_PER_ATLAS))
-	projection_material.set_shader_parameter("reveal",Opening.reveal(t))
-	var view: Transform3D = course.call("sample",distance+170.0)
-	projection.global_transform=Transform3D(Basis.looking_at(-view.basis.z,Vector3.UP).rotated(Vector3.UP,PI),view.origin+Vector3.UP*65.0)
-	projection.show()
+	# Fix the planet and front-projected clip to the reveal heading, not to
+	# the moving runner. Keep the normal sky for all non-Queen tracks.
+	if not aligned:
+		var reveal_distance: float = course.call("song_distance_at", pre + Opening.reveal_end()*Opening.scale(duration, pre))
+		var forward: Vector3 = -(course.call("sample", reveal_distance) as Transform3D).basis.z
+		forward.y = 0.0
+		sky.set_shader_parameter("queen_heading", forward.normalized())
+		aligned = true
+	var index := floori((t - recording_start) * FPS)
+	var in_blackout := t >= float(Opening.off_times()[0]) and t < float(Opening.on_times()[0])
+	if t < Opening.reveal_start() or in_blackout or index < 0 or index >= frames:
+		_set_video_visible(false)
+		return
+	var sheet := index >> 4
+	if bound_sheet != sheet:
+		var atlas := load(MEDIA + "sheet_%03d.png" % sheet) as Texture2D
+		if atlas == null:
+			_set_video_visible(false)
+			return
+		sky.set_shader_parameter("queen_atlas", atlas)
+		bound_sheet = sheet
+	if bound_frame != index:
+		sky.set_shader_parameter("queen_cell", float(index % CELLS))
+		bound_frame = index
+	sky.set_shader_parameter("queen_reveal", Opening.reveal(t))
+	_set_video_visible(true)

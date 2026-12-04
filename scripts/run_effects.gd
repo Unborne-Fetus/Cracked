@@ -67,11 +67,11 @@ func set_trails_enabled(value: bool) -> void:
 		trail.visible = value
 
 # Store absolute positions; render relative to the current floating origin.
-func sample_trail(pose: Transform3D, shift: Vector3, v: float, delta: float) -> void:
+func sample_trail(pose: Transform3D, shift: Vector3, v: float, delta: float, white_flash: bool = false) -> void:
 	if not trails_enabled or not is_instance_valid(trail):
 		return
 	trail_clock += maxf(0.0, delta)
-	var amount := streak_intensity(v)
+	var amount := maxf(0.88, streak_intensity(v)) if white_flash else streak_intensity(v)
 	var point := pose.origin + shift
 	if not trail_points.is_empty():
 		var last: Vector3 = trail_points[-1]["p"]
@@ -81,7 +81,7 @@ func sample_trail(pose: Transform3D, shift: Vector3, v: float, delta: float) -> 
 		trail_points.pop_front()
 	if amount > 0.002:
 		if trail_points.is_empty() or (trail_points[-1]["p"] as Vector3).distance_to(point) > 0.10:
-			trail_points.append({"p": point, "t": trail_clock, "x": pose.basis.x.normalized(), "y": pose.basis.y.normalized(), "a": amount})
+			trail_points.append({"p": point, "t": trail_clock, "x": pose.basis.x.normalized(), "y": pose.basis.y.normalized(), "a": amount, "white": white_flash})
 	trail_mesh.clear_surfaces()
 	if trail_points.size() < 2:
 		return
@@ -98,6 +98,8 @@ func sample_trail(pose: Transform3D, shift: Vector3, v: float, delta: float) -> 
 			var offset: Vector3 = sample[axis_key] * width
 			var local: Vector3 = sample["p"] - point
 			var tint := Color(0.22, 0.94, 1.0, fade * (0.20 + 0.72 * strength))
+			if bool(sample["white"]):
+				tint = Color(1.0, 1.0, 1.0, fade)
 			trail_mesh.surface_set_color(tint)
 			trail_mesh.surface_add_vertex(local - offset)
 			trail_mesh.surface_set_color(tint)

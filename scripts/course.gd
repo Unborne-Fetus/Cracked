@@ -79,6 +79,7 @@ const SongDirector = preload("res://scripts/song_director.gd")
 const SongPortals = preload("res://scripts/song_portals.gd")
 const QueenOpening = preload("res://scripts/queen_opening.gd")
 const QueenTunnel = preload("res://scripts/queen_tunnel.gd")
+const LevelLoop = preload("res://scripts/level_loop.gd")
 const SongEdgeArt = preload("res://scripts/song_edge_art.gd")
 const TUTORIAL_COURSE: Array[String] = ["WIDE BASIN", "LONG DESCENT", "TURN", "WIDE BASIN", "HILLS", "TURN", "BANKED TURN", "LONG DESCENT", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "BANKED DESCENT", "WIDE BASIN", "HILLS", "TURN", "SLIPSTREAM", "LONG DESCENT", "BANKED TURN", "WIDE BASIN", "S CURVE", "SLIPSTREAM", "LONG DESCENT", "WIDE BASIN", "LONG DESCENT"]
 # Authored sequence; deterministic regardless of the rider’s speed or lane.
@@ -569,7 +570,7 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 		SongScenery.decorate(node,points,index,int(style.get("theme",0)))
 	elif song_layout and index<song_sections.size() and bool(song_sections[index].get("queen_opening",false)):
 		QueenTunnel.decorate(node,points,start_s,step_length,self,float(song_sections[index].get("pre_roll",0.0)))
-	elif song_layout:
+	elif song_layout and not LevelLoop.is_required(kind):
 		var phrase: Dictionary = song_sections[index] if index < song_sections.size() else {}
 		SongScenery.decorate(node,points,index,int(extra_song.get("theme",0 if song_mode_id == 6 else (2 if fame_layout else 1))),phrase)
 		if not phrase.is_empty():
@@ -600,13 +601,15 @@ func _instantiate_chunk(index: int, kind: String, points: Array[Transform3D], st
 				_spawn_route_gate(node, hazards, frame, start_s + at * step_length, float(item["lane"]), float(item["gap"]))
 		else:
 			var lane: float = item["lane"]
-			frame.origin += frame.basis.y * _ramp_lift(index, kind, at, lane)
+			frame.origin += frame.basis.y * _terrain_lift(index, kind, at, lane)
 			_spawn_obstacle(node, hazards, frame, start_s + at * step_length, lane, int(item["shape"]))
 	if dark_stage:
 		_stage_materials(node,true)
 	chunks[index] = {"node": node, "points": points, "kind": kind, "hazards": hazards, "layout": layout, "forecast": forecast, "endless_style": style.duplicate(true)}
 
 func _make_points(kind: String, start_yaw: float, target_yaw: float, bank_sign: float, strength: float, step_length: float, index: int = -1, start_s: float = 0.0) -> Array[Transform3D]:
+	if LevelLoop.is_required(kind):
+		return LevelLoop.points(_orientation(kind,0.0,start_yaw,start_yaw),step_length,STEPS)
 	var section: Dictionary = song_sections[index] if song_layout and index >= 0 and index < song_sections.size() else {}
 	var queen := bool(section.get("queen_opening",false))
 	var pre := float(section.get("pre_roll",0.0))
@@ -692,7 +695,7 @@ func _plan_live_obstacles(index: int, kind: String, points: Array[Transform3D], 
 			var lanes: Array[float] = []
 			for column in range(-4, 5):
 				var candidate := float(column) * bound / 4.0
-				if absf(candidate - safe_lane) >= 15.0 and absf(_ramp_lift(index, kind, at, candidate)) < 0.05:
+				if absf(candidate - safe_lane) >= 15.0 and absf(_terrain_lift(index, kind, at, candidate)) < 0.05:
 					lanes.append(candidate)
 			var count := mini(lanes.size(), rng.randi_range(2, 4) if index > 0 else 2)
 			var placed: Array[float] = []
@@ -721,15 +724,15 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 			return authored
 		if index<song_sections.size():
 			var reserved: Dictionary = song_sections[index]
-			if bool(reserved.get("queen_opening",false)) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+			if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
 				return authored
 		if not song_hazard_event(index, step_length * float(STEPS)).is_empty():
 			return authored
 		# Lifeline is a continuous navigation challenge. No competing
 		# randomly placed obstacles in the short approach/recovery gaps.
-		if song_mode_id == 22:
+		if song_mode_id == 22 and str(song_modifier.get("hazard","")) == "spotlight":
 			return authored
-		if song_mode_id == 21 and index < song_sections.size():
+		if song_mode_id == 21 and str(song_modifier.get("steering","")) == "marquee" and index < song_sections.size():
 			return _plan_vegas_rows(index,kind,step_length)
 		if is_extreme_bank(kind) or kind in ["SPLIT ROUTE","STACKED ROUTES","LOOP ROUTE"]:
 			return authored
@@ -863,7 +866,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 		var bound := width_for_kind(kind, at / CHUNK_LENGTH) - 7.0
 		var lane := float(rng.randi_range(-8, 8)) * 4.8
 		lane = clampf(lane, -bound, bound)
-		if absf(lane) < 15.0 or absf(lane - safe_lane) < 14.0 or absf(_ramp_lift(index, kind, at, lane)) > 0.02 or (gate and absf(lane - gate_lane) < 16.0):
+		if absf(lane) < 15.0 or absf(lane - safe_lane) < 14.0 or absf(_terrain_lift(index, kind, at, lane)) > 0.02 or (gate and absf(lane - gate_lane) < 16.0):
 			lane = -42.0 if safe_lane >= 0.0 else 42.0
 			if gate:
 				lane = -42.0 if gate_lane >= 0.0 else 42.0
@@ -881,7 +884,7 @@ func _plan_obstacles(index: int, kind: String, points: Array[Transform3D], step_
 func _forecast_grade(index: int, kind: String, points: Array[Transform3D], at: float, lane: float, step_length: float) -> float:
 	var i := clampi(int(round(at)), 1, STEPS - 1)
 	var frame := points[i]
-	var slope := (_ramp_lift(index, kind, float(i + 1), lane) - _ramp_lift(index, kind, float(i - 1), lane)) / (2.0 * step_length)
+	var slope := (_terrain_lift(index, kind, float(i + 1), lane) - _terrain_lift(index, kind, float(i - 1), lane)) / (2.0 * step_length)
 	if kind=="LOOP ROUTE":
 		return (-_loop_frame(frame,float(i),lane,step_length*float(STEPS)).basis.z).y
 	if kind in ["STACKED ROUTES", "SPLIT ROUTE"]:
@@ -1098,9 +1101,6 @@ func _spawn_route_gate(node: Node3D, hazards: Array[Dictionary], frame: Transfor
 		edge_mesh.transform = Transform3D(frame.basis, frame.origin + frame.basis.x * edge + frame.basis.y * wall_height * 0.5)
 		node.add_child(edge_mesh)
 
-func ramp_center(index: int) -> float:
-	return 28.0 if index % 2 == 1 else -28.0
-
 func recovery_center(index: int) -> float:
 	return -28.0 if index % 2 == 0 else 28.0
 
@@ -1156,7 +1156,7 @@ func _shortcut_lift(index: int, kind: String, local_s: float, across: float) -> 
 		return -3.5 * (1.0 - cos(TAU * 2.0 * u)) * weight
 	return 0.0
 
-func _ramp_lift(index: int, kind: String, local_s: float, across: float) -> float:
+func _terrain_lift(index: int, kind: String, local_s: float, across: float) -> float:
 	if kind in SPECIAL_TRACKS:
 		return 0.0
 	var shortcut := _shortcut_lift(index, kind, local_s, across)
@@ -1166,21 +1166,15 @@ func _ramp_lift(index: int, kind: String, local_s: float, across: float) -> floa
 		var u := clampf(local_s / CHUNK_LENGTH, 0.0, 1.0)
 		var weight := 1.0 - smoothstep(7.0, 19.0, absf(across - bypass_center(index)))
 		return 10.0 * sin(TAU * u) * pow(sin(PI * u), 2.0) * weight + shortcut
-	# A local rise, crest and runout occupying only a portion of the road.
-	# The other lanes remain unchanged; no ramp on narrow or inverted banks.
-	if index == 0 or (index != 1 and index % 3 != 0) or kind in ["NARROW BRIDGE", "RECOVERY RUN", "LONG DESCENT"] or is_extreme_bank(kind):
-		return shortcut
-	var lateral := 1.0 - smoothstep(5.0, 12.0, absf(across - ramp_center(index)))
-	var rise := smoothstep(58.0, 99.0, local_s)
-	var runout := 1.0 - smoothstep(99.0, 132.0, local_s)
-	return (5.0 + float(index % 3)) * lateral * rise * runout + shortcut
+	# Terrain and authored set pieces define elevations; no recurring side-lane humps.
+	return shortcut
 
 func surface_lift(distance: float, across: float) -> float:
 	var index := chunk_index_at(distance)
 	if not chunks.has(index):
 		return 0.0
 	var local_s := (distance - chunk_starts[index]) * CHUNK_LENGTH / (chunk_starts[index + 1] - chunk_starts[index])
-	return _ramp_lift(index, section_name(distance), local_s, across)
+	return _terrain_lift(index, section_name(distance), local_s, across)
 
 func surface_position(distance: float, across: float) -> Vector3:
 	# Map only needs a point, not a full tangent/normal reconstruction.
@@ -1189,7 +1183,7 @@ func surface_position(distance: float, across: float) -> Vector3:
 	var local_s := _local_s(distance)
 	if kind=="LOOP ROUTE":
 		return surface_frame(distance,across,1).origin
-	return _profile_vertex(sample(distance), kind, local_s, across, _ramp_lift(index, kind, local_s, across))
+	return _profile_vertex(sample(distance), kind, local_s, across, _terrain_lift(index, kind, local_s, across))
 
 func surface_frame(distance: float, across: float, side: int = 1) -> Transform3D:
 	var frame := sample(distance)
@@ -1545,7 +1539,7 @@ func _build_mesh(node: Node3D, points: Array[Transform3D], start_s: float, kind:
 		var frame := points[row]
 		for column in range(stride):
 			var across := lerpf(-width, width, float(column) / float(CROSS_STEPS))
-			var lift := _ramp_lift(index, kind, local_s, across)
+			var lift := _terrain_lift(index, kind, local_s, across)
 			var xy := _cross_xy(kind, local_s, across)
 			var normal := _cross_normal(kind, local_s, across)
 			var normal3 := frame.basis.x * normal.x + frame.basis.y * normal.y
@@ -2179,7 +2173,7 @@ func loop_mesh_sweep(from_pos: Vector3,to_pos: Vector3,all_roads: bool=false) ->
 
 func near_loop(distance: float, reach: float = 24.0) -> bool:
 	for at in [maxf(0.0,distance-reach),distance,distance+reach]:
-		if has_distance(at) and section_name(at)=="LOOP ROUTE":
+		if has_distance(at) and (section_name(at) == "LOOP ROUTE" or LevelLoop.is_required(section_name(at))):
 			return true
 	return false
 
@@ -2300,7 +2294,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		return {}
 	if index<song_sections.size():
 		var reserved: Dictionary = song_sections[index]
-		if bool(reserved.get("queen_opening",false)) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
+		if bool(reserved.get("queen_opening",false)) or LevelLoop.is_required(str(reserved["kind"])) or Preview.safe(song_mode_id,float(reserved["start"]),float(reserved["end"]),float(reserved.get("pre_roll",0.0))):
 			return {}
 	var kind := str(song_modifier.get("hazard",""))
 	var length := known_length
@@ -2309,7 +2303,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 			return {}
 		length = chunk_starts[index+1]-chunk_starts[index]
 	var at := chunk_starts[index]+length*0.58
-	if song_mode_id == 22:
+	if song_mode_id == 22 and kind == "spotlight":
 		if index >= song_sections.size():
 			return {}
 		var lifeline: Dictionary = song_sections[index].get("lifeline",{})
@@ -2337,7 +2331,7 @@ func song_hazard_event(index: int, known_length: float = 0.0) -> Dictionary:
 		var accent := str(cue.get("accent",""))
 		# Weather Girls' thunderclaps are scenic effects, not surprise
 		# collision hazards. Thunderstruck retains its marked modifier.
-		if song_mode_id==12 and accent=="lightning":
+		if (song_mode_id==12 and accent=="lightning") or (song_mode_id==15 and accent=="comet"):
 			continue
 		if not accent.is_empty() and cue_s >= chunk_starts[index]-0.0001 and cue_s < chunk_starts[index]+length-0.0001 and cue_s >= song_distance_at(song_intro_duration):
 			# A roll is itself the challenge; the cue still has a visual accent.

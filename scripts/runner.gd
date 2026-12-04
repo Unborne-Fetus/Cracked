@@ -2,6 +2,7 @@ extends Node3D
 ## Grounded lightcycle stays attached to the ribbon on every live tick.
 
 const SongModifiers = preload("res://scripts/song_modifiers.gd")
+const LevelLoop = preload("res://scripts/level_loop.gd")
 const START_SPEED := 22.0
 const MIN_SPEED := 7.0
 const RESTART_ACCEL := 12.0
@@ -1309,7 +1310,8 @@ func _step_lunar_flight(delta: float, old_frame: Transform3D, next_frame: Transf
 
 func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float, modifier: Dictionary = {}, song_time: float = 0.0, maneuverability: float = 1.0) -> void:
 	speed = fixed_speed
-	var lunar := str(modifier.get("steering","")) == "lunar"
+	var required_loop := LevelLoop.is_required(str(course.call("section_name",distance)))
+	var lunar := not required_loop and str(modifier.get("steering","")) == "lunar"
 	if not lunar:
 		grounded = true
 		lunar_flight = false
@@ -1332,7 +1334,11 @@ func tick_song(delta: float, course: Node3D, target_s: float, fixed_speed: float
 	var base: Transform3D = course.call("sample", distance)
 	var screen_right := (-base.basis.z).cross(Vector3.UP).normalized()
 	var alignment := frame.basis.x.dot(screen_right)
-	if absf(alignment) > 0.18:
+	if required_loop:
+		# Both loop cameras use track-right; world-horizontal steer would
+		# reverse on the inverted half despite the stable screen-right.
+		screen_steer_sign = 1.0
+	elif absf(alignment) > 0.18:
 		screen_steer_sign = signf(alignment)
 	# Airborne steering does not inherit the bank's lateral pull.
 	var control: Vector2 = SongModifiers.steering(modifier,song_time,steer*screen_steer_sign,frame.basis.x.y if grounded else 0.0)

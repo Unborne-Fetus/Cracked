@@ -12,6 +12,8 @@ const TUTORIAL_MODE := 25
 const STARMAN_MODE := 6
 const CHALLENGE_MODE := 7
 const FAME_MODE := 8
+# Retain the implementation and replay compatibility, but use normal handling in new runs.
+var song_modifiers_enabled := false
 const VEGAS_MODE := 21
 const VEGAS_SLOW_RATE := 0.25
 const VEGAS_SLOW_DURATION := 5.0
@@ -33,11 +35,17 @@ const SongInstallations = preload("res://scripts/song_installations.gd")
 const SongDirector = preload("res://scripts/song_director.gd")
 const QueenOpeningFX = preload("res://scripts/queen_opening_fx.gd")
 const QueenPreview = preload("res://scripts/queen_opening.gd")
+const LevelLoop = preload("res://scripts/level_loop.gd")
 const GamePreview = preload("res://scripts/game_preview.gd")
 var preview_poll_left := 0.0
 var browser_preview_enabled := false
 var preview_initial_status := ""
+const QueenShow = preload("res://scripts/queen_show.gd")
+const QueenRaceFX = preload("res://scripts/queen_race_fx.gd")
 var queen_opening_fx: Node3D
+var queen_race_fx: Node3D
+var queen_caption: Label
+var queen_lyrics: Array = []
 const SongPace = preload("res://scripts/song_pace.gd")
 const SongChoreography = preload("res://scripts/song_choreography.gd")
 var choosing_initial_level := false
@@ -208,6 +216,9 @@ func _ready() -> void:
 	add_child(view_camera)
 	queen_opening_fx=QueenOpeningFX.new()
 	add_child(queen_opening_fx)
+	queen_race_fx = QueenRaceFX.new()
+	add_child(queen_race_fx)
+	queen_lyrics = QueenShow.load_lyrics()
 	extras = ExtrasScript.new()
 	add_child(extras)
 	effects = EffectsScript.new()
@@ -397,8 +408,8 @@ func _restart() -> void:
 	course.song_cues = SongChart.resolve(mode, str(SongLevelScript.metadata_for(mode - FIRST_SONG_MODE)["file"]), song_level.duration, song_level.pre_roll,song_level.master_matches) if _is_song_mode() else []
 	course.song_pace = SongPace.build(mode,course.song_duration,course.song_speed,course.song_cues,song_level.pre_roll,song_level.master_matches) if _is_song_mode() else {}
 	course.configure_song_sections(mode,song_level.pre_roll,song_level.master_matches)
-	course.song_modifier = SongModifiers.for_mode(mode,song_level.duration if _is_song_mode() else 0.0,song_level.master_matches if _is_song_mode() else false)
-	if _is_song_mode():
+	course.song_modifier = SongModifiers.for_mode(mode,song_level.duration,song_level.master_matches) if song_modifiers_enabled and _is_song_mode() else {}
+	if not course.song_modifier.is_empty():
 		course.song_modifier["pre_roll"] = song_level.pre_roll
 	modifiers.reset(course.song_modifier)
 	if mode == 0 and DisplayServer.get_name() != "headless":
@@ -449,7 +460,7 @@ func _physics_process(delta: float) -> void:
 	var vegas_rate := 1.0
 	var vegas_steering := 1.0
 	if _is_song_mode():
-		if mode == VEGAS_MODE:
+		if song_modifiers_enabled and mode == VEGAS_MODE:
 			vegas_rate = _tick_vegas_power(delta)
 			vegas_steering = 2.0 if vegas_rate < 1.0 else 1.0
 			song_level.set_playback_rate(vegas_rate)
@@ -627,7 +638,8 @@ func _update_speed_trail(delta: float) -> void:
 	# Sample the actual airborne/grounded visual rig, not a road anchor.
 	pose.basis = pose.basis.orthonormalized()
 	pose.origin += pose.basis.y * 0.75 + pose.basis.z * 0.95
-	effects.sample_trail(pose, course.origin_shift, float(runner.speed), delta)
+	var t := _queen_time()
+	effects.sample_trail(pose, course.origin_shift, float(runner.speed), delta, t >= QueenShow.LIGHT and t < QueenShow.LIGHT_END)
 
 func _camera_line_clear(a: Vector3, b: Vector3, from_s: float, to_s: float) -> bool:
 	# Check the actual bank frame along the sightline, not world-up.
@@ -688,6 +700,25 @@ func _update_camera(delta: float) -> void:
 	orbit_visual_pitch = lerpf(orbit_visual_pitch,orbit_pitch,orbit_alpha)
 	orbit_visual_zoom = lerpf(orbit_visual_zoom,orbit_zoom,orbit_alpha)
 	slide_eye_height = lerpf(slide_eye_height, 0.85 if actively_sliding else 1.55, 1.0 - exp(-delta * 10.0))
+	# A full vertical loop requires a track-relative pitch/horizon in the
+	# cockpit too; the ordinary world-up camera clamps before vertical.
+	if first_person and LevelLoop.is_required(course.section_name(player_s)):
+		camera_track_s = player_s
+		view_camera.position = pos + up * (slide_eye_height + 0.30) + forward * 0.68
+		var look := (forward - up * 0.20).normalized()
+		camera_goal = Basis(frame.basis.x,frame.basis.x.cross(look),-look).orthonormalized()
+		if camera_rotation_ready and not mode_changed and delta <= 0.25:
+			view_camera.basis = view_camera.basis.orthonormalized().slerp(camera_goal,1.0-exp(-delta*20.0)).orthonormalized()
+		else:
+			view_camera.basis = camera_goal
+		camera_offset = view_camera.position - pos
+		camera_rotation_ready = true
+		camera_arm_ready = true
+		camera_was_grounded = true
+		camera_track_clearance = slide_eye_height + 0.30
+		view_camera.fov = lerpf(view_camera.fov,clampf(86.0+runner.speed*0.065,78.0,108.0),1.0-exp(-delta*3.0))
+		runner.update_rider_sprite(view_camera,1.0 if replay_active else delta)
+		return
 	if loop_view:
 		_update_loop_chase(delta,pos,frame,player_s,mode_changed)
 		return
@@ -838,9 +869,9 @@ func _update_hud() -> void:
 	for touch_button in touch_buttons:
 		touch_button.visible = touch_ui_active and active
 	if is_instance_valid(vegas_power_label):
-		vegas_power_label.visible = mode == VEGAS_MODE and active
+		vegas_power_label.visible = song_modifiers_enabled and mode == VEGAS_MODE and active
 		vegas_power_label.text = _vegas_power_text()
-		vegas_power_button.visible = touch_ui_active and active and mode == VEGAS_MODE
+		vegas_power_button.visible = song_modifiers_enabled and touch_ui_active and active and mode == VEGAS_MODE
 		vegas_power_button.disabled = vegas_slow_left>0.0 or vegas_recharge_left>0.0
 	distance_label.text = "DISTANCE  " + _distance_display(maxf(0.0, runner.distance - 8.0))
 	clock_label.text = "TIME  %02d:%05.2f" % [int(run_time / 60.0), fmod(run_time, 60.0)]
@@ -852,7 +883,9 @@ func _update_hud() -> void:
 	if mode == 0 and endless_song_mode >= 0 and active:
 		var entry: Dictionary = SongLevelScript.metadata_for(endless_song_mode-FIRST_SONG_MODE)
 		tutorial_label.show()
-		tutorial_label.text = "%s — %s  •  %s" % [entry["title"],entry["artist"],modifiers.current_status]
+		tutorial_label.text = "%s — %s" % [entry["title"],entry["artist"]]
+		if not modifiers.current_status.is_empty():
+			tutorial_label.text += "  •  " + modifiers.current_status
 	if mode == TUTORIAL_MODE and tutorial_label.visible:
 		tutorial_label.text = song_level.tutorial_hint()
 	if _is_song_mode() and not replay_active:
@@ -870,8 +903,9 @@ func _update_hud() -> void:
 			var phase: Dictionary = SongChart.phase_at(course.song_cues,run_time)
 			if not phase.is_empty():
 				clock_label.text += "  •  " + str(phase["label"]).to_upper()
-			record_label.text += "  •  " + str(modifiers.current_status)
-			if mode != TUTORIAL_MODE and run_time < 8.0:
+			if not modifiers.current_status.is_empty():
+				record_label.text += "  •  " + modifiers.current_status
+			if not course.song_modifier.is_empty() and mode != TUTORIAL_MODE and run_time < 8.0:
 				tutorial_label.show()
 				tutorial_label.text = str(course.song_modifier.get("name","")) + " • " + str(course.song_modifier.get("hint",""))
 		if chorus_checkpoint > 0.0:
@@ -1089,7 +1123,7 @@ func _pad_button(button: int) -> bool:
 				elif control is Button and not control.disabled:
 					control.pressed.emit()
 		return true
-	if mode == VEGAS_MODE and not run_finished and button == JOY_BUTTON_A:
+	if song_modifiers_enabled and mode == VEGAS_MODE and not run_finished and button == JOY_BUTTON_A:
 		_activate_vegas_power()
 		return true
 	if _bound_pad("recenter", button, JOY_BUTTON_LEFT_STICK):
@@ -1206,7 +1240,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if paused:
 		return
-	if mode == VEGAS_MODE and not run_finished and key.keycode == KEY_SPACE:
+	if song_modifiers_enabled and mode == VEGAS_MODE and not run_finished and key.keycode == KEY_SPACE:
 		_activate_vegas_power()
 		get_viewport().set_input_as_handled()
 		return
@@ -1255,6 +1289,18 @@ func _create_hud() -> void:
 	layer.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	queen_caption = _label("", 23, Color.WHITE)
+	root.add_child(queen_caption)
+	queen_caption.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	queen_caption.offset_left = 12
+	queen_caption.offset_right = -12
+	queen_caption.offset_top = 65
+	queen_caption.offset_bottom = 101
+	queen_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	queen_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	queen_caption.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.10))
+	queen_caption.add_theme_constant_override("outline_size", 8)
+	queen_caption.hide()
 	fullscreen_button = Button.new()
 	fullscreen_button.text = "FULLSCREEN"
 	fullscreen_button.focus_mode = Control.FOCUS_NONE
@@ -1739,11 +1785,11 @@ func _refresh_profile() -> void:
 	var pad_text := str(extras.pads.get(action, []))
 	profile_label.text = "Unlocked %d / 8  |  Daily best %s\n%s" % [extras.achievements.size(), _distance_display(extras.best_for(1, Time.get_date_string_from_system(true))), board_status]
 	if mode_picker.get_selected_id() == 0:
-		profile_label.text += "\nENDLESS SHUFFLE • Available recordings rotate with matching modifiers and scenery."
+		profile_label.text += "\nENDLESS SHUFFLE • Available recordings rotate with matching scenery."
 	if mode_picker.get_selected_id() == TUTORIAL_MODE:
 		profile_label.text = "OLD TIME ROCK AND ROLL • BOB SEGER\nLearn steering and gates with standard physics. No storm."
 	elif mode_picker.get_selected_id() == STARMAN_MODE:
-		profile_label.text = "STARMAN • DAVID BOWIE\nAdvanced low-gravity course with faster turns and denser obstacles."
+		profile_label.text = "STARMAN • DAVID BOWIE\nAdvanced course with faster turns and denser obstacles."
 	elif mode_picker.get_selected_id() == CHALLENGE_MODE:
 		profile_label.text = "SHE’S A LADY • TOM JONES\nScripted accelerations and slowdowns. Navigate alternating gates and obstacles."
 	elif mode_picker.get_selected_id() == FAME_MODE:
@@ -1752,8 +1798,10 @@ func _refresh_profile() -> void:
 		var entry: Dictionary = SongLevelScript.metadata_for(mode_picker.get_selected_id() - FIRST_SONG_MODE)
 		profile_label.text = "%s • %s\n%s" % [entry["title"], entry["artist"], entry["motif"]]
 	if mode_picker.get_selected_id() >= FIRST_SONG_MODE:
-		var info := SongModifiers.for_mode(mode_picker.get_selected_id())
-		profile_label.text += "\n" + str(info.get("name","")) + ": " + str(info.get("hint",""))
+		if song_modifiers_enabled:
+			var info := SongModifiers.for_mode(mode_picker.get_selected_id())
+			if not info.is_empty():
+				profile_label.text += "\n" + str(info.get("name","")) + ": " + str(info.get("hint",""))
 		profile_label.text += "\n" + ("RECORDING AVAILABLE" if song_level.has_recording(mode_picker.get_selected_id()-FIRST_SONG_MODE) else "SILENT PREVIEW • IMPORT A RECORDING")
 		if not song_import_status.is_empty():
 			profile_label.text += "\n" + song_import_status
@@ -1913,9 +1961,9 @@ func _start_replay() -> void:
 	effects.clear_explosion()
 	runner.show()
 	course.song_intro_duration = float(replay.archived.get("song_intro_duration",0.0))
-	modifiers.reset(SongModifiers.for_mode(FAME_MODE) if archived_mode == FAME_MODE else course.song_modifier)
-	if archived_mode == FAME_MODE:
+	if archived_mode == FAME_MODE and not course.song_modifier.is_empty():
 		course.song_modifier = SongModifiers.for_mode(FAME_MODE)
+	modifiers.reset(course.song_modifier)
 	mountain_mesh.visible = not course.song_layout
 	course.set_dark_stage(archived_mode == FAME_MODE)
 	course.begin_replay_layout(replay.archived["recipes"])
@@ -2015,7 +2063,7 @@ func _seek_replay(value: float, snap_camera: bool = true) -> void:
 	# Legacy lunar replays stored elevation on the avatar instead of the root.
 	if lunar_replay and runner.grounded:
 		runner.avatar.position.y = float(state.get("height",0.0))
-	if course.song_layout and not course.song_modifier.is_empty():
+	if course.song_layout:
 		modifiers.update(course,runner.distance,runner.distance,runner.lane,runner.lane,replay_time,course.song_speed,false)
 	runner.avatar.scale.y = 0.55 if runner.is_sliding else 1.0
 	storm.front_s = float(state["storm_s"])
@@ -2231,7 +2279,7 @@ func _next_endless_song() -> void:
 		# No campaign pre-roll or fixed-speed movement in Endless.
 		song_level.pre_roll = 0.0
 		song_level.intro_seconds = 0.0
-		course.song_modifier = SongModifiers.for_mode(candidate,song_level.duration,song_level.master_matches)
+		course.song_modifier = SongModifiers.for_mode(candidate,song_level.duration,song_level.master_matches) if song_modifiers_enabled else {}
 		course.song_cues = SongChart.resolve(candidate,str(entry["file"]),float(song_level.duration),0.0,song_level.master_matches)
 		course.set_endless_style(candidate,entry,course.song_modifier,course.song_cues)
 		course.endless_song_events.append({"time":run_time,"mode":candidate,"cues":course.song_cues.duplicate(true)})
@@ -2337,12 +2385,29 @@ Full history is available in the online changelog."""
 static func fame_exposure(progress: float) -> float:
 	return lerpf(0.16,1.0,pow(clampf(progress,0.0,1.0),0.90))
 
+func _queen_time() -> float:
+	if choosing_initial_level or not course.song_layout or course.song_mode_id != QueenPreview.MODE or not song_level.master_matches:
+		return -1.0
+	var pre := float(course.song_sections[0].get("pre_roll",0.0)) if not course.song_sections.is_empty() else 0.0
+	return QueenPreview.local_time(replay_time if replay_active else run_time,course.song_duration,pre)
+
 func _update_queen_opening() -> void:
 	if not is_instance_valid(queen_opening_fx) or not is_instance_valid(course) or not is_instance_valid(runner):
 		return
 	var pre := float(course.song_sections[0].get("pre_roll",0.0)) if not course.song_sections.is_empty() else 0.0
-	var active: bool = not choosing_initial_level and bool(course.song_layout) and int(course.song_mode_id)==15
-	queen_opening_fx.update_scene(course,runner.distance,replay_time if replay_active else run_time,course.song_duration,pre,active)
+	var active: bool = not choosing_initial_level and bool(course.song_layout) and int(course.song_mode_id)==QueenPreview.MODE
+	var timeline := replay_time if replay_active else run_time
+	queen_opening_fx.update_scene(course, timeline, course.song_duration, pre, active, reactive_sky)
+	var t := _queen_time()
+	var showing := t >= 0.0 and (replay_active or not run_finished)
+	queen_race_fx.update_scene(course, runner.avatar, runner.distance, t, showing,
+		t >= QueenShow.STARS and t < 38.72, t >= QueenShow.RACE and t < QueenShow.FIRE,
+		t >= QueenShow.FIRE and t < QueenShow.LIGHT, t >= QueenShow.MARS and t < QueenShow.MARS_END)
+	if is_instance_valid(queen_caption):
+		var line := QueenShow.caption(t, queen_lyrics) if showing else ""
+		if queen_caption.text != line:
+			queen_caption.text = line
+		queen_caption.visible = not line.is_empty()
 
 func _update_fame_lighting() -> void:
 	if not is_instance_valid(reactive_sky) or not is_instance_valid(runner):
@@ -2371,7 +2436,7 @@ func _reset_vegas_power() -> void:
 		song_level.set_playback_rate(1.0)
 
 func _activate_vegas_power() -> void:
-	if mode != VEGAS_MODE or paused or run_finished or replay_active or vegas_slow_left>0.0 or vegas_recharge_left>0.0:
+	if not song_modifiers_enabled or mode != VEGAS_MODE or paused or run_finished or replay_active or vegas_slow_left>0.0 or vegas_recharge_left>0.0:
 		return
 	vegas_slow_left = VEGAS_SLOW_DURATION
 	song_level.set_playback_rate(VEGAS_SLOW_RATE)

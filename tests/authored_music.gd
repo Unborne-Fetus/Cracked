@@ -11,6 +11,7 @@ const Installations = preload("res://scripts/song_installations.gd")
 const Director = preload("res://scripts/song_director.gd")
 const Portals = preload("res://scripts/song_portals.gd")
 const Queen = preload("res://scripts/queen_opening.gd")
+const LevelLoop = preload("res://scripts/level_loop.gd")
 const GamePreview = preload("res://scripts/game_preview.gd")
 const Pace = preload("res://scripts/song_pace.gd")
 
@@ -223,11 +224,18 @@ func _initialize() -> void:
 		var cues := Chart.resolve(mode,str(entry["file"]),duration,0.0,true)
 		var sections := Choreography.build(mode,duration,0.0,cues,entry.get("route",[]))
 		var count := 0
+		var required_count := 0
 		for section: Dictionary in sections:
+			if section["kind"] == "LOOP ROUTE":
+				push_error("AUTHORED MUSIC: a Levels loop still permits the Endless bypass")
+				quit(1)
+				return
+			if LevelLoop.is_required(str(section["kind"])):
+				required_count += 1
 			if not section.has("set_piece"):
 				continue
 			count += 1
-			if str(section["kind"]) == "LOOP ROUTE":
+			if LevelLoop.is_required(str(section["kind"])):
 				loops += 1
 			if section["kind"] in Choreography.COMPLEX_PIECES and mode in [6,21,22,25]:
 				push_error("AUTHORED MUSIC: complex attraction conflicts with modifier")
@@ -238,7 +246,11 @@ func _initialize() -> void:
 					push_error("AUTHORED MUSIC: attraction overlaps checkpoint")
 					quit(1)
 					return
-		print("AUTHORED MUSIC: mode=%d placed %d attractions" % [mode,count])
+		if required_count == 0:
+			push_error("AUTHORED MUSIC: no required loop in mode %d" % mode)
+			quit(1)
+			return
+		print("AUTHORED MUSIC: mode=%d placed %d attractions (%d required loops)" % [mode,count,required_count])
 		if mode in [9,10,12,15,16,18] and count < 2:
 			push_error("AUTHORED MUSIC: missing headline set pieces mode=%d" % mode)
 			quit(1)
